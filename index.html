@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -135,6 +134,11 @@
     #modalButtons button.no { background: #ff6b6b; color: #fff; }
     #modalButtons button.ok { background: #4facfe; color: #fff; }
     #modalButtons button:disabled { opacity: .4; }
+
+    #errorBox {
+      display: none; background: #ffe3e3; color: #c92a2a;
+      padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -164,6 +168,7 @@
         <input type="text" id="joinCode" placeholder="VD: 4821" maxlength="4" inputmode="numeric">
 
         <button class="btn btn-secondary" id="joinBtn">🚪 VÀO PHÒNG</button>
+        <div id="errorBox"></div>
       </div>
 
       <div id="roomInfo" style="display:none; margin-top:15px;">
@@ -171,6 +176,7 @@
         <div id="roomCode">----</div>
         <p id="waitingText" style="font-size:13px;color:#666;margin:8px 0;"></p>
         <button class="btn btn-primary" id="startOnlineBtn" style="margin-top:8px;">🚀 BẮT ĐẦU CHƠI</button>
+        <div id="errorBox2" style="display:none; background:#ffe3e3;color:#c92a2a;padding:10px;border-radius:8px;margin-top:10px;font-size:13px;"></div>
       </div>
     </div>
 
@@ -272,13 +278,26 @@
     const $ = id => document.getElementById(id);
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+    function showError(msg) {
+      const box = $('errorBox');
+      if (box) {
+        box.textContent = '⚠️ ' + msg;
+        box.style.display = 'block';
+      }
+    }
+    function showError2(msg) {
+      const box = $('errorBox2');
+      if (box) {
+        box.textContent = '⚠️ ' + msg;
+        box.style.display = 'block';
+      }
+    }
+
     let myId = localStorage.getItem('ctp_uid') || (() => {
       const id = 'u' + Math.random().toString(36).slice(2, 8);
       localStorage.setItem('ctp_uid', id);
       return id;
     })();
-    let myName = localStorage.getItem('ctp_name') || '';
-    $('myName').value = myName;
 
     let roomCode = null;
     let roomRef = null;
@@ -288,75 +307,81 @@
 
     /* ===== TẠO PHÒNG ===== */
     $('createBtn').onclick = async () => {
-      const name = $('myName').value.trim();
-      if (!name) return alert('Nhập tên của bạn trước!');
-      localStorage.setItem('ctp_name', name);
-      myName = name;
+      try {
+        $('errorBox').style.display = 'none';
+        const name = $('myName').value.trim();
+        if (!name) { showError('Vui lòng nhập tên của bạn trước!'); return; }
+        localStorage.setItem('ctp_name', name);
 
-      const max = parseInt($('playerCount').value, 10);
-      const code = Math.floor(1000 + Math.random() * 9000).toString();
-      isHost = true;
-      roomCode = code;
-      roomRef = ref(db, 'rooms/' + code);
+        const max = parseInt($('playerCount').value, 10);
+        const code = Math.floor(1000 + Math.random() * 9000).toString();
+        isHost = true;
+        roomCode = code;
+        roomRef = ref(db, 'rooms/' + code);
 
-      await set(roomRef, {
-        status: 'waiting',
-        maxPlayers: max,
-        hostId: myId,
-        players: {
-          [myId]: {
-            id: myId, name, emoji: PLAYER_EMOJIS[0], color: PLAYER_COLORS[0],
-            money: 1500, pos: 0, bankrupt: false, inJail: false, jailTurns: 0,
-            joinedAt: Date.now()
-          }
-        },
-        properties: {},
-        current: null,
-        canRoll: false,
-        gameOver: false,
-        dice: null,
-        log: ['🎮 Phòng đã tạo! Chờ bạn bè vào...'],
-        modal: null,
-      });
+        await set(roomRef, {
+          status: 'waiting',
+          maxPlayers: max,
+          hostId: myId,
+          players: {
+            [myId]: {
+              id: myId, name, emoji: PLAYER_EMOJIS[0], color: PLAYER_COLORS[0],
+              money: 1500, pos: 0, bankrupt: false, inJail: false, jailTurns: 0,
+              joinedAt: Date.now()
+            }
+          },
+          properties: {},
+          current: null,
+          canRoll: false,
+          gameOver: false,
+          dice: null,
+          log: ['🎮 Phòng đã tạo! Chờ bạn bè vào...'],
+          modal: null,
+        });
 
-      showRoomInfo();
+        showRoomInfo();
+      } catch (err) {
+        showError('Lỗi tạo phòng: ' + (err.message || err));
+      }
     };
 
     /* ===== VÀO PHÒNG ===== */
     $('joinBtn').onclick = async () => {
-      const name = $('myName').value.trim();
-      if (!name) return alert('Nhập tên của bạn trước!');
-      localStorage.setItem('ctp_name', name);
-      myName = name;
+      try {
+        $('errorBox').style.display = 'none';
+        const name = $('myName').value.trim();
+        if (!name) { showError('Vui lòng nhập tên của bạn trước!'); return; }
+        localStorage.setItem('ctp_name', name);
 
-      const code = $('joinCode').value.trim();
-      if (!/^\d{4}$/.test(code)) return alert('Mã phòng phải gồm 4 chữ số!');
+        const code = $('joinCode').value.trim();
+        if (!/^\d{4}$/.test(code)) { showError('Mã phòng phải gồm 4 chữ số!'); return; }
 
-      const refR = ref(db, 'rooms/' + code);
-      const snap = await get(refR);
-      if (!snap.exists()) return alert('Không tìm thấy phòng ' + code);
+        const refR = ref(db, 'rooms/' + code);
+        const snap = await get(refR);
+        if (!snap.exists()) { showError('Không tìm thấy phòng ' + code); return; }
 
-      const data = snap.val();
-      if (data.status !== 'waiting') return alert('Phòng đã bắt đầu chơi rồi!');
+        const data = snap.val();
+        if (data.status !== 'waiting') { showError('Phòng đã bắt đầu chơi rồi!'); return; }
 
-      const ids = Object.keys(data.players || {});
-      if (data.players[myId]) {
-        // Đã vào rồi
-      } else {
-        if (ids.length >= data.maxPlayers) return alert('Phòng đã đầy!');
-        const idx = ids.length;
-        await update(ref(db, 'rooms/' + code + '/players/' + myId), {
-          id: myId, name,
-          emoji: PLAYER_EMOJIS[idx], color: PLAYER_COLORS[idx],
-          money: 1500, pos: 0, bankrupt: false, inJail: false, jailTurns: 0,
-          joinedAt: Date.now()
-        });
+        const ids = Object.keys(data.players || {});
+        if (!data.players[myId]) {
+          if (ids.length >= data.maxPlayers) { showError('Phòng đã đầy!'); return; }
+          const idx = ids.length;
+          await update(ref(db, 'rooms/' + code + '/players/' + myId), {
+            id: myId, name,
+            emoji: PLAYER_EMOJIS[idx], color: PLAYER_COLORS[idx],
+            money: 1500, pos: 0, bankrupt: false, inJail: false, jailTurns: 0,
+            joinedAt: Date.now()
+          });
+        }
+
+        roomCode = code;
+        roomRef = refR;
+        isHost = false;
+        showRoomInfo();
+      } catch (err) {
+        showError('Lỗi vào phòng: ' + (err.message || err));
       }
-
-      roomCode = code;
-      roomRef = refR;
-      isHost = false;
-      showRoomInfo();
     };
 
     /* ===== PHÒNG CHỜ ===== */
@@ -365,7 +390,7 @@
       $('roomInfo').style.display = 'block';
       $('roomCode').textContent = roomCode;
 
-      roomRef.on('value', snap => {
+      onValue(roomRef, snap => {
         if (!snap.exists()) return;
         gameState = snap.val();
 
@@ -375,17 +400,27 @@
         if (gameState.status === 'playing') {
           goToGame();
         } else {
-          renderWaiting();
+          $('startOnlineBtn').style.display = (isHost && gameState.hostId === myId) ? 'block' : 'none';
         }
       });
+    }
 
-      $('startOnlineBtn').onclick = async () => {
+    function goToGame() {
+      $('lobby').classList.remove('active');
+      $('gameScreen').classList.add('active');
+      renderAll();
+    }
+
+    /* ===== START GAME ===== */
+    $('startOnlineBtn').onclick = async () => {
+      try {
+        $('errorBox2').style.display = 'none';
         const snap = await get(roomRef);
         const data = snap.val();
         const orderedIds = Object.keys(data.players).sort(
           (a, b) => data.players[a].joinedAt - data.players[b].joinedAt
         );
-        if (orderedIds.length < 2) return alert('Cần ít nhất 2 người chơi!');
+        if (orderedIds.length < 2) { showError2('Cần ít nhất 2 người chơi mới bắt đầu được!'); return; }
 
         await update(roomRef, {
           status: 'playing',
@@ -394,18 +429,10 @@
           log: (data.log || []).concat(['🚀 Game bắt đầu! Chúc mọi người may mắn (hoặc không).']),
           modal: null,
         });
-      };
-    }
-
-    function renderWaiting() {
-      $('startOnlineBtn').style.display = (isHost && gameState.hostId === myId) ? 'block' : 'none';
-    }
-
-    function goToGame() {
-      $('lobby').classList.remove('active');
-      $('gameScreen').classList.add('active');
-      renderAll();
-    }
+      } catch (err) {
+        showError2('Lỗi bắt đầu: ' + (err.message || err));
+      }
+    };
 
     /* ===== RENDER ===== */
     function renderAll() {
@@ -421,7 +448,6 @@
     function buildBoardOnce() {
       if (boardBuilt) return;
       boardBuilt = true;
-
       const boardEl = $('board');
       boardEl.innerHTML = '';
 
@@ -439,10 +465,10 @@
       center.style.display = 'flex';
       center.style.alignItems = 'center';
       center.style.justifyContent = 'center';
-      center.style.fontSize = '18px';
+      center.style.fontSize = '16px';
       center.style.fontWeight = 'bold';
       center.style.textAlign = 'center';
-      center.innerHTML = '🎲<br>CỜ TỶ PHÚ<br>HÀI HƯỚC 🤪';
+      center.innerHTML = '🎲<br>CỜ TỶ PHÚ<br>HÀI 🤪';
       boardEl.appendChild(center);
 
       BOARD.forEach((tile, i) => {
@@ -472,7 +498,6 @@
 
     function renderBoard() {
       buildBoardOnce();
-
       document.querySelectorAll('.tile-tokens').forEach(el => el.innerHTML = '');
       Object.values(gameState.players || {}).forEach(p => {
         if (p.bankrupt) return;
@@ -482,7 +507,6 @@
         tk.className = 'token';
         tk.style.background = p.color;
         tk.textContent = p.emoji;
-        tk.title = p.name;
         t.appendChild(tk);
       });
 
@@ -499,7 +523,6 @@
         el.style.borderColor = owner.color;
       });
 
-      // Highlight ô của người đang chơi
       const cur = gameState.players?.[gameState.current];
       if (cur) {
         const el = document.querySelector(`.tile[data-index="${cur.pos}"]`);
@@ -512,7 +535,6 @@
       list.innerHTML = '';
       const arr = Object.values(gameState.players || {})
         .sort((a, b) => a.joinedAt - b.joinedAt);
-
       arr.forEach(p => {
         const card = document.createElement('div');
         card.className = 'player-card';
@@ -536,7 +558,6 @@
       $('turnInfo').innerHTML =
         `<b style="color:${cur.color}">${cur.emoji} ${cur.name}</b>` +
         (gameState.current === myId ? ' (LƯỢT BẠN!)' : '');
-
       const isMyTurn = gameState.current === myId;
       $('rollBtn').disabled = !(gameState.canRoll && isMyTurn && !gameState.gameOver);
     }
@@ -576,22 +597,12 @@
         btn.disabled = !isMine;
         btn.onclick = async () => {
           if (!isMine) return;
-          await chooseModal(b.action);
+          if (b.action === 'buy') await doBuy();
+          else await closeModalAndEnd();
         };
         btnBox.appendChild(btn);
       });
-
       $('modal').classList.add('show');
-    }
-
-    async function chooseModal(action) {
-      if (action === 'buy') {
-        await doBuy();
-      } else if (action === 'no') {
-        await closeModalAndEnd();
-      } else {
-        await closeModalAndEnd();
-      }
     }
 
     async function closeModalAndEnd() {
@@ -601,300 +612,13 @@
 
     /* ===== TUNG XÚC XẮC ===== */
     $('rollBtn').onclick = async () => {
-      if (!roomRef || !gameState) return;
-      if (gameState.current !== myId || !gameState.canRoll || gameState.gameOver) return;
+      try {
+        if (!roomRef || !gameState) return;
+        if (gameState.current !== myId || !gameState.canRoll || gameState.gameOver) return;
 
-      const p = gameState.players[myId];
-      $('rollBtn').disabled = true;
+        const p = gameState.players[myId];
+        $('rollBtn').disabled = true;
 
-      const diceEl = $('dice');
-      diceEl.classList.add('rolling');
-      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-
-      for (let i = 0; i < 10; i++) {
-        diceEl.textContent = faces[Math.floor(Math.random() * 6)];
-        await sleep(50);
-      }
-
-      const d1 = 1 + Math.floor(Math.random() * 6);
-      const d2 = 1 + Math.floor(Math.random() * 6);
-      const total = d1 + d2;
-      const diceStr = faces[d1 - 1] + faces[d2 - 1];
-
-      diceEl.classList.remove('rolling');
-
-      await update(roomRef, {
-        canRoll: false,
-        dice: diceStr
-      });
-
-      await pushLog(`🎲 ${p.name} tung được ${total}`);
-
-      // Nếu đang tù
-      let stateSnap = await get(roomRef);
-      let state = stateSnap.val();
-      let me = state.players[myId];
-
-      if (me.inJail) {
-        if (d1 === d2) {
-          await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0 });
-          await pushLog(`🎉 ${me.name} thoát tù nhờ đôi!`);
-        } else {
-          const turns = (me.jailTurns || 0) + 1;
-          if (turns >= 3) {
-            await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0, money: me.money - 50 });
-            await pushLog(`💸 ${me.name} nộp 50$ ra tù`);
-          } else {
-            await update(ref(db, `rooms/${roomCode}/players/${myId}`), { jailTurns: turns });
-            await pushLog(`🚔 ${me.name} vẫn ở tù (${turns}/3)`);
-            await endTurnRemote();
-            return;
-          }
-        }
-      }
-
-      // Di chuyển từng bước
-      for (let i = 0; i < total; i++) {
-        await runTransaction(roomRef, data => {
-          if (!data) return data;
-          const pl = data.players[myId];
-          pl.pos = (pl.pos + 1) % BOARD.length;
-          if (pl.pos === 0) {
-            pl.money += 200;
-            data.log = (data.log || []).concat([`💰 ${pl.name} qua Khởi Đầu, +200$`]);
-          }
-          return data;
-        });
-        await sleep(150);
-      }
-
-      // Xử lý ô hiện tại
-      await handleTileOnline(myId);
-    };
-
-    /* ===== XỬ LÝ Ô ===== */
-    async function handleTileOnline(pid) {
-      const snap = await get(roomRef);
-      const state = snap.val();
-      const me = state.players[pid];
-      const tileIdx = me.pos;
-      const tile = BOARD[tileIdx];
-
-      await sleep(200);
-
-      // Không có ô đặc biệt / start / free / jail
-      if (tile.type === 'start' || tile.type === 'jail' || tile.type === 'free') {
-        await endTurnRemote();
-        return;
-      }
-
-      if (tile.type === 'gotojail') {
-        await setModal({
-          ownerId: pid,
-          title: '👮 Vào Tù!',
-          text: `${me.name} được mời vào khách sạn nhà nước miễn phí 3 lượt!`,
-          buttons: [{ text: 'Đành vậy', cls: 'ok', action: 'end' }]
-        });
-        await update(ref(db, `rooms/${roomCode}/players/${pid}`), {
-          pos: 6, inJail: true, jailTurns: 0
-        });
-        await pushLog(`👮 ${me.name} vào tù!`);
-        return;
-      }
-
-      if (tile.type === 'tax') {
-        await setModal({
-          ownerId: pid,
-          title: '💸 Thuế Mà!',
-          text: `${me.name} phải đóng thuế $${tile.amount}. Nhà nước cám ơn bạn!`,
-          buttons: [{ text: 'Khóc thôi', cls: 'ok', action: 'end' }]
-        });
-        await update(ref(db, `rooms/${roomCode}/players/${pid}`), {
-          money: me.money - tile.amount
-        });
-        await pushLog(`💸 ${me.name} đóng thuế $${tile.amount}`);
-        return;
-      }
-
-      if (tile.type === 'chance') {
-        const ev = CHANCE_EVENTS[Math.floor(Math.random() * CHANCE_EVENTS.length)];
-        await setModal({
-          ownerId: pid,
-          title: '🍀 Cơ Hội!',
-          text: ev.text,
-          buttons: [{ text: 'Hên xui', cls: 'ok', action: 'end' }]
-        });
-        await pushLog(`🍀 ${me.name}: ${ev.text}`);
-        // Áp dụng hiệu ứng
-        await runTransaction(roomRef, data => {
-          if (!data) return data;
-          ev.effect(data.players[pid]);
-          return data;
-        });
-        await checkBankruptOnline(pid);
-        return;
-      }
-
-      if (tile.type === 'property') {
-        const propState = state.properties?.[tileIdx];
-        if (!propState) {
-          if (me.money >= tile.price) {
-            await setModal({
-              ownerId: pid,
-              title: `🏠 ${tile.name}`,
-              text: `${me.name} có muốn mua "${tile.name}" giá $${tile.price}? (Thuê: $${tile.rent})`,
-              buttons: [
-                { text: `Mua -$${tile.price}`, cls: 'yes', action: 'buy' },
-                { text: 'Thôi', cls: 'no', action: 'no' }
-              ]
-            });
-          } else {
-            await setModal({
-              ownerId: pid,
-              title: '💸 Nghèo!',
-              text: `${me.name} không đủ tiền mua "${tile.name}". Ngậm ngùi đi tiếp!`,
-              buttons: [{ text: 'OK', cls: 'ok', action: 'end' }]
-            });
-          }
-          return;
-        }
-
-        const owner = state.players[propState.ownerId];
-        if (!owner || propState.ownerId === pid || owner.bankrupt) {
-          await endTurnRemote();
-          return;
-        }
-
-        // Trả thuê
-        await setModal({
-          ownerId: pid,
-          title: '💸 Trả Tiền Thuê!',
-          text: `${me.name} phải trả $${tile.rent} cho ${owner.name} vì đậu vào "${tile.name}".`,
-          buttons: [{ text: 'Chịu thôi', cls: 'ok', action: 'end' }]
-        });
-        await runTransaction(roomRef, data => {
-          if (!data) return data;
-          data.players[pid].money -= tile.rent;
-          data.players[owner.id].money += tile.rent;
-          return data;
-        });
-        await pushLog(`💸 ${me.name} trả $${tile.rent} cho ${owner.name}`);
-        await checkBankruptOnline(pid);
-      }
-    }
-
-    /* ===== MODAL HELPERS ===== */
-    async function setModal(modal) {
-      await update(roomRef, { modal });
-    }
-
-    /* ===== MUA ĐẤT ===== */
-    async function doBuy() {
-      const snap = await get(roomRef);
-      const state = snap.val();
-      const me = state.players[myId];
-      const tileIdx = me.pos;
-      const tile = BOARD[tileIdx];
-
-      if (me.money < tile.price) {
-        await closeModalAndEnd();
-        return;
-      }
-
-      await update(roomRef, {
-        [`properties/${tileIdx}`]: { ownerId: myId },
-        [`players/${myId}/money`]: me.money - tile.price,
-        modal: null
-      });
-      await pushLog(`🏠 ${me.name} mua "${tile.name}" giá $${tile.price}`);
-      await endTurnRemote();
-    }
-
-    /* ===== PHÁ SẢN ===== */
-    async function checkBankruptOnline(pid) {
-      const snap = await get(roomRef);
-      const state = snap.val();
-      const me = state.players[pid];
-      if (!me || me.money >= 0 || me.bankrupt) return;
-
-      await update(roomRef, {
-        [`players/${pid}/bankrupt`]: true
-      });
-      await pushLog(`💀 ${me.name} phá sản! Về quê nuôi cá!`);
-
-      // Xóa đất của người phá sản
-      const props = state.properties || {};
-      const updates = {};
-      Object.entries(props).forEach(([idx, prop]) => {
-        if (prop.ownerId === pid) updates[`properties/${idx}`] = null;
-      });
-      if (Object.keys(updates).length) await update(roomRef, updates);
-    }
-
-    /* ===== KẾT THÚC LƯỢT ===== */
-    async function endTurnRemote() {
-      const snap = await get(roomRef);
-      const state = snap.val();
-      if (!state || state.gameOver) return;
-
-      const playersArr = Object.values(state.players);
-      const alive = playersArr.filter(p => !p.bankrupt);
-
-      if (alive.length <= 1) {
-        const winner = alive[0];
-        await update(roomRef, {
-          gameOver: true,
-          canRoll: false,
-          modal: {
-            ownerId: '__ALL__',
-            title: '🏆 GAME OVER!',
-            text: winner
-              ? `🎉 ${winner.emoji} ${winner.name} là tỷ phú duy nhất còn sống sót!`
-              : 'Tất cả phá sản! Không ai thắng.',
-            buttons: []
-          }
-        });
-        return;
-      }
-
-      // Sắp xếp theo joinedAt
-      const ordered = playersArr.sort((a, b) => a.joinedAt - b.joinedAt);
-      const curIdx = ordered.findIndex(p => p.id === state.current);
-      let nextIdx = curIdx;
-      let guard = 0;
-      do {
-        nextIdx = (nextIdx + 1) % ordered.length;
-        guard++;
-      } while (ordered[nextIdx].bankrupt && guard < ordered.length);
-
-      const nextPlayer = ordered[nextIdx];
-
-      await update(roomRef, {
-        current: nextPlayer.id,
-        canRoll: true,
-        modal: null
-      });
-
-      await pushLog(`🎲 Lượt của ${nextPlayer.emoji} ${nextPlayer.name}`);
-    }
-
-    /* ===== LOG ===== */
-    async function pushLog(text) {
-      await runTransaction(roomRef, data => {
-        if (!data) return data;
-        data.log = (data.log || []).concat([text]);
-        if (data.log.length > 60) data.log = data.log.slice(-60);
-        return data;
-      });
-    }
-
-    /* ===== LISTENER ===== */
-    // Khi state thay đổi → re-render tất cả
-    // Đã gắn trong showRoomInfo() ở roomRef.on('value')
-
-    // Nếu người chơi vào phòng từ trước đó (refresh trang) thì bỏ qua lobby
-    // (đơn giản: không tự reconnect)
-
-  </script>
-</body>
-</html>
+        const diceEl = $('dice');
+        diceEl.classList.add('rolling');
+        const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '
