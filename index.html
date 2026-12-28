@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎲 Cờ Tỷ Phú Hài Hước - Onne</title>
+  <title>🎲 Cờ Tỷ Phú Hài nline</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -189,11 +191,8 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getDatabase, ref, set, get, onValue, update, runTransaction }
-      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-
+  <script>
+    // @ts-nocheck
     const firebaseConfig = {
       apiKey: "AIzaSyBsI4yEQPQDuKd4iFVBzgX5iPmE1CuilpI",
       authDomain: "co-ty-phu-e6393.firebaseapp.com",
@@ -204,8 +203,8 @@
       appId: "1:164887013869:web:8968f85791df586e055fe4"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
     const PLAYER_COLORS = ['#e63946', '#2a9d8f', '#f4a261', '#8338ec'];
     const PLAYER_EMOJIS = ['🦊', '🐸', '🐵', '🐼'];
@@ -291,9 +290,9 @@
         const code = Math.floor(1000 + Math.random() * 9000).toString();
         isHost = true;
         roomCode = code;
-        roomRef = ref(db, 'rooms/' + code);
+        roomRef = db.ref('rooms/' + code);
 
-        await set(roomRef, {
+        await roomRef.set({
           status: 'waiting',
           maxPlayers: max,
           hostId: myId,
@@ -329,8 +328,8 @@
         const code = $('joinCode').value.trim();
         if (!/^\d{4}$/.test(code)) { showError('Mã phòng phải gồm 4 chữ số!'); return; }
 
-        const refR = ref(db, 'rooms/' + code);
-        const snap = await get(refR);
+        const refR = db.ref('rooms/' + code);
+        const snap = await refR.get();
         if (!snap.exists()) { showError('Không tìm thấy phòng ' + code); return; }
 
         const data = snap.val();
@@ -340,7 +339,7 @@
         if (!data.players[myId]) {
           if (ids.length >= data.maxPlayers) { showError('Phòng đã đầy!'); return; }
           const idx = ids.length;
-          await update(ref(db, 'rooms/' + code + '/players/' + myId), {
+          await db.ref('rooms/' + code + '/players/' + myId).set({
             id: myId, name,
             emoji: PLAYER_EMOJIS[idx], color: PLAYER_COLORS[idx],
             money: 1500, pos: 0, bankrupt: false, inJail: false, jailTurns: 0,
@@ -362,7 +361,7 @@
       $('roomInfo').style.display = 'block';
       $('roomCode').textContent = roomCode;
 
-      onValue(roomRef, snap => {
+      roomRef.on('value', snap => {
         if (!snap.exists()) return;
         gameState = snap.val();
 
@@ -386,14 +385,14 @@
     $('startOnlineBtn').onclick = async () => {
       try {
         $('errorBox2').style.display = 'none';
-        const snap = await get(roomRef);
+        const snap = await roomRef.get();
         const data = snap.val();
         const orderedIds = Object.keys(data.players).sort(
           (a, b) => data.players[a].joinedAt - data.players[b].joinedAt
         );
         if (orderedIds.length < 2) { showError2('Cần ít nhất 2 người chơi!'); return; }
 
-        await update(roomRef, {
+        await roomRef.update({
           status: 'playing',
           current: orderedIds[0],
           canRoll: true,
@@ -572,7 +571,7 @@
     }
 
     async function closeModalAndEnd() {
-      await update(roomRef, { modal: null });
+      await roomRef.update({ modal: null });
       await endTurnRemote();
     }
 
@@ -599,24 +598,24 @@
         const diceStr = faces[d1 - 1] + faces[d2 - 1];
         diceEl.classList.remove('rolling');
 
-        await update(roomRef, { canRoll: false, dice: diceStr });
+        await roomRef.update({ canRoll: false, dice: diceStr });
         await pushLog(`🎲 ${p.name} tung được ${total}`);
 
-        const snap = await get(roomRef);
+        const snap = await roomRef.get();
         const state = snap.val();
         const me = state.players[myId];
 
         if (me.inJail) {
           if (d1 === d2) {
-            await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0 });
+            await db.ref(`rooms/${roomCode}/players/${myId}`).update({ inJail: false, jailTurns: 0 });
             await pushLog(`🎉 ${me.name} thoát tù nhờ đôi!`);
           } else {
             const turns = (me.jailTurns || 0) + 1;
             if (turns >= 3) {
-              await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0, money: me.money - 50 });
+              await db.ref(`rooms/${roomCode}/players/${myId}`).update({ inJail: false, jailTurns: 0, money: me.money - 50 });
               await pushLog(`💸 ${me.name} nộp 50$ ra tù`);
             } else {
-              await update(ref(db, `rooms/${roomCode}/players/${myId}`), { jailTurns: turns });
+              await db.ref(`rooms/${roomCode}/players/${myId}`).update({ jailTurns: turns });
               await pushLog(`🚔 ${me.name} vẫn ở tù (${turns}/3)`);
               await endTurnRemote();
               return;
@@ -625,7 +624,7 @@
         }
 
         for (let i = 0; i < total; i++) {
-          await runTransaction(roomRef, data => {
+          await roomRef.transaction(data => {
             if (!data) return data;
             const pl = data.players[myId];
             pl.pos = (pl.pos + 1) % BOARD.length;
@@ -635,3 +634,220 @@
             }
             return data;
           });
+          await sleep(140);
+        }
+
+        await handleTileOnline(myId);
+      } catch (err) {
+        console.error(err);
+        showError('Lỗi tung xúc xắc: ' + (err.message || err));
+      }
+    };
+
+    async function handleTileOnline(pid) {
+      const snap = await roomRef.get();
+      const state = snap.val();
+      const me = state.players[pid];
+      const tileIdx = me.pos;
+      const tile = BOARD[tileIdx];
+
+      await sleep(200);
+
+      if (tile.type === 'start' || tile.type === 'jail' || tile.type === 'free') {
+        await endTurnRemote();
+        return;
+      }
+
+      if (tile.type === 'gotojail') {
+        await roomRef.update({
+          modal: {
+            ownerId: pid,
+            title: '👮 Vào Tù!',
+            text: `${me.name} được mời vào khách sạn nhà nước miễn phí 3 lượt!`,
+            buttons: [{ text: 'Đành vậy', cls: 'ok', action: 'end' }]
+          }
+        });
+        await db.ref(`rooms/${roomCode}/players/${pid}`).update({ pos: 6, inJail: true, jailTurns: 0 });
+        await pushLog(`👮 ${me.name} vào tù!`);
+        return;
+      }
+
+      if (tile.type === 'tax') {
+        await roomRef.update({
+          modal: {
+            ownerId: pid,
+            title: '💸 Thuế Mà!',
+            text: `${me.name} phải đóng thuế $${tile.amount}. Nhà nước cám ơn bạn!`,
+            buttons: [{ text: 'Khóc thôi', cls: 'ok', action: 'end' }]
+          }
+        });
+        await db.ref(`rooms/${roomCode}/players/${pid}`).update({ money: me.money - tile.amount });
+        await pushLog(`💸 ${me.name} đóng thuế $${tile.amount}`);
+        return;
+      }
+
+      if (tile.type === 'chance') {
+        const ev = CHANCE_EVENTS[Math.floor(Math.random() * CHANCE_EVENTS.length)];
+        await roomRef.update({
+          modal: {
+            ownerId: pid,
+            title: '🍀 Cơ Hội!',
+            text: ev.text,
+            buttons: [{ text: 'Hên xui', cls: 'ok', action: 'end' }]
+          }
+        });
+        await pushLog(`🍀 ${me.name}: ${ev.text}`);
+        await roomRef.transaction(data => {
+          if (!data) return data;
+          ev.effect(data.players[pid]);
+          return data;
+        });
+        await checkBankruptOnline(pid);
+        return;
+      }
+
+      if (tile.type === 'property') {
+        const propState = state.properties?.[tileIdx];
+        if (!propState) {
+          if (me.money >= tile.price) {
+            await roomRef.update({
+              modal: {
+                ownerId: pid,
+                title: `🏠 ${tile.name}`,
+                text: `${me.name} có muốn mua "${tile.name}" giá $${tile.price}? (Thuê: $${tile.rent})`,
+                buttons: [
+                  { text: `Mua -$${tile.price}`, cls: 'yes', action: 'buy' },
+                  { text: 'Thôi', cls: 'no', action: 'no' }
+                ]
+              }
+            });
+          } else {
+            await roomRef.update({
+              modal: {
+                ownerId: pid,
+                title: '💸 Nghèo!',
+                text: `${me.name} không đủ tiền mua "${tile.name}". Ngậm ngùi đi tiếp!`,
+                buttons: [{ text: 'OK', cls: 'ok', action: 'end' }]
+              }
+            });
+          }
+          return;
+        }
+
+        const owner = state.players[propState.ownerId];
+        if (!owner || propState.ownerId === pid || owner.bankrupt) {
+          await endTurnRemote();
+          return;
+        }
+
+        await roomRef.update({
+          modal: {
+            ownerId: pid,
+            title: '💸 Trả Tiền Thuê!',
+            text: `${me.name} phải trả $${tile.rent} cho ${owner.name} vì đậu vào "${tile.name}".`,
+            buttons: [{ text: 'Chịu thôi', cls: 'ok', action: 'end' }]
+          }
+        });
+        await roomRef.transaction(data => {
+          if (!data) return data;
+          data.players[pid].money -= tile.rent;
+          data.players[owner.id].money += tile.rent;
+          return data;
+        });
+        await pushLog(`💸 ${me.name} trả $${tile.rent} cho ${owner.name}`);
+        await checkBankruptOnline(pid);
+      }
+    }
+
+    async function doBuy() {
+      const snap = await roomRef.get();
+      const state = snap.val();
+      const me = state.players[myId];
+      const tileIdx = me.pos;
+      const tile = BOARD[tileIdx];
+
+      if (me.money < tile.price) {
+        await closeModalAndEnd();
+        return;
+      }
+
+      await roomRef.update({
+        [`properties/${tileIdx}`]: { ownerId: myId },
+        [`players/${myId}/money`]: me.money - tile.price,
+        modal: null
+      });
+      await pushLog(`🏠 ${me.name} mua "${tile.name}" giá $${tile.price}`);
+      await endTurnRemote();
+    }
+
+    async function checkBankruptOnline(pid) {
+      const snap = await roomRef.get();
+      const state = snap.val();
+      const me = state.players[pid];
+      if (!me || me.money >= 0 || me.bankrupt) return;
+
+      await db.ref(`rooms/${roomCode}/players/${pid}`).update({ bankrupt: true });
+      await pushLog(`💀 ${me.name} phá sản! Về quê nuôi cá!`);
+
+      const props = state.properties || {};
+      const updates = {};
+      Object.entries(props).forEach(([idx, prop]) => {
+        if (prop.ownerId === pid) updates[`properties/${idx}`] = null;
+      });
+      if (Object.keys(updates).length) await roomRef.update(updates);
+    }
+
+    async function endTurnRemote() {
+      const snap = await roomRef.get();
+      const state = snap.val();
+      if (!state || state.gameOver) return;
+
+      const playersArr = Object.values(state.players);
+      const alive = playersArr.filter(p => !p.bankrupt);
+
+      if (alive.length <= 1) {
+        const winner = alive[0];
+        await roomRef.update({
+          gameOver: true,
+          canRoll: false,
+          modal: {
+            ownerId: '__ALL__',
+            title: '🏆 GAME OVER!',
+            text: winner
+              ? `🎉 ${winner.emoji} ${winner.name} là tỷ phú duy nhất còn sống sót!`
+              : 'Tất cả phá sản! Không ai thắng.',
+            buttons: []
+          }
+        });
+        return;
+      }
+
+      const ordered = playersArr.sort((a, b) => a.joinedAt - b.joinedAt);
+      const curIdx = ordered.findIndex(p => p.id === state.current);
+      let nextIdx = curIdx;
+      let guard = 0;
+      do {
+        nextIdx = (nextIdx + 1) % ordered.length;
+        guard++;
+      } while (ordered[nextIdx].bankrupt && guard < ordered.length);
+
+      const nextPlayer = ordered[nextIdx];
+      await roomRef.update({
+        current: nextPlayer.id,
+        canRoll: true,
+        modal: null
+      });
+      await pushLog(`🎲 Lượt của ${nextPlayer.emoji} ${nextPlayer.name}`);
+    }
+
+    async function pushLog(text) {
+      await roomRef.transaction(data => {
+        if (!data) return data;
+        data.log = (data.log || []).concat([text]);
+        if (data.log.length > 60) data.log = data.log.slice(-60);
+        return data;
+      });
+    }
+  </script>
+</body>
+</html>
