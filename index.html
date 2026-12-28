@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎲 Cờ Tỷ Phú Hài Hước - Online</title>
+  <title>🎲 Cờ Tỷ Phú Hài Hước - Onne</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -14,7 +14,6 @@
     #app { padding: 12px; }
     .screen { display: none; }
     .screen.active { display: block; }
-
     #lobby {
       max-width: 460px; margin: 25px auto; background: #fff;
       border-radius: 20px; padding: 25px 20px; text-align: center;
@@ -37,18 +36,15 @@
     .btn-secondary { background: linear-gradient(135deg, #4facfe, #00f2fe); }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
     .divider { text-align: center; margin: 18px 0; color: #aaa; font-size: 12px; }
-
     #roomCode { font-size: 34px; font-weight: bold; color: #f5576c;
       letter-spacing: 6px; margin: 10px 0; background: #fff3b0;
       padding: 8px; border-radius: 10px; display: inline-block; }
-
     #topBar {
       display: flex; justify-content: space-between; align-items: center;
       background: #fff; padding: 10px 15px; border-radius: 12px;
       margin-bottom: 10px; font-size: 13px;
     }
     #mainArea { display: grid; grid-template-columns: 1fr; gap: 12px; }
-
     #board {
       display: grid; grid-template-columns: repeat(7, 1fr);
       grid-template-rows: repeat(7, 1fr); aspect-ratio: 1/1;
@@ -80,7 +76,6 @@
       display: flex; align-items: center; justify-content: center; color: #fff;
     }
     .tile.highlight { box-shadow: 0 0 0 3px #f5576c; transform: scale(1.05); z-index: 2; }
-
     #sidebar { background: #fff; border-radius: 15px; padding: 15px;
       display: flex; flex-direction: column; gap: 10px; }
     #diceArea { text-align: center; }
@@ -109,11 +104,9 @@
     .player-card.bankrupt { opacity: .4; text-decoration: line-through; }
     .player-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
     .player-info { flex: 1; }
-
     #log { height: 120px; overflow-y: auto; background: #f5f5f5;
       border-radius: 8px; padding: 8px; font-size: 12px; }
     .log-line { margin-bottom: 3px; }
-
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
       align-items: center; justify-content: center; z-index: 100; padding: 15px;
@@ -134,8 +127,7 @@
     #modalButtons button.no { background: #ff6b6b; color: #fff; }
     #modalButtons button.ok { background: #4facfe; color: #fff; }
     #modalButtons button:disabled { opacity: .4; }
-
-    #errorBox {
+    #errorBox, #errorBox2 {
       display: none; background: #ffe3e3; color: #c92a2a;
       padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 13px;
     }
@@ -143,44 +135,34 @@
 </head>
 <body>
   <div id="app">
-
-    <!-- LOBBY -->
     <div id="lobby" class="screen active">
       <h1>🎲 CỜ TỶ PHÚ HÀI ONLINE 🤪</h1>
       <p class="tagline">"Nghèo mà vui, giàu mà khổ!"</p>
-
       <div class="setup" id="setupBox">
         <label>Tên của bạn:</label>
         <input type="text" id="myName" placeholder="Nhập tên..." maxlength="15">
-
         <label>Số người tối đa:</label>
         <select id="playerCount">
           <option value="2">2 người</option>
           <option value="3">3 người</option>
           <option value="4" selected>4 người</option>
         </select>
-
         <button class="btn btn-primary" id="createBtn">🏠 TẠO PHÒNG MỚI</button>
-
         <div class="divider">── HOẶC VÀO PHÒNG CÓ SẴN ──</div>
-
         <label>Mã phòng (4 số):</label>
         <input type="text" id="joinCode" placeholder="VD: 4821" maxlength="4" inputmode="numeric">
-
         <button class="btn btn-secondary" id="joinBtn">🚪 VÀO PHÒNG</button>
         <div id="errorBox"></div>
       </div>
-
       <div id="roomInfo" style="display:none; margin-top:15px;">
         <p style="font-size:13px;color:#666;">Chia sẻ mã phòng này cho bạn bè:</p>
         <div id="roomCode">----</div>
         <p id="waitingText" style="font-size:13px;color:#666;margin:8px 0;"></p>
         <button class="btn btn-primary" id="startOnlineBtn" style="margin-top:8px;">🚀 BẮT ĐẦU CHƠI</button>
-        <div id="errorBox2" style="display:none; background:#ffe3e3;color:#c92a2a;padding:10px;border-radius:8px;margin-top:10px;font-size:13px;"></div>
+        <div id="errorBox2"></div>
       </div>
     </div>
 
-    <!-- GAME SCREEN -->
     <div id="gameScreen" class="screen">
       <header id="topBar">
         <h2 style="font-size:15px;">🎲 Cờ Tỷ Phú Hài</h2>
@@ -205,7 +187,6 @@
         </div>
       </div>
     </div>
-
   </div>
 
   <script type="module">
@@ -279,18 +260,12 @@
     const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     function showError(msg) {
-      const box = $('errorBox');
-      if (box) {
-        box.textContent = '⚠️ ' + msg;
-        box.style.display = 'block';
-      }
+      const b = $('errorBox');
+      if (b) { b.textContent = '⚠️ ' + msg; b.style.display = 'block'; }
     }
     function showError2(msg) {
-      const box = $('errorBox2');
-      if (box) {
-        box.textContent = '⚠️ ' + msg;
-        box.style.display = 'block';
-      }
+      const b = $('errorBox2');
+      if (b) { b.textContent = '⚠️ ' + msg; b.style.display = 'block'; }
     }
 
     let myId = localStorage.getItem('ctp_uid') || (() => {
@@ -305,12 +280,11 @@
     let isHost = false;
     let boardBuilt = false;
 
-    /* ===== TẠO PHÒNG ===== */
     $('createBtn').onclick = async () => {
       try {
         $('errorBox').style.display = 'none';
         const name = $('myName').value.trim();
-        if (!name) { showError('Vui lòng nhập tên của bạn trước!'); return; }
+        if (!name) { showError('Nhập tên của bạn trước!'); return; }
         localStorage.setItem('ctp_name', name);
 
         const max = parseInt($('playerCount').value, 10);
@@ -345,12 +319,11 @@
       }
     };
 
-    /* ===== VÀO PHÒNG ===== */
     $('joinBtn').onclick = async () => {
       try {
         $('errorBox').style.display = 'none';
         const name = $('myName').value.trim();
-        if (!name) { showError('Vui lòng nhập tên của bạn trước!'); return; }
+        if (!name) { showError('Nhập tên của bạn trước!'); return; }
         localStorage.setItem('ctp_name', name);
 
         const code = $('joinCode').value.trim();
@@ -384,7 +357,6 @@
       }
     };
 
-    /* ===== PHÒNG CHỜ ===== */
     function showRoomInfo() {
       $('setupBox').style.display = 'none';
       $('roomInfo').style.display = 'block';
@@ -411,7 +383,6 @@
       renderAll();
     }
 
-    /* ===== START GAME ===== */
     $('startOnlineBtn').onclick = async () => {
       try {
         $('errorBox2').style.display = 'none';
@@ -420,13 +391,13 @@
         const orderedIds = Object.keys(data.players).sort(
           (a, b) => data.players[a].joinedAt - data.players[b].joinedAt
         );
-        if (orderedIds.length < 2) { showError2('Cần ít nhất 2 người chơi mới bắt đầu được!'); return; }
+        if (orderedIds.length < 2) { showError2('Cần ít nhất 2 người chơi!'); return; }
 
         await update(roomRef, {
           status: 'playing',
           current: orderedIds[0],
           canRoll: true,
-          log: (data.log || []).concat(['🚀 Game bắt đầu! Chúc mọi người may mắn (hoặc không).']),
+          log: (data.log || []).concat(['🚀 Game bắt đầu! Chúc mọi người may mắn!']),
           modal: null,
         });
       } catch (err) {
@@ -434,7 +405,6 @@
       }
     };
 
-    /* ===== RENDER ===== */
     function renderAll() {
       if (!gameState) return;
       renderBoard();
@@ -580,15 +550,11 @@
 
     function renderModal() {
       const m = gameState.modal;
-      if (!m) {
-        $('modal').classList.remove('show');
-        return;
-      }
+      if (!m) { $('modal').classList.remove('show'); return; }
       $('modalTitle').textContent = m.title || '';
       $('modalText').textContent = m.text || '';
       const btnBox = $('modalButtons');
       btnBox.innerHTML = '';
-
       const isMine = m.ownerId === myId;
       (m.buttons || []).forEach(b => {
         const btn = document.createElement('button');
@@ -610,7 +576,6 @@
       await endTurnRemote();
     }
 
-    /* ===== TUNG XÚC XẮC ===== */
     $('rollBtn').onclick = async () => {
       try {
         if (!roomRef || !gameState) return;
@@ -621,4 +586,52 @@
 
         const diceEl = $('dice');
         diceEl.classList.add('rolling');
-        const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '
+        const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+
+        for (let i = 0; i < 10; i++) {
+          diceEl.textContent = faces[Math.floor(Math.random() * 6)];
+          await sleep(50);
+        }
+
+        const d1 = 1 + Math.floor(Math.random() * 6);
+        const d2 = 1 + Math.floor(Math.random() * 6);
+        const total = d1 + d2;
+        const diceStr = faces[d1 - 1] + faces[d2 - 1];
+        diceEl.classList.remove('rolling');
+
+        await update(roomRef, { canRoll: false, dice: diceStr });
+        await pushLog(`🎲 ${p.name} tung được ${total}`);
+
+        const snap = await get(roomRef);
+        const state = snap.val();
+        const me = state.players[myId];
+
+        if (me.inJail) {
+          if (d1 === d2) {
+            await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0 });
+            await pushLog(`🎉 ${me.name} thoát tù nhờ đôi!`);
+          } else {
+            const turns = (me.jailTurns || 0) + 1;
+            if (turns >= 3) {
+              await update(ref(db, `rooms/${roomCode}/players/${myId}`), { inJail: false, jailTurns: 0, money: me.money - 50 });
+              await pushLog(`💸 ${me.name} nộp 50$ ra tù`);
+            } else {
+              await update(ref(db, `rooms/${roomCode}/players/${myId}`), { jailTurns: turns });
+              await pushLog(`🚔 ${me.name} vẫn ở tù (${turns}/3)`);
+              await endTurnRemote();
+              return;
+            }
+          }
+        }
+
+        for (let i = 0; i < total; i++) {
+          await runTransaction(roomRef, data => {
+            if (!data) return data;
+            const pl = data.players[myId];
+            pl.pos = (pl.pos + 1) % BOARD.length;
+            if (pl.pos === 0) {
+              pl.money += 200;
+              data.log = (data.log || []).concat([`💰 ${pl.name} qua Khởi Đầu, +200$`]);
+            }
+            return data;
+          });
