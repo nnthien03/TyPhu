@@ -232,7 +232,7 @@ let currentAccount=null;
 let roomCode=null, roomRef=null, gameState=null;
 let isHost=false, boardBuilt=false, roomListener=null;
 let localLogs=[], lastEventId=0, timerInterval=null, turnDeadline=0;
-let botProcessing=false, renderPending=false, lastAuctionRendered=0;
+let botProcessing=false, renderPending=false, lastAuctionRendered=0, lastModalKey='';
 
 function makePlayer(id,name,idx,isBot=false){
   return {
@@ -292,6 +292,7 @@ $('logoutBtn').onclick=()=>{
   currentAccount=null;
   if(roomRef && roomListener) roomRef.off('value', roomListener);
   roomCode=null; roomRef=null; gameState=null;
+  if(timerInterval) clearInterval(timerInterval);
   $('gameScreen').classList.remove('active'); $('lobby').classList.remove('active'); $('authScreen').classList.add('active');
 };
 
@@ -387,19 +388,7 @@ function showRoomInfo(){
   $('setupBox').style.display='none'; $('roomInfo').style.display='block';
   $('roomCode').textContent=roomCode;
   $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(location.href.split('?')[0]+'?room='+roomCode)}`;
-  if(roomRef && roomListener) roomRef.off('value', roomListener);
-  roomListener = roomRef.on('value', snap=>{
-    if(!snap.exists()) return;
-    gameState=snap.val();
-    const pCount=Object.keys(gameState.players||{}).length;
-    $('waitingText').textContent=`Đang có ${pCount}/${gameState.maxPlayers} người...`;
-    if(gameState.status==='playing') goToGame();
-    else{
-      const showHost=(isHost && gameState.hostId===currentAccount.username);
-      $('startOnlineBtn').style.display=showHost?'block':'none';
-      $('addBotBtn').style.display=showHost?'block':'none';
-    }
-  });
+  attachRoomListener();
 }
 
 function attachRoomListener(){
@@ -407,8 +396,16 @@ function attachRoomListener(){
   roomListener = roomRef.on('value', snap=>{
     if(!snap.exists()) return;
     gameState=snap.val();
-    if(gameState.status==='playing') goToGame();
-    scheduleRender();
+    if(gameState.status==='playing'){
+      goToGame();
+      scheduleRender();
+    } else {
+      const pCount=Object.keys(gameState.players||{}).length;
+      $('waitingText').textContent=`Đang có ${pCount}/${gameState.maxPlayers} người...`;
+      const showHost=(isHost && gameState.hostId===currentAccount.username);
+      $('startOnlineBtn').style.display=showHost?'block':'none';
+      $('addBotBtn').style.display=showHost?'block':'none';
+    }
   });
 }
 
@@ -433,7 +430,7 @@ async function leaveRoomInternal(){
   if(roomRef && roomListener) roomRef.off('value', roomListener);
   localStorage.removeItem('ctp_activeRoom');
   roomCode=null; roomRef=null; isHost=false; gameState=null;
-  timerInterval && clearInterval(timerInterval);
+  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
   $('gameScreen').classList.remove('active');
   goToLobby();
 }
@@ -449,10 +446,14 @@ $('startOnlineBtn').onclick = async () => {
 };
 
 function goToGame(){
-  if($('gameScreen').classList.contains('active')) return;
+  if($('gameScreen').classList.contains('active')){
+    startTimerLoop();
+    scheduleRender();
+    return;
+  }
   $('lobby').classList.remove('active'); $('gameScreen').classList.add('active');
   $('roomBadge').textContent = gameState?.isSolo ? 'Solo vs Máy' : 'Phòng: '+roomCode;
-  boardBuilt=false; localLogs=[]; lastEventId=0;
+  boardBuilt=false; localLogs=[]; lastEventId=0; lastModalKey='';
   renderAllForce();
   startTimerLoop();
 }
@@ -462,7 +463,6 @@ function getBoard(){
   return THEMES[gameState?.themeKey||'viet'] || THEMES.viet;
 }
 
-// RENDER TỐI ƯU
 function scheduleRender(){
   if(renderPending) return;
   renderPending=true;
@@ -570,6 +570,8 @@ function renderHeaderAndButtons(){
     $('turnInfo').innerHTML=`<b style="color:#ffd166">${cur.emoji} ${cur.name}</b>`+(gameState.current===currentAccount.username?' (BẠN!)':'');
     const blocked=!!gameState.modal||!!gameState.auction||gameState.gameOver;
     $('rollBtn').disabled=!(gameState.canRoll && gameState.current===currentAccount.username && !blocked);
+  } else {
+    $('rollBtn').disabled=true;
   }
   $('dice1').textContent=gameState.dice1||'⚀';
   $('dice2').textContent=gameState.dice2||'⚀';
@@ -594,7 +596,14 @@ function renderModal(){
     return;
   }
   const m=gameState.modal;
-  if(!m){ $('modal').classList.remove('show'); return; }
+  if(!m){
+    $('modal').classList.remove('show');
+    lastModalKey='';
+    return;
+  }
+  const key=JSON.stringify(m);
+  if(key===lastModalKey && $('modal').classList.contains('show')) return;
+  lastModalKey=key;
   $('modalTitle').textContent=m.title||'';
   $('modalText').textContent=m.text||'';
   const box=$('modalButtons'); box.innerHTML='';
@@ -607,6 +616,7 @@ function renderModal(){
       if(b.action==='restartSolo') return startSoloRestart();
       if(b.action==='backLobby'){ $('modal').classList.remove('show'); return leaveRoomInternal(); }
       if(!isMine) return;
+      btn.disabled=true;
       if(b.action==='buy') await doBuy();
       else if(b.action==='upgrade') await doUpgrade();
       else if(b.action==='loan') await doLoan();
@@ -658,13 +668,11 @@ function startTimerLoop(){
   }, 1000);
 }
 
-// HELPERS GHI FIREBASE 1 LẦN
 function logEvent(text, updates={}){
   updates.lastEvent = { id: Date.now(), text };
   return roomRef.update(updates);
 }
 
-// BOT
 async function runBotTurn(){
   botProcessing=true;
   try{
@@ -678,8 +686,9 @@ async function runBotTurn(){
     const total=d1+d2;
     const B=getBoard(), len=B.length;
     let steps=total;
+    if(bot.statusDrunk>0) steps=1+Math.floor(Math.random()*6);
     let newPos=(bot.pos+steps)%len;
-    let bonus = (bot.pos+steps>=len)?200:0;
+    let bonus=(bot.pos+steps>=len)?200:0;
     let upd={
       canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1],
       [`players/${botId}/pos`]:newPos,
@@ -690,18 +699,26 @@ async function runBotTurn(){
     await roomRef.update(upd);
     await sleep(350);
     await resolveBotTile(botId, newPos, B);
-  } finally { botProcessing=false; }
+  } catch(e){
+    console.error('Bot error', e);
+    await endTurnRemote().catch(()=>{});
+  } finally {
+    botProcessing=false;
+  }
 }
 
 async function resolveBotTile(botId, pos, B){
   const st=(await roomRef.get()).val();
-  const bot=st.players[botId], tile=B[pos];
+  if(!st || st.gameOver) return;
+  const bot=st.players[botId];
+  if(!bot || bot.bankrupt){ await endTurnRemote(); return; }
+  const tile=B[pos];
   const upd={ modal:null };
   let eventText=null;
 
   if(st.traps?.[pos]){
     const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
-    if(trap.type==='banana'){ upd[`players/${botId}/money`]=bot.money-80; eventText=`🍌 ${bot.name} dẫm bẫy mất 80$`; }
+    if(trap.type==='banana'){ upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-80; eventText=`🍌 ${bot.name} dẫm bẫy mất 80$`; }
     else { eventText=`💩 ${bot.name} dẫm phân mất lượt!`; await logEvent(eventText, upd); await checkBankruptOnline(botId); await endTurnRemote(); return; }
   }
 
@@ -722,7 +739,7 @@ async function resolveBotTile(botId, pos, B){
       }
     } else {
       const owner=st.players[prop.ownerId];
-      if(owner&&!owner.bankrupt){
+      if(owner && !owner.bankrupt){
         const rent=calcRent(st, B, pos, prop, tile);
         upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-rent;
         upd[`players/${prop.ownerId}/money`]=owner.money+rent;
@@ -734,11 +751,13 @@ async function resolveBotTile(botId, pos, B){
     else { upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.amount; eventText=`💸 ${bot.name} đóng thuế $${tile.amount}`; }
   } else if(tile.type==='chance'){
     const ev=CHANCE_EVENTS[Math.floor(Math.random()*CHANCE_EVENTS.length)];
-    const fake={money:(upd[`players/${botId}/money`]??bot.money), pos, inJail:bot.inJail, jailTurns:bot.jailTurns, statusDrunk:bot.statusDrunk, statusLover:bot.statusLover, skipTurn:bot.skipTurn};
+    const fake={ money:(upd[`players/${botId}/money`]??bot.money), pos, inJail:bot.inJail, jailTurns:bot.jailTurns, statusDrunk:bot.statusDrunk, statusLover:bot.statusLover, skipTurn:bot.skipTurn };
     ev.effect(fake, B.length);
-    upd[`players/${botId}/money`]=fake.money; upd[`players/${botId}/pos`]=fake.pos% B.length;
+    upd[`players/${botId}/money`]=fake.money;
+    upd[`players/${botId}/pos`]=fake.pos % B.length;
     if(fake.inJail) upd[`players/${botId}/inJail`]=true;
     if(fake.statusDrunk) upd[`players/${botId}/statusDrunk`]=fake.statusDrunk;
+    if(fake.statusLover) upd[`players/${botId}/statusLover`]=fake.statusLover;
     if(fake.skipTurn) upd[`players/${botId}/skipTurn`]=true;
     eventText=`🍀 ${bot.name}: ${ev.text}`;
   } else if(tile.type==='gotojail'){
@@ -847,7 +866,7 @@ async function resolveAuction(){
   await endTurnRemote();
 }
 
-// NGƯỜI CHƠI TUNG XÚC XẮC
+// NGƯỜI CHƠI ROLL
 $('rollBtn').onclick = async () => {
   if(!roomRef || !gameState) return;
   if(gameState.current!==currentAccount.username || !gameState.canRoll || gameState.gameOver) return;
@@ -893,11 +912,12 @@ $('rollBtn').onclick = async () => {
 
 async function handleMyTile(pid, pos, B){
   const st=(await roomRef.get()).val();
+  if(!st || st.gameOver) return;
   const me=st.players[pid];
+  if(!me) return;
   const tile=B[pos];
   const upd={};
 
-  // Bẫy
   if(st.traps?.[pos]){
     const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
     if(trap.type==='banana'){
@@ -1000,7 +1020,6 @@ async function handleMyTile(pid, pos, B){
     sfxBad(); floatText(`-$${rent}`, '#ef4444');
     upd[`players/${pid}/money`]=me.money-rent;
     upd[`players/${prop.ownerId}/money`]=owner.money+rent;
-    // Chia cổ tức
     Object.entries(shares).forEach(([sid,pct])=>{
       if(sid!==prop.ownerId && st.players[sid]){
         const cut=Math.round(rent*pct/100);
@@ -1168,7 +1187,6 @@ async function closeModalAndEnd(){
   await endTurnRemote();
 }
 
-// TRAP & MAGIC DICE
 $('trapBtn').onclick = async () => {
   if(!gameState || gameState.current!==currentAccount.username || !gameState.canRoll) return;
   const u=currentAccount.username, me=gameState.players[u];
@@ -1215,7 +1233,6 @@ $('magicDiceBtn').onclick = async () => {
   box.appendChild(cancel);
 };
 
-// CHAT & EMOTE
 async function sendQuickChat(text){
   if(!roomRef) return;
   await roomRef.update({ lastEvent:{ id:Date.now(), text:`💬 ${currentAccount.displayName}: ${text}` } });
@@ -1231,7 +1248,6 @@ async function throwEmote(emoji){
   await roomRef.update({ lastEvent:{ id:Date.now(), text:`🎯 ${currentAccount.displayName} ném ${emoji}` } });
 }
 
-// SHOP / QUEST / RANK
 function closeSubModal(){ $('subModal').classList.remove('show'); }
 $('shopBtn').onclick = async () => {
   const snap=await db.ref('users/'+currentAccount.username).get(), u=snap.val();
@@ -1283,7 +1299,6 @@ $('leaderboardBtn').onclick = async () => {
   $('subModal').classList.add('show');
 };
 
-// INIT
 (function init(){
   const saved=localStorage.getItem('ctp_account');
   if(saved){
