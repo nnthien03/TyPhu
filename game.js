@@ -132,8 +132,7 @@ $('loginBtn').onclick=async()=>{
  }catch(e){authErr(e.message||e);}
 };
 $('logoutBtn').onclick=async()=>{
- if(!confirm('Đăng xuất?'))return;
- await cleanupRoom();
+ await exitToLobby(true);
  localStorage.removeItem('ctp_acc');localStorage.removeItem('ctp_room');
  acc=null;showAuth();
 };
@@ -167,7 +166,7 @@ function attach(){
  if(roomRef&&listener)roomRef.off('value',listener);
  listener=roomRef.on('value',snap=>{
   if(!snap.exists()){
-   if($('gameScreen').classList.contains('active')){alert('Phòng đã đóng');cleanupRoom();goLobby();}
+   if($('gameScreen').classList.contains('active')){cleanupRoom();goLobby();}
    return;
   }
   state=snap.val();
@@ -272,27 +271,88 @@ $('startOnlineBtn').onclick=async()=>{
   goGame();
  }catch(e){alert(e.message||e);}
 };
-$('leaveRoomBtn').onclick=async()=>{if(confirm('Rời phòng?'))await leaveGame();};
+$('leaveRoomBtn').onclick=async()=>{await leaveGame();};
+
+/* ===== THOÁT GAME NGAY LẬP TỨC ===== */
+function ensureExitUI(){
+ let btn=$('exitBtn');
+ if(!btn){
+  const bar=$('topbar')||$('side');
+  if(bar){
+   btn=document.createElement('button');
+   btn.id='exitBtn';
+   btn.className='mini';
+   btn.style.background='#dc2626';
+   btn.style.color='#fff';
+   btn.style.fontWeight='bold';
+   btn.textContent='🚪 Thoát';
+   btn.onclick=openExitModal;
+   bar.appendChild(btn);
+  }
+ }
+ let m=$('exitModal');
+ if(!m){
+  m=document.createElement('div');
+  m.id='exitModal';
+  m.style.cssText='display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:300;align-items:center;justify-content:center;padding:16px;';
+  m.innerHTML=`
+   <div style="background:#fff;border-radius:16px;padding:18px;max-width:320px;width:100%;text-align:center;border:3px solid #ffd166">
+    <h2 style="font-size:17px;color:#ee0979;margin-bottom:8px">🚪 Thoát ván chơi?</h2>
+    <p id="exitModalText" style="font-size:13.5px;color:#334155;margin-bottom:14px"></p>
+    <div style="display:flex;gap:8px;justify-content:center">
+     <button id="exitStayBtn" style="padding:9px 14px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:bold">Ở lại chơi</button>
+     <button id="exitYesBtn" style="padding:9px 14px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:bold">Thoát về sảnh</button>
+    </div>
+   </div>`;
+  document.body.appendChild(m);
+  $('exitStayBtn').onclick=()=>{m.style.display='none';};
+  $('exitYesBtn').onclick=()=>{
+   m.style.display='none';
+   exitToLobby(false);
+  };
+ }
+}
+function openExitModal(){
+ ensureExitUI();
+ const m=$('exitModal');
+ $('exitModalText').textContent=(isHost&&state&&!state.solo)
+  ? 'Bạn là chủ phòng. Thoát sẽ đóng phòng với tất cả người chơi.'
+  : 'Thoát sẽ hủy lượt chơi hiện tại và quay về sảnh.';
+ m.style.display='flex';
+}
+async function exitToLobby(logout=false){
+ const code=roomCode,host=isHost,u=acc?.username,refRoom=roomRef;
+ // 1. Ẩn mọi modal + chuyển màn hình ngay lập tức
+ const em=$('exitModal');if(em)em.style.display='none';
+ $('modal').classList.remove('show');
+ if(timer){clearInterval(timer);timer=null;}
+ if(refRoom&&listener){try{refRoom.off('value',listener);}catch(e){}listener=null;}
+ state=null;roomCode=null;roomRef=null;isHost=false;rolling=false;botBusy=false;modalBusy=false;lastModalKey='';turnEnd=0;
+ localStorage.removeItem('ctp_room');
+ document.body.classList.remove('in-game');
+ $('gameScreen').classList.remove('active');
+ if(!logout&&acc){$('lobby').classList.add('active');$('setupBox').classList.remove('hide');$('roomInfo').classList.add('hide');}
+ // 2. Dọn phòng ngầm, không chờ
+ if(code&&refRoom){
+  if(host)refRoom.remove().catch(()=>{});
+  else if(u)db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
+ }
+ if(!logout&&acc){
+  // cập nhật lại thông tin sảnh nhẹ
+  db.ref('users/'+acc.username).get().then(s=>{const d=s.val()||{};const el=$('userStats');if(el)el.textContent=`🏆 ${d.wins||0} trận thắng`;}).catch(()=>{});
+ }
+}
+async function leaveGame(){await exitToLobby(false);}
 
 async function cleanupRoom(){
- if(roomRef&&listener){roomRef.off('value',listener);listener=null;}
- state=null;roomRef=null;roomCode=null;isHost=false;rolling=false;botBusy=false;modalBusy=false;lastModalKey='';
- $('modal').classList.remove('show');
- document.body.classList.remove('in-game');
- if(timer){clearInterval(timer);timer=null;}
- localStorage.removeItem('ctp_room');
-}
-async function leaveGame(){
- const code=roomCode,host=isHost,u=acc?.username;
- await cleanupRoom();
- if(code){try{if(host)await db.ref('rooms/'+code).remove();else if(u)await db.ref('rooms/'+code+'/players/'+u).remove();}catch(e){}}
- goLobby();
+ await exitToLobby(false);
 }
 
 function goGame(){
+ ensureExitUI();
  $('authScreen').classList.remove('active');$('lobby').classList.remove('active');$('gameScreen').classList.add('active');
  document.body.classList.add('in-game');
- $('roomBadge').textContent=state.solo?'Solo vs Máy':'Phòng: '+roomCode;
+ $('roomBadge').textContent=state?.solo?'Solo vs Máy':'Phòng: '+roomCode;
  buildBoard();
  fitBoard();
  schedule();
@@ -720,7 +780,7 @@ async function endTurn(){
 async function restartSolo(){
  const bots=Math.max(1,Object.keys(state?.players||{}).length-1);
  const code=roomCode;
- await cleanupRoom();
+ await exitToLobby(false);
  if(code)try{await db.ref('rooms/'+code).remove();}catch(e){}
  $('botCount').value=bots;
  $('soloBtn').click();
@@ -741,18 +801,9 @@ if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portr
 
 /* INIT */
 (function init(){
+ ensureExitUI();
  const saved=localStorage.getItem('ctp_acc');
  if(saved){try{acc=JSON.parse(saved);goLobby();return;}catch(e){}}
  showAuth();
  const p=new URLSearchParams(location.search);if(p.get('room'))$('joinCode').value=p.get('room');
 })();
-/* NÚT THOÁT GAME */
-if ($('exitBtn')) {
-  $('exitBtn').onclick = async () => {
-    const msg = (isHost && state && !state.solo)
-      ? 'Bạn là chủ phòng. Thoát sẽ đóng phòng của tất cả người chơi. Tiếp tục?'
-      : 'Thoát game và về sảnh chính?';
-    if (!confirm(msg)) return;
-    await leaveGame();
-  };
-}
