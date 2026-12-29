@@ -85,6 +85,9 @@ const CHEST=[
  {x:'👮 Chạy quá tốc độ! Vào tù',f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}}
 ];
 
+const STEP_MS=360;
+const DICE_MS=1000;
+
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
 let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
 let soundOn=localStorage.getItem('ctp_sound')!=='0';
@@ -667,7 +670,7 @@ async function botTurn(){
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,750); }catch(e){}
+      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
     }
 
     let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
@@ -694,7 +697,8 @@ async function botTurn(){
       [`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,
       lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}
     });
-    await sleep(900);
+    // Chờ nhân vật nhảy xong từng ô rồi mới xử lý ô
+    await sleep(total*STEP_MS + 650);
     await resolveBot(bot.id,np);
   }catch(e){console.error(e);await endTurn().catch(()=>{});}
   finally{botBusy=false;}
@@ -943,7 +947,7 @@ async function doRoll(){
     sfxRoll();
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,900); }catch(e){console.error(e);}
+      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
     }
 
     const u=acc.username,me=st.players[u];
@@ -976,7 +980,9 @@ async function doRoll(){
     await roomRef.update(upd);
     floatText(`🎲 ${d1}+${d2}=${total}`,'#ffd166');
     rolling=false;renderInfo();
-    await sleep(400);
+
+    // Chờ nhân vật nhảy xong từng ô rồi mới mở modal xử lý ô
+    await sleep(total*STEP_MS + 550);
     await resolveHuman(u,np);
   }catch(e){console.error(e);rolling=false;renderInfo();}
 }
