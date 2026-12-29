@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0f172a">
-<title>🎲 Cờ Tỷ Phú Việt Nam</title>
+<meta name="theme-color" content="#0b2a4a">
+<title>🎲 Cờ Tỷ Phú Việt Nam 3D</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
 <div id="rotateOverlay">
   <div class="rot-box">
     <div class="phone">📱</div>
     <h2>Xoay ngang điện thoại để chơi</h2>
-    <p>Game được thiết kế cho màn hình ngang.</p>
+    <p>Game 3D được thiết kế cho màn hình ngang.</p>
     <div class="rot-actions">
       <button id="forcePortraitBtn">Vẫn chơi dọc</button>
       <button id="rotateExitBtn">🚪 Thoát về sảnh</button>
@@ -26,7 +27,7 @@
 <div id="app">
   <section id="authScreen" class="screen active">
     <div class="card">
-      <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM</h1>
+      <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM 3D</h1>
       <p class="sub">40 ô • Tỉnh thành Việt Nam • Online & Máy</p>
       <div class="tabs">
         <div class="tab active" id="tabLogin">Đăng nhập</div>
@@ -54,14 +55,14 @@
 
   <section id="lobby" class="screen">
     <div class="card lobby-card">
-      <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM</h1>
+      <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM 3D</h1>
       <div class="user-badge" id="userBadge">...</div>
       <div class="stats" id="userStats"></div>
 
       <div id="setupBox">
         <div class="mode-box solo">
           <h3>🤖 CHƠI VỚI MÁY</h3>
-          <p class="desc">Không cần chờ bạn bè. Bot tự chơi!</p>
+          <p class="desc">Bàn cờ 3D, bot tự chơi!</p>
           <label>Số Bot</label>
           <select id="botCount">
             <option value="1">1 Bot</option>
@@ -105,39 +106,32 @@
   </section>
 
   <section id="gameScreen" class="screen">
-    <div id="boardArea">
-      <div id="board"></div>
-    </div>
-    <aside id="side">
-      <div id="topbar">
+    <canvas id="scene3d"></canvas>
+    <div id="hud">
+      <div id="topHud">
         <span id="roomBadge">Phòng: ----</span>
         <span id="eventBadge"></span>
         <span id="timerBadge">⏱ --</span>
+        <span class="spacer"></span>
         <button id="soundBtn" class="mini">🔊</button>
-        <button id="zoomBtn" class="mini">🔍</button>
-        <button id="fsBtn" class="mini">⛶</button>
         <button id="exitBtn" class="mini exit">🚪 Thoát</button>
       </div>
 
-      <div id="turnBox">
-        <div id="turnInfo">...</div>
-        <div id="myPos">📍 Bạn: ...</div>
-        <div class="dice-line">
-          <div id="diceBox"><span id="dice1">⚀</span><span id="dice2">⚀</span></div>
-          <button id="rollBtn">🎲 TUNG XÚC XẮC</button>
-        </div>
+      <div id="turnBanner"><span id="turnInfo">...</span></div>
+
+      <div id="centerAction">
+        <div id="diceBox"><span id="dice1">⚀</span><span id="dice2">⚀</span></div>
+        <button id="rollBtn" class="roll3d">🎲<br><small>ĐỔ</small></button>
       </div>
 
-      <div id="quick">
-        <button onclick="quickChat('Mua đi sợ gì!')">💬 Mua đi!</button>
-        <button onclick="throwEmote('🍅')">🍅</button>
-        <button onclick="throwEmote('🤣')">🤣</button>
-        <button onclick="throwEmote('💩')">💩</button>
+      <div id="myPosBadge">📍 Bạn: ...</div>
+
+      <div id="playersHud">
+        <div id="playersList"></div>
       </div>
 
-      <div id="playersList"></div>
       <div id="log"></div>
-    </aside>
+    </div>
 
     <div id="modal" class="modal">
       <div class="modal-content">
@@ -169,6 +163,8 @@
     </div>
   </section>
 </div>
+
+<script src="board3d.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
