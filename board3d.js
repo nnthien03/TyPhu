@@ -9,7 +9,7 @@ window.Board3D = (function(){
   let diceMeshes=[], diceAnim=null;
   let camMode='overview', overviewTimer=null;
   const CELL=1.0;
-  const STEP_DUR=360;
+  const STEP_DUR=380;
 
   let camState={px:0,py:16,pz:10,lx:0,ly:0,lz:0};
   let camFrom=null, camTo=null, camT0=0, camDur=0;
@@ -39,7 +39,7 @@ window.Board3D = (function(){
     return loadThree._p;
   }
 
-  // ===== BÀN CỜ 40 Ô: GO Ở GÓC DƯỚI PHẢI, ĐI THEO CHIỀU KIM ĐỒNG HỒ =====
+  // ===== BÀN CỜ 40 Ô: GO (0) Ở GÓC DƯỚI BÊN PHẢI, ĐI THEO CHIỀU KIM ĐỒNG HỒ =====
   function coordOf(i){
     i=((i%40)+40)%40;
     const cells=[];
@@ -70,6 +70,21 @@ window.Board3D = (function(){
     const p=worldOf(i);
     return new THREE.Vector3(p.x, 0.31, p.z);
   }
+  function offsetFor(idx, total){
+    if(total<=1) return {x:0,z:0};
+    if(total===2) return idx===0 ? {x:-0.20,z:-0.10} : {x:0.20,z:0.10};
+    if(total===3){
+      const ang=(idx*120-90)*Math.PI/180;
+      return {x:Math.cos(ang)*0.22, z:Math.sin(ang)*0.22};
+    }
+    const sq=[[-0.20,-0.20],[0.20,-0.20],[-0.20,0.20],[0.20,0.20]];
+    const p=sq[idx%4];
+    return {x:p[0], z:p[1]};
+  }
+  function posWithOffset(pos, off){
+    const c=cellPos(pos);
+    return new THREE.Vector3(c.x+off.x, 0.31, c.z+off.z);
+  }
 
   function roundRect(ctx,x,y,w,h,r){
     if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); return; }
@@ -99,8 +114,7 @@ window.Board3D = (function(){
     return out;
   }
   function drawFitted(ctx,text,cx,cy,maxW,maxLines,startFont,minFont,color,strokeCol){
-    let font=startFont;
-    let chosen=null;
+    let font=startFont, chosen=null;
     while(font>=minFont){
       ctx.font=`900 ${font}px Arial, sans-serif`;
       const lines=wrapLines(ctx,text,maxW);
@@ -486,7 +500,7 @@ window.Board3D = (function(){
     const col=new THREE.Color(p.color||'#e63946');
 
     const shadow=new THREE.Mesh(
-      new THREE.CircleGeometry(0.36,24),
+      new THREE.CircleGeometry(0.30,24),
       new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35})
     );
     shadow.rotation.x=-Math.PI/2;
@@ -494,7 +508,7 @@ window.Board3D = (function(){
     g.add(shadow);
 
     const ring=new THREE.Mesh(
-      new THREE.RingGeometry(0.33,0.45,28),
+      new THREE.RingGeometry(0.27,0.37,28),
       new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:.95})
     );
     ring.rotation.x=-Math.PI/2;
@@ -503,31 +517,31 @@ window.Board3D = (function(){
     g.userData.ring=ring;
 
     const body=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22,0.30,0.64,16),
+      new THREE.CylinderGeometry(0.18,0.25,0.56,16),
       new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
     );
-    body.position.y=0.32;
+    body.position.y=0.28;
     g.add(body);
 
     const armMat=new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true});
-    const armGeo=new THREE.CylinderGeometry(0.055,0.055,0.40,8);
+    const armGeo=new THREE.CylinderGeometry(0.05,0.05,0.34,8);
     const la=new THREE.Mesh(armGeo,armMat);
-    la.position.set(-0.30,0.45,0); la.rotation.z=0.52; g.add(la);
+    la.position.set(-0.25,0.40,0); la.rotation.z=0.52; g.add(la);
     const ra=new THREE.Mesh(armGeo,armMat);
-    ra.position.set(0.30,0.45,0); ra.rotation.z=-0.52; g.add(ra);
+    ra.position.set(0.25,0.40,0); ra.rotation.z=-0.52; g.add(ra);
 
     const head=new THREE.Mesh(
-      new THREE.SphereGeometry(0.25,18,18),
+      new THREE.SphereGeometry(0.22,18,18),
       new THREE.MeshStandardMaterial({color:0xffd7b0,roughness:.5,transparent:true})
     );
-    head.position.y=0.90;
+    head.position.y=0.80;
     g.add(head);
 
     const hat=new THREE.Mesh(
-      new THREE.ConeGeometry(0.27,0.22,16),
+      new THREE.ConeGeometry(0.24,0.20,16),
       new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
     );
-    hat.position.y=1.13;
+    hat.position.y=1.00;
     g.add(hat);
 
     const cv=document.createElement('canvas'); cv.width=cv.height=128;
@@ -536,8 +550,8 @@ window.Board3D = (function(){
     ctx.fillText(p.emoji||'🙂',64,68);
     const tex=new THREE.CanvasTexture(cv);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-    sp.scale.set(0.80,0.80,1);
-    sp.position.y=1.55;
+    sp.scale.set(0.70,0.70,1);
+    sp.position.y=1.40;
     g.add(sp);
 
     const ncv=document.createElement('canvas'); ncv.width=512; ncv.height=128;
@@ -549,8 +563,8 @@ window.Board3D = (function(){
     nctx.fillStyle='#ffffff'; nctx.fillText(nm,256,68);
     const ntex=new THREE.CanvasTexture(ncv);
     const nsp=new THREE.Sprite(new THREE.SpriteMaterial({map:ntex,transparent:true,depthTest:false}));
-    nsp.scale.set(1.55,0.39,1);
-    nsp.position.y=2.04;
+    nsp.scale.set(1.45,0.36,1);
+    nsp.position.y=1.86;
     g.add(nsp);
 
     return g;
@@ -579,31 +593,55 @@ window.Board3D = (function(){
     Object.keys(playerObjs).forEach(id=>{
       if(!players[id]){ playersGroup.remove(playerObjs[id]); delete playerObjs[id]; }
     });
+
+    // Gom người chơi theo cùng ô để tách vị trí
+    const byPos={};
     list.forEach(p=>{
+      const k=((p.pos||0)%40+40)%40;
+      if(!byPos[k]) byPos[k]=[];
+      byPos[k].push(p);
+    });
+
+    list.forEach(p=>{
+      const pos=((p.pos||0)%40+40)%40;
+      const grp=byPos[pos]||[p];
+      const idx=grp.indexOf(p);
+      const total=grp.length;
+      const off=offsetFor(idx,total);
+      const desired=posWithOffset(pos,off);
+
       let obj=playerObjs[p.id];
       if(!obj){
         obj=createPlayerMesh(p);
-        const pos=cellPos(p.pos);
-        obj.position.copy(pos);
+        obj.position.copy(desired);
         obj.userData.id=p.id;
-        obj.userData.logicalPos=p.pos;
+        obj.userData.logicalPos=pos;
+        obj.userData.logicalOff={x:off.x,z:off.z};
         obj.userData.moving=false;
         playersGroup.add(obj);
         playerObjs[p.id]=obj;
-      }
-      const newPos=p.pos%40;
-      if(newPos!==obj.userData.logicalPos && !obj.userData.moving){
-        const old=obj.userData.logicalPos;
-        obj.userData.logicalPos=newPos;
-        let diff=(newPos-old+40)%40;
-        if(diff>0 && diff<=12){
-          const steps=[];
-          for(let k=1;k<=diff;k++) steps.push((old+k)%40);
-          animatePath(obj,steps);
-        } else {
-          focusOnTile(newPos,500);
-          animateJump(obj,cellPos(newPos),500);
-          scheduleOverview(2400);
+      } else {
+        const oldPos=obj.userData.logicalPos;
+        const oldOff=obj.userData.logicalOff||{x:0,z:0};
+        if(pos!==oldPos && !obj.userData.moving){
+          obj.userData.logicalPos=pos;
+          obj.userData.logicalOff={x:off.x,z:off.z};
+          let diff=(pos-oldPos+40)%40;
+          if(diff>0 && diff<=12){
+            const steps=[];
+            for(let k=1;k<=diff;k++) steps.push((oldPos+k)%40);
+            animatePath(obj,steps,off);
+          } else {
+            focusOnTile(pos,500);
+            animateJump(obj,desired,500);
+            scheduleOverview(2400);
+          }
+        } else if(!obj.userData.moving){
+          const dx=Math.abs(off.x-oldOff.x), dz=Math.abs(off.z-oldOff.z);
+          if(dx>0.02||dz>0.02){
+            obj.userData.logicalOff={x:off.x,z:off.z};
+            animateSlide(obj,desired,220);
+          }
         }
       }
       setGhost(obj,!!p.bankrupt);
@@ -646,15 +684,30 @@ window.Board3D = (function(){
     });
   }
 
-  function animatePath(obj,steps){
+  function animateSlide(obj,target,dur){
+    const start=obj.position.clone();
+    const t0=performance.now();
+    anims.push({
+      type:'slide',obj,start,target,t0,dur,
+      done(){
+        obj.position.copy(target);
+        obj.position.y=0.31;
+      }
+    });
+  }
+
+  function animatePath(obj,steps,finalOff){
     obj.userData.moving=true;
-    const queue=steps.slice();
+    const queue=steps.map((idx,i)=>{
+      const isLast=(i===steps.length-1);
+      return {idx, off: isLast?finalOff:{x:0,z:0}};
+    });
     const stepDur=STEP_DUR;
     let start=obj.position.clone();
-    let nextIdx=queue.shift();
-    let target=cellPos(nextIdx);
+    let cur=queue.shift();
+    let target=posWithOffset(cur.idx,cur.off);
     let t0=performance.now();
-    focusOnTile(nextIdx,420);
+    focusOnTile(cur.idx,420);
     anims.push({
       type:'path',obj,start,target,t0,dur:stepDur,
       onDone(){
@@ -662,10 +715,10 @@ window.Board3D = (function(){
         obj.position.y=0.31;
         if(queue.length){
           start=target.clone();
-          nextIdx=queue.shift();
-          target=cellPos(nextIdx);
+          cur=queue.shift();
+          target=posWithOffset(cur.idx,cur.off);
           t0=performance.now();
-          focusOnTile(nextIdx,300);
+          focusOnTile(cur.idx,300);
           return true;
         }
         obj.userData.moving=false;
@@ -682,6 +735,10 @@ window.Board3D = (function(){
       if(a.type==='jump'){
         a.obj.position.lerpVectors(a.start,a.target,t);
         a.obj.position.y=0.31+Math.sin(t*Math.PI)*0.68;
+        if(t>=1){ a.done(); anims.splice(i,1); }
+      } else if(a.type==='slide'){
+        a.obj.position.lerpVectors(a.start,a.target,t);
+        a.obj.position.y=0.31;
         if(t>=1){ a.done(); anims.splice(i,1); }
       } else if(a.type==='path'){
         a.obj.position.lerpVectors(a.start,a.target,t);
@@ -723,17 +780,21 @@ window.Board3D = (function(){
     const w=canvas.clientWidth||1, h=canvas.clientHeight||1;
     const aspect=w/h;
     const fov=camera.fov*Math.PI/180;
-    const boardSize=14.2;
-    let dist;
+    let dist, elev, lookZ;
     if(aspect>=1){
-      dist=(boardSize*0.5)/Math.tan(fov/2)/0.82;
+      // Ngang: bàn cờ vừa màn hình
+      dist=(13.0*0.5)/Math.tan(fov/2)/0.85;
+      elev=50*Math.PI/180;
+      lookZ=0.15;
     } else {
+      // Dọc: nghiêng hơn + sát hơn để bàn cờ to rõ chữ
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
-      dist=(boardSize*0.5)/Math.tan(hfov/2)/0.94;
+      dist=(11.4*0.5)/Math.tan(hfov/2)/0.985;
+      elev=63*Math.PI/180;
+      lookZ=0.10;
     }
-    const elev=48*Math.PI/180;
     const y=dist*Math.sin(elev), z=dist*Math.cos(elev);
-    return {px:0,py:y,pz:z,lx:0,ly:0,lz:0.15};
+    return {px:0,py:y,pz:z,lx:0,ly:0,lz:lookZ};
   }
 
   function overview(dur=750){
@@ -756,7 +817,7 @@ window.Board3D = (function(){
     if(overviewTimer){clearTimeout(overviewTimer);overviewTimer=null;}
     const p=worldOf(pos);
     const cx=p.x, cz=p.z;
-    const offY=9.6, offZ=8.6;
+    const offY=8.8, offZ=7.8;
     tweenCamera(cx,offY,cz+offZ,cx,0.1,cz,dur);
   }
 
