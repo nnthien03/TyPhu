@@ -141,4 +141,4 @@ input:focus, select:focus { border-color: #1e90ff; }
 .float-text { position: fixed; font-weight: 900; font-size: 18px; pointer-events: none; z-index: 999; animation: floatUp 1s forwards; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-60px); } }
 .thrown-emote { position: fixed; font-size: 40px; z-index: 998; pointer-events: none; animation: flyEmote .8s forwards; }
-@keyframes flyEmote { 0% { opacity: 1; transform: scale(0.6); } 50% { transform: scale(1.4) rotate(160deg); } 100% { opacity: 0; transform: scale(0.8) rotate(300deg); } }
+@keyframes flyEmote { 0% { opacity: 1; transform: scale(0.6); } 50% { transform: scale(1.4) rotate(160deg); } 100% { opacity: 0; transform: scale(0.8) rotate(300deg); } 
