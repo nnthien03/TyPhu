@@ -8,6 +8,7 @@ body{
 #app{height:100dvh;width:100vw;position:relative}
 .screen{display:none;height:100%;width:100%}
 .screen.active{display:flex}
+#gameScreen.active{display:block}
 .hide{display:none!important}
 
 .card{
@@ -54,11 +55,10 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   padding:6px;text-align:center;margin:5px 0;
 }
 .qr{width:120px;height:120px;display:block;margin:5px auto;border:2px solid #ffd166;border-radius:8px}
-.error{display:none;background:#fee2e2;color:#b91c1c;padding:7px;border-radius:8px;font-size:13px;margin-top:6px}
+.error{display:none;background:#fee2e2;color:#b91c1c;padding:8px;border-radius:8px;font-size:13px;margin-top:8px;border:1px solid #fca5a5}
 
 /* GAME 3D */
-#gameScreen{position:relative;overflow:hidden;background:#0b2a4a;display:none}
-#gameScreen.active{display:block}
+#gameScreen{position:relative;overflow:hidden;background:#0b2a4a}
 #scene3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5;font-size:14px}
@@ -68,8 +68,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   position:absolute;top:8px;left:8px;right:8px;
   display:flex;gap:6px;align-items:center;flex-wrap:wrap;
   background:rgba(15,23,42,.72);color:#fff;
-  padding:6px 8px;border-radius:10px;
-  font-size:13px;backdrop-filter:blur(4px);
+  padding:6px 8px;border-radius:10px;font-size:13px;
 }
 #topHud .spacer{flex:1}
 #roomBadge{background:#ffd166;color:#5a3e00;padding:2px 6px;border-radius:5px;font-weight:bold}
@@ -89,7 +88,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 }
 
 #centerAction{
-  position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);
+  position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);
   display:flex;flex-direction:column;align-items:center;gap:8px;
   pointer-events:none;
 }
@@ -122,9 +121,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 
 #playersHud{
   position:absolute;right:8px;bottom:8px;
-  width:min(46vw,310px);
-  max-height:70%;
-  overflow-y:auto;
+  width:min(46vw,310px);max-height:70%;overflow-y:auto;
   pointer-events:auto;
 }
 #playersList{display:flex;flex-direction:column;gap:5px}
@@ -133,7 +130,6 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   background:rgba(15,23,42,.82);color:#fff;
   border-left:5px solid #ccc;border-radius:9px;
   padding:6px 8px;font-size:13px;
-  backdrop-filter:blur(3px);
 }
 .pcard.active{background:rgba(254,243,199,.95);color:#1e293b;border-left-color:#ee0979;font-weight:bold}
 .pcard.me{outline:2px solid #38bdf8}
@@ -210,7 +206,4 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 @media (orientation:portrait){
   body.in-game:not(.force-portrait) #rotateOverlay{display:flex}
   body.in-game:not(.force-portrait) #gameScreen{filter:blur(2px)}
-  body.in-game.force-portrait #gameScreen{display:block;overflow-y:auto}
-  body.in-game.force-portrait #hud{position:absolute}
-  body.in-game.force-portrait #playersHud{width:46vw}
 }
