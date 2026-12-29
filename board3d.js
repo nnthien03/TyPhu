@@ -9,7 +9,7 @@ window.Board3D = (function(){
   let diceMeshes=[], diceAnim=null;
   let camMode='overview', overviewTimer=null;
   const CELL=1.0;
-  const STEP_DUR=380;
+  const STEP_DUR=600;
 
   let camState={px:0,py:16,pz:10,lx:0,ly:0,lz:0};
   let camFrom=null, camTo=null, camT0=0, camDur=0;
@@ -632,8 +632,8 @@ window.Board3D = (function(){
             for(let k=1;k<=diff;k++) steps.push((oldPos+k)%40);
             animatePath(obj,steps,off);
           } else {
-            focusOnTile(pos,500);
-            animateJump(obj,desired,500);
+            focusOnTile(pos,700/(window.gameSpeed||1));
+            animateJump(obj,desired,700/(window.gameSpeed||1));
             scheduleOverview(2400);
           }
         } else if(!obj.userData.moving){
@@ -702,12 +702,13 @@ window.Board3D = (function(){
       const isLast=(i===steps.length-1);
       return {idx, off: isLast?finalOff:{x:0,z:0}};
     });
-    const stepDur=STEP_DUR;
+    const sp=window.gameSpeed||1;
+    const stepDur=STEP_DUR/sp;
     let start=obj.position.clone();
     let cur=queue.shift();
     let target=posWithOffset(cur.idx,cur.off);
     let t0=performance.now();
-    focusOnTile(cur.idx,420);
+    focusOnTile(cur.idx,420/sp);
     anims.push({
       type:'path',obj,start,target,t0,dur:stepDur,
       onDone(){
@@ -718,7 +719,7 @@ window.Board3D = (function(){
           cur=queue.shift();
           target=posWithOffset(cur.idx,cur.off);
           t0=performance.now();
-          focusOnTile(cur.idx,300);
+          focusOnTile(cur.idx,300/sp);
           return true;
         }
         obj.userData.moving=false;
