@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1e90ff">
-  <title>🎲 Cờ Tỷ Phú Hài</title>
+  <title>🎲 Cờ Tỷ Phú Việt Nam - 40 Ô</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -15,8 +15,8 @@
     <!-- AUTH -->
     <div id="authScreen" class="screen active">
       <div class="card">
-        <h1 class="game-title">🎲 CỜ TỶ PHÚ HÀI 🤪</h1>
-        <p class="tagline">"Đăng nhập để lưu xu & tiến trình!"</p>
+        <h1 class="game-title">🎲 CỜ TỶ PHÚ VIỆT NAM 🤪</h1>
+        <p class="tagline">40 ô chuẩn Monopoly • Tỉnh thành Việt Nam • Chơi Online & Máy</p>
         <div class="tabs">
           <div class="tab active" id="tabLogin">Đăng nhập</div>
           <div class="tab" id="tabRegister">Đăng ký</div>
@@ -44,36 +44,19 @@
     <!-- LOBBY -->
     <div id="lobby" class="screen">
       <div class="card">
-        <h1 class="game-title">🎲 CỜ TỶ PHÚ HÀI 🤪</h1>
+        <h1 class="game-title">🎲 CỜ TỶ PHÚ VIỆT NAM</h1>
         <div class="user-badge" id="userBadge">...</div>
         <div class="mini-stats" id="userStats"></div>
 
         <div id="setupBox">
           <div class="mode-box solo-box">
             <h3>🤖 CHƠI VỚI MÁY (1 MÌNH)</h3>
-            <div class="row-2">
-              <div>
-                <label>Số Bot:</label>
-                <select id="botCount">
-                  <option value="1">1 Bot</option>
-                  <option value="2" selected>2 Bot</option>
-                  <option value="3">3 Bot</option>
-                </select>
-              </div>
-              <div>
-                <label>Chủ đề:</label>
-                <select id="soloTheme">
-                  <option value="viet">🇻🇳 Phố Việt</option>
-                  <option value="student">🎓 Sinh Viên</option>
-                  <option value="office">💼 Công Sở</option>
-                  <option value="tet">🧧 Tết Quê</option>
-                </select>
-              </div>
-            </div>
-            <label>Chế độ bàn:</label>
-            <select id="soloMode">
-              <option value="normal">Chuẩn (28 ô - 40 vòng)</option>
-              <option value="speed">⚡ Tốc Độ (16 ô - 20 vòng)</option>
+            <p class="mode-desc">Bàn 40 ô • 22 tỉnh thành + 4 ga + 2 tiện ích + 4 góc + 8 ô sự kiện.</p>
+            <label>Số Bot:</label>
+            <select id="botCount">
+              <option value="1">1 Bot (2 người)</option>
+              <option value="2" selected>2 Bot (3 người)</option>
+              <option value="3">3 Bot (4 người)</option>
             </select>
             <button class="btn btn-green" id="soloBtn">⚔️ VÀO TRẬN VỚI MÁY</button>
           </div>
@@ -81,33 +64,15 @@
           <div class="divider">── HOẶC CHƠI ONLINE BẠN BÈ ──</div>
 
           <div class="mode-box online-box">
-            <h3>👥 ONLINE BẠN BÈ</h3>
-            <div class="row-2">
-              <div>
-                <label>Chủ đề:</label>
-                <select id="themeSelect">
-                  <option value="viet">🇻🇳 Phố Việt</option>
-                  <option value="student">🎓 Sinh Viên</option>
-                  <option value="office">💼 Công Sở</option>
-                  <option value="tet">🧧 Tết Quê</option>
-                </select>
-              </div>
-              <div>
-                <label>Tối đa:</label>
-                <select id="playerCount">
-                  <option value="2">2 người</option>
-                  <option value="3">3 người</option>
-                  <option value="4" selected>4 người</option>
-                </select>
-              </div>
-            </div>
-            <label>Chế độ bàn:</label>
-            <select id="modeSelect">
-              <option value="normal">Chuẩn (28 ô - 40 vòng)</option>
-              <option value="speed">⚡ Tốc Độ (16 ô - 20 vòng)</option>
+            <h3>👥 ONLINE BẠN BÈ (MÃ PHÒNG)</h3>
+            <label>Số người tối đa:</label>
+            <select id="playerCount">
+              <option value="2">2 người</option>
+              <option value="3">3 người</option>
+              <option value="4" selected>4 người</option>
             </select>
             <button class="btn btn-primary" id="createBtn">🏠 TẠO PHÒNG MỚI</button>
-            <label style="margin-top:8px;">Mã phòng:</label>
+            <label style="margin-top:8px;">Mã phòng (4 số):</label>
             <input type="text" id="joinCode" placeholder="VD: 4821" maxlength="4" inputmode="numeric">
             <button class="btn btn-secondary" id="joinBtn">🚪 VÀO PHÒNG</button>
           </div>
@@ -146,7 +111,6 @@
 
       <div id="boardWrap">
         <div id="board"></div>
-        <div id="mascot">🤖</div>
       </div>
 
       <div id="controls">
@@ -155,7 +119,7 @@
             <span id="dice1">⚀</span>
             <span id="dice2">⚀</span>
           </div>
-          <button id="rollBtn">🎲 TUNG</button>
+          <button id="rollBtn">🎲 TUNG XÚC XẮC</button>
         </div>
 
         <div class="quick-actions">
