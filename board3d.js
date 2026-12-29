@@ -911,5 +911,35 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice };
+  // Cờ màu chủ đất + số khối nhà theo cấp; khách sạn là tháp mái vàng
+  let houseGroup=null,houseKey='';
+  function setHouses(props,players){
+    if(!initialized) return;
+    const key=JSON.stringify(Object.entries(props).map(([i,p])=>[i,p.owner,p.houses||0]));
+    if(key===houseKey) return;
+    houseKey=key;
+    if(houseGroup){
+      scene.remove(houseGroup);
+      houseGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+    }
+    houseGroup=new THREE.Group();scene.add(houseGroup);
+    const add=(geo,color,x,y,z)=>{
+      const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color}));
+      m.position.set(x,y,z);houseGroup.add(m);
+    };
+    for(const [i,pr] of Object.entries(props)){
+      const color=players[pr.owner]?.color||'#888888', lv=pr.houses||0;
+      const c=posWithOffset(+i,{x:0,z:-0.28});
+      if(lv>=4){
+        add(new THREE.BoxGeometry(0.26,0.5,0.26),color,c.x,0.5,c.z);
+        add(new THREE.ConeGeometry(0.24,0.22,4),'#fbbf24',c.x,0.86,c.z);
+      }else if(lv===0){
+        add(new THREE.BoxGeometry(0.34,0.06,0.14),color,c.x,0.29,c.z);
+      }else{
+        for(let k=0;k<lv;k++) add(new THREE.BoxGeometry(0.15,0.2,0.15),color,c.x+(k-(lv-1)/2)*0.2,0.36,c.z);
+      }
+    }
+  }
+
+  return { setHouses, init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice };
 })();

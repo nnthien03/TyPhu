@@ -203,3 +203,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 }
 #speedBtn{opacity:.6}
 #speedBtn.on{opacity:1;background:#f59e0b;color:#111}
+
+#modal{align-items:flex-end;background:rgba(2,12,27,.35)}
+#modal .modal-content{border-top:6px solid #f59e0b;margin-bottom:12px;max-height:80vh;overflow:auto}
+#modalButtons button{flex:1;min-height:46px}

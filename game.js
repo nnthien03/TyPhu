@@ -510,6 +510,7 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
+        Board3D.setHouses(state.properties||{},state.players||{});
       }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();renderModal();renderLog();
@@ -540,7 +541,7 @@ function showTileInfo(i){
   if(t.a)rows.push(`<div class="row2"><span class="k">Tiền phạt</span><span class="v">$${t.a}</span></div>`);
   if(pr&&owner){
     rows.push(`<div class="row2"><span class="k">Chủ sở hữu</span><span class="v">${owner.emoji} ${owner.name}</span></div>`);
-    if(t.t==='p')rows.push(`<div class="row2"><span class="k">Nhà</span><span class="v">Cấp ${pr.houses||0}</span></div>`);
+    if(t.t==='p')rows.push(`<div class="row2"><span class="k">Nhà</span><span class="v">${LV[pr.houses||0]}</span></div>`);
   }else if(t.p||t.t==='s'||t.t==='u'){
     rows.push(`<div class="row2"><span class="k">Chủ sở hữu</span><span class="v">Chưa có</span></div>`);
   }
@@ -626,6 +627,7 @@ function renderModal(){
       try{
         if(b.a==='buy')await doBuy();
         else if(b.a==='up')await doUpgrade();
+        else if(b.a==='back')await doBuyBack();
         else await doOk();
       }catch(e){console.error(e);}
       finally{modalBusy=false;}
@@ -732,7 +734,7 @@ async function resolveBot(pid,pos){
         text=`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`;
       }else text=`🤖 ${me.name} bỏ qua "${tile.n}"`;
     }else if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<3){
+      if(tile.t==='p'&&(pr.houses||0)<MAX_LV){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost+100){
           upd[`properties/${pos}/houses`]=(pr.houses||0)+1;
@@ -746,6 +748,13 @@ async function resolveBot(pid,pos){
         const rent=calcRent(st,pr,tile);
         Object.assign(upd,payOrBankrupt(st,pid,rent,pr.owner));
         text=`💸 ${me.name} trả $${rent} cho ${owner.name}`;
+        const left=upd[`players/${pid}/money`],price=buyBackPrice(pr,tile);
+        if(!upd[`players/${pid}/bankrupt`]&&canBuyBack(pr,tile)&&left>=price+300&&Math.random()<.5){
+          upd[`players/${pid}/money`]=left-price;
+          upd[`players/${pr.owner}/money`]+=price;
+          upd[`properties/${pos}/owner`]=pid;
+          text+=` rồi mua lại đất với $${price}`;
+        }
       }
     }
   }else if(tile.t==='tax'||tile.t==='lux'){
@@ -793,14 +802,14 @@ async function resolveHuman(pid,pos){
       return;
     }
     if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<3){
+      if(tile.t==='p'&&(pr.houses||0)<MAX_LV){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost){
           await roomRef.update({
             modal:{
               owner:pid,
               title:`🏗️ Nâng cấp ${tile.n}`,
-              text:`Cấp ${pr.houses||0} → ${(pr.houses||0)+1} giá $${cost}?`,
+              text:`${LV[pr.houses||0]} → ${LV[(pr.houses||0)+1]} giá $${cost}?`,
               buttons:[{t:`Nâng -$${cost}`,a:'up',c:'up'},{t:'Để sau',a:'no',c:'no'}]
             }
           });
@@ -813,9 +822,12 @@ async function resolveHuman(pid,pos){
     if(!owner||owner.bankrupt){await endTurn();return;}
     const rent=calcRent(st,pr,tile);
     const pu=payOrBankrupt(st,pid,rent,pr.owner);
+    const left=pu[`players/${pid}/money`],price=buyBackPrice(pr,tile);
+    const offer=!pu[`players/${pid}/bankrupt`]&&canBuyBack(pr,tile)&&left>=price;
     await roomRef.update({
       ...pu,
-      modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`,buttons:[{t:'OK',a:'ok',c:'ok'}]},
+      modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`+(offer?`\nMua lại đất này với $${price}?`:''),
+        buttons:offer?[{t:`Mua lại -$${price}`,a:'back',c:'up'},{t:'Thôi',a:'ok',c:'ok'}]:[{t:'OK',a:'ok',c:'ok'}]},
       lastEvent:{id:Date.now(),text:`💸 ${name} trả $${rent} cho ${owner.name}`}
     });
     return;
@@ -850,6 +862,45 @@ async function resolveHuman(pid,pos){
     return;
   }
   await endTurn();
+}
+
+/* LUẬT MỚI: 4 cấp nhà, mua lại đất, thắng độc quyền */
+const MAX_LV=4;
+const LV=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Khách sạn'];
+const buyBackPrice=(pr,tile)=>Math.round(tile.p*(1+(pr.houses||0)*.5)*2);
+const canBuyBack=(pr,tile)=>tile.t==='p'&&(pr.houses||0)<MAX_LV;
+
+function monopolyWin(st,id){
+  const mine=i=>st.properties?.[i]?.owner===id;
+  const groups={},sides={};let ga=0;
+  B.forEach((t,i)=>{
+    if(t.t==='s'&&mine(i))ga++;
+    if(t.t!=='p')return;
+    const s=Math.floor(i/10);
+    groups[t.g]=(groups[t.g]??true)&&mine(i);
+    sides[s]=(sides[s]??true)&&mine(i);
+  });
+  if(ga===4)return 'Sở hữu cả 4 nhà ga';
+  if(Object.values(sides).some(Boolean))return 'Độc chiếm một cạnh bàn cờ';
+  if(Object.values(groups).filter(Boolean).length>=3)return 'Gom đủ 3 nhóm màu';
+  return '';
+}
+
+async function doBuyBack(){
+  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
+  const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
+  const upd={modal:null};
+  if(pr&&pr.owner!==pid&&canBuyBack(pr,tile)){
+    const cost=buyBackPrice(pr,tile);
+    if(me.money>=cost){
+      sfxBuy();
+      upd[`players/${pid}/money`]=me.money-cost;
+      upd[`players/${pr.owner}/money`]=st.players[pr.owner].money+cost;
+      upd[`properties/${pos}/owner`]=pid;
+      upd.lastEvent={id:Date.now(),text:`🤝 ${me.name} mua lại "${tile.n}" giá $${cost}`};
+    }
+  }
+  await roomRef.update(upd);await endTurn();
 }
 
 function calcRent(st,pr,tile){
@@ -929,7 +980,7 @@ async function doUpgrade(){
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver)return;
     const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
-    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<3){
+    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<MAX_LV){
       const cost=Math.floor(tile.p*.5);
       if(me.money>=cost){
         sfxBuy();
@@ -1010,9 +1061,10 @@ async function endTurn(){
     const arr=Object.values(st.players||{});
     const alive=arr.filter(p=>!p.bankrupt);
     const maxR=st.maxRounds||40,rounds=st.rounds||1;
-    if(alive.length<=1||rounds>maxR){
+    const mono=alive.find(p=>monopolyWin(st,p.id));
+    if(mono||alive.length<=1||rounds>maxR){
       let best=null,bestScore=-1;
-      alive.forEach(p=>{
+      (mono?[mono]:alive).forEach(p=>{
         let pv=0;
         Object.entries(st.properties||{}).forEach(([i,pr])=>{
           if(pr.owner===p.id)pv+=(B[+i]?.p||0)*(1+(pr.houses||0)*.5);
@@ -1032,7 +1084,7 @@ async function endTurn(){
         modal:{
           owner:'__ALL__',
           title:'🏆 GAME OVER!',
-          text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}`:'Tất cả phá sản!',
+          text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}${mono?'\\n'+monopolyWin(st,mono.id):''}`:'Tất cả phá sản!',
           buttons:btns
         }
       });
