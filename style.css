@@ -135,3 +135,8 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   body.in-game.force-portrait #boardArea{flex:none;width:100%;height:auto;display:flex;justify-content:center}
   body.in-game.force-portrait #side{width:100%;max-height:none;flex:none}
 }
+.mini.exit {
+  background: #dc2626;
+  color: #fff;
+  font-weight: bold;
+}
