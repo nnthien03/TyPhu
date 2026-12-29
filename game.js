@@ -85,8 +85,23 @@ const CHEST=[
  {x:'👮 Chạy quá tốc độ! Vào tù',f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}}
 ];
 
-const STEP_MS=360;
-const DICE_MS=1000;
+const STEP_MS=600;
+const DICE_MS=1400;
+
+// Chế độ x2: bật thì mọi chuyển động nhanh gấp đôi, lưu riêng trên từng máy
+window.gameSpeed=localStorage.getItem('ctp_speed')==='2'?2:1;
+const spd=ms=>ms/window.gameSpeed;
+function showSpeed(){
+  const on=window.gameSpeed===2;
+  $('speedBtn').classList.toggle('on',on);
+  $('speedBtn').setAttribute('aria-pressed',on);
+}
+showSpeed();
+$('speedBtn').onclick=()=>{
+  window.gameSpeed=window.gameSpeed===2?1:2;
+  localStorage.setItem('ctp_speed',window.gameSpeed);
+  showSpeed();
+};
 
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
 let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
@@ -660,7 +675,7 @@ async function botTurn(){
   if(botBusy||!state||state.gameOver||!db)return;
   botBusy=true;
   try{
-    await sleep(500);
+    await sleep(spd(700));
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver||st.current!==state.current||!st.canRoll||st.modal)return;
     const bot=st.players[st.current];
@@ -670,7 +685,7 @@ async function botTurn(){
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
+      try{ await Board3D.rollDice(d1,d2,spd(DICE_MS)); }catch(e){}
     }
 
     let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
@@ -698,7 +713,7 @@ async function botTurn(){
       lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}
     });
     // Chờ nhân vật nhảy xong từng ô rồi mới xử lý ô
-    await sleep(total*STEP_MS + 650);
+    await sleep(spd(total*STEP_MS + 650));
     await resolveBot(bot.id,np);
   }catch(e){console.error(e);await endTurn().catch(()=>{});}
   finally{botBusy=false;}
@@ -947,7 +962,7 @@ async function doRoll(){
     sfxRoll();
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
+      try{ await Board3D.rollDice(d1,d2,spd(DICE_MS)); }catch(e){console.error(e);}
     }
 
     const u=acc.username,me=st.players[u];
@@ -982,7 +997,7 @@ async function doRoll(){
     rolling=false;renderInfo();
 
     // Chờ nhân vật nhảy xong từng ô rồi mới mở modal xử lý ô
-    await sleep(total*STEP_MS + 550);
+    await sleep(spd(total*STEP_MS + 550));
     await resolveHuman(u,np);
   }catch(e){console.error(e);rolling=false;renderInfo();}
 }
