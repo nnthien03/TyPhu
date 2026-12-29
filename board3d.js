@@ -39,15 +39,29 @@ window.Board3D = (function(){
     return loadThree._p;
   }
 
+  // ===== BÀN CỜ 40 Ô: GO Ở GÓC DƯỚI PHẢI, ĐI THEO CHIỀU KIM ĐỒNG HỒ =====
   function coordOf(i){
     i=((i%40)+40)%40;
     const cells=[];
-    for(let c=1;c<=11;c++) cells.push({r:11,c});
-    for(let r=10;r>=1;r--) cells.push({r,c:11});
-    for(let c=10;c>=1;c--) cells.push({r:1,c});
-    for(let r=2;r<=10;r++) cells.push({r,c:1});
+    // 0: góc dưới bên phải (Xuất Phát GO)
+    cells.push({r:11, c:11});
+    // 1..9: cạnh dưới đi sang trái
+    for(let c=10; c>=2; c--) cells.push({r:11, c});
+    // 10: góc dưới bên trái (Nhà Tù / Thăm Tù)
+    cells.push({r:11, c:1});
+    // 11..19: cạnh trái đi lên
+    for(let r=10; r>=2; r--) cells.push({r, c:1});
+    // 20: góc trên bên trái (Bãi Đậu Xe Miễn Phí)
+    cells.push({r:1, c:1});
+    // 21..29: cạnh trên đi sang phải
+    for(let c=2; c<=10; c++) cells.push({r:1, c});
+    // 30: góc trên bên phải (Vào Tù)
+    cells.push({r:1, c:11});
+    // 31..39: cạnh phải đi xuống
+    for(let r=2; r<=10; r++) cells.push({r, c:11});
     return cells[i];
   }
+
   function worldOf(i){
     const co=coordOf(i);
     return {x:(co.c-6)*CELL, z:(co.r-6)*CELL};
@@ -680,7 +694,6 @@ window.Board3D = (function(){
     }
   }
 
-  /* CAMERA */
   function applyCam(){
     if(!camera) return;
     camera.position.set(camState.px,camState.py,camState.pz);
