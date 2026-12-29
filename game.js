@@ -15,167 +15,80 @@ const COLORS = ['#e63946','#2a9d8f','#f4a261','#8338ec'];
 const EMOJIS = ['🦊','🐸','🐵','🐼'];
 const BOT_NAMES = ['Bot Keo Kiệt','Bot Cọc','Bot Hài','Bot Lì'];
 
-const THEMES = {
-  viet: [
-    {name:'KHỞI ĐẦU',type:'start',icon:'🚀'},
-    {name:'Cà Phê Vỉa Hè',type:'property',price:60,rent:10,color:'#8b5cf6'},
-    {name:'Vé Số',type:'chance',icon:'🎰'},
-    {name:'Nhà Trọ Chuột',type:'property',price:60,rent:12,color:'#8b5cf6'},
-    {name:'Thuế Tự Nguyện',type:'tax',amount:50,icon:'💸'},
-    {name:'Trà Sữa Topping',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Tù Nghỉ Dưỡng',type:'jail',icon:'🚔'},
-    {name:'Quán Net 24h',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Cơ Hội',type:'chance',icon:'🎲'},
-    {name:'Karaoke Hàng Xóm',type:'property',price:120,rent:25,color:'#f59e0b'},
-    {name:'Phòng Gym Ảo',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Đi Tù Ngay!',type:'gotojail',icon:'👮'},
-    {name:'Cửa Hàng Tiện Lợi',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Tiền Điện Nhà Trọ',type:'tax',amount:100,icon:'💡'},
-    {name:'Phở Ông Bảy',type:'property',price:160,rent:35,color:'#ec4899'},
-    {name:'Cơ Hội',type:'chance',icon:'🍀'},
-    {name:'Tiệm Mì Gõ',type:'property',price:180,rent:40,color:'#ec4899'},
-    {name:'Chung Cư Mini',type:'property',price:200,rent:45,color:'#ec4899'},
-    {name:'Miễn Phí Nghỉ',type:'free',icon:'🅿️'},
-    {name:'Biệt Thự Ven Sông',type:'property',price:220,rent:50,color:'#10b981'},
-    {name:'Căn Hộ Penthouse',type:'property',price:240,rent:55,color:'#10b981'},
-    {name:'Chung Cư Cao Cấp',type:'property',price:260,rent:60,color:'#10b981'},
-    {name:'Thuế Thu Nhập',type:'tax',amount:200,icon:'🏦'},
-    {name:'Khách Sạn 5 Sao',type:'property',price:300,rent:70,color:'#ef4444'},
-    {name:'Resort Đảo Ngọc',type:'property',price:320,rent:80,color:'#ef4444'},
-    {name:'Cơ Hội',type:'chance',icon:'🌟'},
-    {name:'Sân Bay Quốc Tế',type:'property',price:350,rent:90,color:'#ef4444'},
-    {name:'Lâu Đài Tỷ Phú',type:'property',price:400,rent:100,color:'#ef4444'},
-  ],
-  student: [
-    {name:'CỔNG TRƯỜNG',type:'start',icon:'🎓'},
-    {name:'Trà Đá Vỉa Hè',type:'property',price:50,rent:8,color:'#8b5cf6'},
-    {name:'Quỹ Lớp',type:'chance',icon:'🎰'},
-    {name:'Ký Túc Xá',type:'property',price:60,rent:10,color:'#8b5cf6'},
-    {name:'Học Phí Tăng',type:'tax',amount:60,icon:'💸'},
-    {name:'Cơm Rang 15k',type:'property',price:90,rent:18,color:'#06b6d4'},
-    {name:'Phòng Thi Lại',type:'jail',icon:'🚔'},
-    {name:'Quán Net Quen',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Vay App Đen',type:'chance',icon:'📱'},
-    {name:'Cà Phê Học Bài',type:'property',price:120,rent:25,color:'#f59e0b'},
-    {name:'Xe Đạp Cùi',type:'property',price:130,rent:28,color:'#f59e0b'},
-    {name:'Trốn Học Bị Bắt',type:'gotojail',icon:'👮'},
-    {name:'Căn Tin Bà Sáu',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Mất Ví Sinh Viên',type:'tax',amount:80,icon:'💡'},
-    {name:'Trọ 10 Người',type:'property',price:160,rent:35,color:'#ec4899'},
-    {name:'Trúng Học Bổng',type:'chance',icon:'🍀'},
-    {name:'Đồ Án Tốt Nghiệp',type:'property',price:180,rent:40,color:'#ec4899'},
-    {name:'Chung Cư Mini',type:'property',price:200,rent:45,color:'#ec4899'},
-    {name:'Nghỉ Hè',type:'free',icon:'🏖️'},
-    {name:'Thực Tập Công Ty',type:'property',price:220,rent:50,color:'#10b981'},
-    {name:'Bằng Giỏi Loại A',type:'property',price:250,rent:60,color:'#10b981'},
-    {name:'Startup Sinh Viên',type:'property',price:280,rent:70,color:'#10b981'},
-    {name:'Nợ Tín Dụng',type:'tax',amount:180,icon:'🏦'},
-    {name:'Biệt Thự Ven Sông',type:'property',price:300,rent:75,color:'#ef4444'},
-    {name:'Resort Đảo Ngọc',type:'property',price:320,rent:80,color:'#ef4444'},
-    {name:'Cơ Hội Đổi Đời',type:'chance',icon:'🌟'},
-    {name:'Công Ty Triệu Đô',type:'property',price:350,rent:90,color:'#ef4444'},
-    {name:'Đại Gia Tập Đoàn',type:'property',price:400,rent:100,color:'#ef4444'},
-  ],
-  office: [
-    {name:'CHẤM CÔNG',type:'start',icon:'⏰'},
-    {name:'Cà Phê Sếp',type:'property',price:60,rent:10,color:'#8b5cf6'},
-    {name:'Tin Đồn Công Sở',type:'chance',icon:'🎰'},
-    {name:'Bàn Làm 2 Người',type:'property',price:60,rent:12,color:'#8b5cf6'},
-    {name:'Phạt Đi Muộn',type:'tax',amount:50,icon:'💸'},
-    {name:'Trà Sữa Công Ty',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Họp Kỷ Luật',type:'jail',icon:'🚔'},
-    {name:'Pantry Thần Thánh',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Được Khen Thưởng',type:'chance',icon:'🎲'},
-    {name:'Phòng Marketing',type:'property',price:120,rent:25,color:'#f59e0b'},
-    {name:'Phòng IT Cày Cuốc',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Sa Thải Vì Ngủ',type:'gotojail',icon:'👮'},
-    {name:'Phòng Nhân Sự',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Đóng Quỹ Team',type:'tax',amount:100,icon:'💡'},
-    {name:'Phòng Kế Toán',type:'property',price:160,rent:35,color:'#ec4899'},
-    {name:'Trúng Thưởng Tết',type:'chance',icon:'🍀'},
-    {name:'Phòng Giám Đốc',type:'property',price:180,rent:40,color:'#ec4899'},
-    {name:'Phòng Họp Lớn',type:'property',price:200,rent:45,color:'#ec4899'},
-    {name:'Nghỉ Phép',type:'free',icon:'🅿️'},
-    {name:'Chi Nhánh Q1',type:'property',price:220,rent:50,color:'#10b981'},
-    {name:'Chi Nhánh Hà Nội',type:'property',price:240,rent:55,color:'#10b981'},
-    {name:'Tòa Nhà Văn Phòng',type:'property',price:260,rent:60,color:'#10b981'},
-    {name:'Thuế TNCN',type:'tax',amount:200,icon:'🏦'},
-    {name:'Khách Sạn 5 Sao',type:'property',price:300,rent:70,color:'#ef4444'},
-    {name:'Resort Đảo Ngọc',type:'property',price:320,rent:80,color:'#ef4444'},
-    {name:'Cơ Hội Nghỉ Hưu',type:'chance',icon:'🌟'},
-    {name:'Trụ Sở Tập Đoàn',type:'property',price:350,rent:90,color:'#ef4444'},
-    {name:'Lâu Đài Tỷ Phú',type:'property',price:400,rent:100,color:'#ef4444'},
-  ],
-  tet: [
-    {name:'GIAO THỪA',type:'start',icon:'🧧'},
-    {name:'Chợ Hoa Tết',type:'property',price:60,rent:10,color:'#8b5cf6'},
-    {name:'Lì Xì Đầu Năm',type:'chance',icon:'🧧'},
-    {name:'Bánh Chưng Ngoại',type:'property',price:60,rent:12,color:'#8b5cf6'},
-    {name:'Mua Sắm Tết',type:'tax',amount:50,icon:'💸'},
-    {name:'Quán Nhậu Tết',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Nhậu Quên Lối',type:'jail',icon:'🚔'},
-    {name:'Quán Trà Đá',type:'property',price:100,rent:20,color:'#06b6d4'},
-    {name:'Bài Cào Tất Niên',type:'chance',icon:'🎲'},
-    {name:'Pháo Hoa',type:'property',price:120,rent:25,color:'#f59e0b'},
-    {name:'Xe Khách Ngày Tết',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Đốt Pháo Bị Bắt',type:'gotojail',icon:'👮'},
-    {name:'Chợ Tết Quê',type:'property',price:140,rent:30,color:'#f59e0b'},
-    {name:'Mừng Tuổi Họ Hàng',type:'tax',amount:100,icon:'💡'},
-    {name:'Sân Đình Làng',type:'property',price:160,rent:35,color:'#ec4899'},
-    {name:'Cơ Hội',type:'chance',icon:'🍀'},
-    {name:'Vườn Mai Vàng',type:'property',price:180,rent:40,color:'#ec4899'},
-    {name:'Nhà Thờ Họ',type:'property',price:200,rent:45,color:'#ec4899'},
-    {name:'Nghỉ Tết',type:'free',icon:'🅿️'},
-    {name:'Biệt Thự Ven Sông',type:'property',price:220,rent:50,color:'#10b981'},
-    {name:'Căn Hộ Penthouse',type:'property',price:240,rent:55,color:'#10b981'},
-    {name:'Chung Cư Cao Cấp',type:'property',price:260,rent:60,color:'#10b981'},
-    {name:'Lì Xì Hụt',type:'tax',amount:200,icon:'🏦'},
-    {name:'Khách Sạn 5 Sao',type:'property',price:300,rent:70,color:'#ef4444'},
-    {name:'Resort Đảo Ngọc',type:'property',price:320,rent:80,color:'#ef4444'},
-    {name:'Cơ Hội',type:'chance',icon:'🌟'},
-    {name:'Sân Bay Quốc Tế',type:'property',price:350,rent:90,color:'#ef4444'},
-    {name:'Lâu Đài Tỷ Phú',type:'property',price:400,rent:100,color:'#ef4444'},
-  ]
-};
-
-const SPEED_THEME = [
-  {name:'START',type:'start',icon:'🚀'},
-  {name:'Cà Phê Vỉa Hè',type:'property',price:60,rent:12,color:'#8b5cf6'},
-  {name:'Cơ Hội',type:'chance',icon:'🎰'},
-  {name:'Nhà Trọ Chuột',type:'property',price:80,rent:18,color:'#8b5cf6'},
-  {name:'Thuế',type:'tax',amount:50,icon:'💸'},
-  {name:'Trà Sữa',type:'property',price:100,rent:22,color:'#06b6d4'},
-  {name:'Tù',type:'jail',icon:'🚔'},
-  {name:'Quán Net',type:'property',price:120,rent:28,color:'#06b6d4'},
-  {name:'Cơ Hội',type:'chance',icon:'🍀'},
-  {name:'Đi Tù!',type:'gotojail',icon:'👮'},
-  {name:'Phở Ông Bảy',type:'property',price:150,rent:35,color:'#f59e0b'},
-  {name:'Miễn Phí',type:'free',icon:'🅿️'},
-  {name:'Chung Cư Mini',type:'property',price:200,rent:50,color:'#10b981'},
-  {name:'Thuế Khủng',type:'tax',amount:150,icon:'🏦'},
-  {name:'Resort Đảo Ngọc',type:'property',price:280,rent:75,color:'#ef4444'},
-  {name:'Lâu Đài Tỷ Phú',type:'property',price:350,rent:95,color:'#ef4444'},
+// ===== BÀN CỜ 40 Ô CHUẨN MONOPOLY - TỈNH THÀNH VIỆT NAM =====
+const BOARD = [
+  { name:'Xuất Phát (GO)', short:'GO', type:'start', icon:'🚀' },
+  { name:'Hà Giang', short:'H.Giang', type:'property', price:60, rent:10, group:1, color:'#8B4513' },
+  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
+  { name:'Cao Bằng', short:'C.Bằng', type:'property', price:60, rent:12, group:1, color:'#8B4513' },
+  { name:'Thuế Thu Nhập', short:'Thuế TN', type:'tax', amount:200, icon:'💸' },
+  { name:'Ga Hà Nội', short:'Ga HN', type:'station', price:200, rent:25, icon:'🚆' },
+  { name:'Lào Cai', short:'L.Cai', type:'property', price:100, rent:20, group:2, color:'#87CEEB' },
+  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
+  { name:'Lai Châu', short:'L.Châu', type:'property', price:100, rent:20, group:2, color:'#87CEEB' },
+  { name:'Điện Biên', short:'Đ.Biên', type:'property', price:120, rent:24, group:2, color:'#87CEEB' },
+  { name:'Thăm Tù', short:'Nhà Tù', type:'jail', icon:'🚔' },
+  { name:'Sơn La', short:'S.La', type:'property', price:140, rent:28, group:3, color:'#ec4899' },
+  { name:'Công Ty Điện', short:'Điện EVN', type:'utility', price:150, rent:25, icon:'⚡' },
+  { name:'Yên Bái', short:'Y.Bái', type:'property', price:140, rent:28, group:3, color:'#ec4899' },
+  { name:'Hòa Bình', short:'H.Bình', type:'property', price:160, rent:32, group:3, color:'#ec4899' },
+  { name:'Ga Đà Nẵng', short:'Ga ĐN', type:'station', price:200, rent:25, icon:'🚆' },
+  { name:'Thái Nguyên', short:'T.Nguyên', type:'property', price:180, rent:36, group:4, color:'#f59e0b' },
+  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
+  { name:'Phú Thọ', short:'P.Thọ', type:'property', price:180, rent:36, group:4, color:'#f59e0b' },
+  { name:'Bắc Giang', short:'B.Giang', type:'property', price:200, rent:40, group:4, color:'#f59e0b' },
+  { name:'Bãi Đậu Xe Miễn Phí', short:'Miễn Phí', type:'free', icon:'🅿️' },
+  { name:'Quảng Ninh', short:'Q.Ninh', type:'property', price:220, rent:44, group:5, color:'#ef4444' },
+  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
+  { name:'Hải Phòng', short:'H.Phòng', type:'property', price:220, rent:44, group:5, color:'#ef4444' },
+  { name:'Ninh Bình', short:'N.Bình', type:'property', price:240, rent:48, group:5, color:'#ef4444' },
+  { name:'Ga Sài Gòn', short:'Ga SG', type:'station', price:200, rent:25, icon:'🚆' },
+  { name:'Thanh Hóa', short:'T.Hóa', type:'property', price:260, rent:52, group:6, color:'#eab308' },
+  { name:'Nghệ An', short:'N.An', type:'property', price:260, rent:52, group:6, color:'#eab308' },
+  { name:'Công Ty Nước', short:'Nước', type:'utility', price:150, rent:25, icon:'💧' },
+  { name:'Hà Tĩnh', short:'H.Tĩnh', type:'property', price:280, rent:56, group:6, color:'#eab308' },
+  { name:'Vào Tù!', short:'Vào Tù', type:'gotojail', icon:'👮' },
+  { name:'Khánh Hòa', short:'K.Hòa', type:'property', price:300, rent:60, group:7, color:'#22c55e' },
+  { name:'Lâm Đồng', short:'L.Đồng', type:'property', price:300, rent:60, group:7, color:'#22c55e' },
+  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
+  { name:'Bình Thuận', short:'B.Thuận', type:'property', price:320, rent:64, group:7, color:'#22c55e' },
+  { name:'Ga Cần Thơ', short:'Ga CT', type:'station', price:200, rent:25, icon:'🚆' },
+  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
+  { name:'TP. Hồ Chí Minh', short:'TP.HCM', type:'property', price:350, rent:70, group:8, color:'#1d4ed8' },
+  { name:'Thuế Xa Xỉ', short:'Thuế XX', type:'luxury', amount:100, icon:'💎' },
+  { name:'Hà Nội', short:'Hà Nội', type:'property', price:400, rent:80, group:8, color:'#1d4ed8' },
 ];
 
+// Sự kiện Cơ Hội (Chance) - vui nhộn, có thể đi tới/lùi, vào tù, nhận/mất tiền
 const CHANCE_EVENTS = [
-  {text:'🛵 Bị CSGT phạt vì không đội mũ! Mất 50$', effect:p=>{p.money-=50;}},
-  {text:'💌 Đi ăn cưới bạn thân. Mất 100$ phong bì!', effect:p=>{p.money-=100;}},
-  {text:'🎰 Trúng Vietlott! Nhận 500$', effect:p=>{p.money+=500;}},
-  {text:'🏠 Chủ trọ tăng giá điện. Mất 80$', effect:p=>{p.money-=80;}},
-  {text:'🍻 Bị rủ đi nhậu! Mất 100$ + Say Xỉn 2 lượt', effect:p=>{p.money-=100; p.statusDrunk=2;}},
-  {text:'📞 Người yêu cũ nhắn tin! Đứng hình mất lượt!', effect:p=>{p.skipTurn=true;}},
-  {text:'🧧 Được họ hàng lì xì! Nhận 200$', effect:p=>{p.money+=200;}},
-  {text:'🌧️ Mưa ngập nhà! Tốn 150$ sửa chữa', effect:p=>{p.money-=150;}},
-  {text:'🎤 Đi concert idol! Mất 200$ nhưng vui', effect:p=>{p.money-=200;}},
-  {text:'🐕 Bị chó đuổi. Chạy lùi 3 ô!', effect:(p,len)=>{p.pos=(p.pos-3+len)%len;}},
-  {text:'🐔 Gà hàng xóm đuổi. Chạy tới 2 ô!', effect:(p,len)=>{p.pos=(p.pos+2)%len;}},
-  {text:'🚔 Ngủ quên công viên bị bắt! Vào tù.', effect:p=>{p.pos=6; p.inJail=true; p.jailTurns=0;}},
-  {text:'💼 Nhân Viên Xuất Sắc. Nhận 250$', effect:p=>{p.money+=250;}},
-  {text:'👰 Người yêu quản lý ví! Không mua đất 2 lượt', effect:p=>{p.statusLover=2;}},
+  { text:'🎉 Trúng vé số Vietlott! Nhận 300$', effect:p=>{ p.money += 300; } },
+  { text:'🛵 Bị CSGT phạt vì quên đội mũ! Mất 50$', effect:p=>{ p.money -= 50; } },
+  { text:'🚀 Được đưa đón về Xuất Phát! Đi tới ô GO nhận 200$', effect:p=>{ p.pos = 0; p.money += 200; } },
+  { text:'🏃 Chạy nhanh về phía trước 5 ô!', effect:p=>{ p.pos = (p.pos + 5) % 40; } },
+  { text:'🐕 Bị chó nhà hàng xóm đuổi! Lùi lại 3 ô', effect:p=>{ p.pos = (p.pos - 3 + 40) % 40; } },
+  { text:'🚔 Ngủ quên ở công viên bị mời lên phường! Vào tù', effect:p=>{ p.pos = 10; p.inJail = true; p.jailTurns = 0; } },
+  { text:'🍜 Được bà hàng xóm cho tô phở nóng! Nhận 100$', effect:p=>{ p.money += 100; } },
+  { text:'📱 Rơi điện thoại xuống cống! Mất 100$', effect:p=>{ p.money -= 100; } },
+  { text:'🍻 Bị bạn bè rủ đi nhậu! Mất 120$ + Say xỉn 2 lượt', effect:p=>{ p.money -= 120; p.statusDrunk = 2; } },
+  { text:'👮 Chạy quá tốc độ bị phạt! Đi tới ô Vào Tù', effect:p=>{ p.pos = 30; } },
+  { text:'🏗️ Trúng thầu xây cầu! Nhận 150$', effect:p=>{ p.money += 150; } },
+];
+
+// Sự kiện Khí Vận (Community Chest)
+const CHEST_EVENTS = [
+  { text:'🧧 Được họ hàng lì xì đầu năm! Nhận 200$', effect:p=>{ p.money += 200; } },
+  { text:'🏆 Đạt danh hiệu Người Hài Hước Nhất Năm! Nhận 100$', effect:p=>{ p.money += 100; } },
+  { text:'🏥 Bị cảm cúm đi viện! Mất 80$', effect:p=>{ p.money -= 80; } },
+  { text:'💼 Nhận thưởng dự án xuất sắc! Nhận 150$', effect:p=>{ p.money += 150; } },
+  { text:'💸 Quỹ khí vận hỗ trợ đồng bào! Nhận 50$', effect:p=>{ p.money += 50; } },
+  { text:'🎂 Hôm nay sinh nhật bạn! Mỗi người chúc mừng 50$', effect:p=>{ p.money += 50; } },
+  { text:'📞 Người yêu cũ nhắn tin! Đứng hình mất lượt!', effect:p=>{ p.skipTurn = true; } },
+  { text:'💑 Người yêu quản lý ví! Không được mua đất 2 lượt', effect:p=>{ p.statusLover = 2; } },
+  { text:'🐔 Bị gà hàng xóm đuổi! Chạy tới 2 ô', effect:p=>{ p.pos = (p.pos + 2) % 40; } },
 ];
 
 const $ = id => document.getElementById(id);
-const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let soundOn = localStorage.getItem('ctp_sound') !== '0';
 $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
@@ -292,7 +205,7 @@ $('logoutBtn').onclick=()=>{
   currentAccount=null;
   if(roomRef && roomListener) roomRef.off('value', roomListener);
   roomCode=null; roomRef=null; gameState=null;
-  if(timerInterval) clearInterval(timerInterval);
+  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
   $('gameScreen').classList.remove('active'); $('lobby').classList.remove('active'); $('authScreen').classList.add('active');
 };
 
@@ -321,7 +234,7 @@ async function goToLobby(){
 // SOLO
 $('soloBtn').onclick = async () => {
   $('errorBox').style.display='none';
-  const botCount=parseInt($('botCount').value,10), themeKey=$('soloTheme').value, mode=$('soloMode').value;
+  const botCount=parseInt($('botCount').value,10);
   const code=Math.floor(1000+Math.random()*9000).toString(), u=currentAccount.username;
   isHost=true; roomCode=code; roomRef=db.ref('rooms/'+code);
   const players={ [u]:makePlayer(u,currentAccount.displayName,0,false) };
@@ -331,11 +244,11 @@ $('soloBtn').onclick = async () => {
   }
   await roomRef.set({
     status:'playing', isSolo:true, maxPlayers:botCount+1, hostId:u,
-    themeKey, mode, rounds:1, maxRounds:mode==='speed'?20:40,
+    rounds:1, maxRounds:40, lastRoll:7,
     globalEvent:null, auction:null, traps:{}, modal:null,
     current:u, canRoll:true, gameOver:false, dice1:'⚀', dice2:'⚀',
     players, properties:{},
-    lastEvent:{ id:Date.now(), text:'🤖 Trận đấu với máy bắt đầu!' }
+    lastEvent:{ id:Date.now(), text:'🤖 Bàn cờ 40 ô Việt Nam bắt đầu! Chúc bạn may mắn!' }
   });
   localStorage.setItem('ctp_activeRoom', JSON.stringify({code}));
   attachRoomListener();
@@ -345,12 +258,12 @@ $('soloBtn').onclick = async () => {
 // ONLINE
 $('createBtn').onclick = async () => {
   $('errorBox').style.display='none';
-  const themeKey=$('themeSelect').value, mode=$('modeSelect').value, max=parseInt($('playerCount').value,10);
+  const max=parseInt($('playerCount').value,10);
   const code=Math.floor(1000+Math.random()*9000).toString(), u=currentAccount.username;
   isHost=true; roomCode=code; roomRef=db.ref('rooms/'+code);
   await roomRef.set({
     status:'waiting', isSolo:false, maxPlayers:max, hostId:u,
-    themeKey, mode, rounds:1, maxRounds:mode==='speed'?20:40,
+    rounds:1, maxRounds:40, lastRoll:7,
     globalEvent:null, auction:null, traps:{}, modal:null,
     current:null, canRoll:false, gameOver:false, dice1:'⚀', dice2:'⚀',
     players:{ [u]:makePlayer(u,currentAccount.displayName,0,false) },
@@ -397,8 +310,8 @@ function attachRoomListener(){
     if(!snap.exists()) return;
     gameState=snap.val();
     if(gameState.status==='playing'){
-      goToGame();
-      scheduleRender();
+      if(!$('gameScreen').classList.contains('active')) goToGame();
+      else scheduleRender();
     } else {
       const pCount=Object.keys(gameState.players||{}).length;
       $('waitingText').textContent=`Đang có ${pCount}/${gameState.maxPlayers} người...`;
@@ -441,7 +354,7 @@ $('startOnlineBtn').onclick = async () => {
   if(!ids.length) return;
   await roomRef.update({
     status:'playing', current:ids[0], canRoll:true, rounds:1, modal:null,
-    lastEvent:{ id:Date.now(), text:'🚀 Game bắt đầu! Chúc may mắn!' }
+    lastEvent:{ id:Date.now(), text:'🚀 Bàn cờ 40 ô Việt Nam bắt đầu! Chúc may mắn!' }
   });
 };
 
@@ -458,11 +371,7 @@ function goToGame(){
   startTimerLoop();
 }
 
-function getBoard(){
-  if(gameState?.mode==='speed') return SPEED_THEME;
-  return THEMES[gameState?.themeKey||'viet'] || THEMES.viet;
-}
-
+// ===== RENDER BÀN CỜ 11x11 =====
 function scheduleRender(){
   if(renderPending) return;
   renderPending=true;
@@ -481,51 +390,77 @@ function renderAllForce(){ scheduleRender(); }
 function buildBoardOnce(){
   if(boardBuilt) return;
   boardBuilt=true;
-  const boardEl=$('board'), B=getBoard(), isSpeed=gameState?.mode==='speed';
-  boardEl.className=isSpeed?'speed-board':'';
+  const boardEl=$('board');
   boardEl.innerHTML='';
-  const cells=[];
-  if(isSpeed){
-    for(let c=5;c>=1;c--) cells.push({r:5,c});
-    for(let r=4;r>=1;r--) cells.push({r,c:1});
-    for(let c=2;c<=5;c++) cells.push({r:1,c});
-    for(let r=2;r<=4;r++) cells.push({r,c:5});
-    const ctr=document.createElement('div');
-    ctr.style.cssText='grid-row:2/5;grid-column:2/5;background:#ffd166;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;text-align:center;';
-    ctr.innerHTML='⚡<br>TỐC ĐỘ<br>🎲'; boardEl.appendChild(ctr);
-  } else {
-    for(let c=7;c>=1;c--) cells.push({r:7,c});
-    for(let r=6;r>=1;r--) cells.push({r,c:1});
-    for(let c=2;c<=7;c++) cells.push({r:1,c});
-    for(let r=2;r<=6;r++) cells.push({r,c:7});
-    const ctr=document.createElement('div');
-    ctr.style.cssText='grid-row:2/7;grid-column:2/7;background:#ffd166;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;text-align:center;color:#7c2d12;';
-    ctr.innerHTML='🎲<br>CỜ TỶ PHÚ<br>HÀI 🤪'; boardEl.appendChild(ctr);
-  }
-  B.forEach((tile,i)=>{
-    const cell=cells[i]; if(!cell) return;
+
+  // Trung tâm 9x9
+  const center=document.createElement('div');
+  center.id='centerPanel';
+  center.innerHTML=`
+    <div id="centerTitle">🎲 CỜ TỶ PHÚ<br>VIỆT NAM 🇻🇳</div>
+    <div id="mascot">🤖</div>
+    <div id="centerTurn">...</div>
+    <div id="centerEvent"></div>
+    <div id="centerLegend">🟤 Nâu • 🔵 Xanh nhạt • 🩷 Hồng<br>🟠 Cam • 🔴 Đỏ • 🟡 Vàng • 🟢 Lá • 🔵 Đậm</div>
+  `;
+  boardEl.appendChild(center);
+
+  // Tọa độ 40 ô theo chiều kim đồng hồ từ bottom-left (GO)
+  const coords=[];
+  // Cạnh dưới: trái -> phải (r=11, c=1..11) => 0..10
+  for(let c=1;c<=11;c++) coords.push({r:11,c,side:'bottom'});
+  // Cạnh phải: dưới -> trên (c=11, r=10..1) => 11..20
+  for(let r=10;r>=1;r--) coords.push({r,c:11,side:'right'});
+  // Cạnh trên: phải -> trái (r=1, c=10..1) => 21..30
+  for(let c=10;c>=1;c--) coords.push({r:1,c,side:'top'});
+  // Cạnh trái: trên -> dưới (c=1, r=2..10) => 31..39
+  for(let r=2;r<=10;r++) coords.push({r,c:1,side:'left'});
+
+  BOARD.forEach((tile,i)=>{
+    const co=coords[i];
     const div=document.createElement('div');
-    div.className='tile'; div.dataset.index=i;
+    div.className=`tile side-${co.side}`;
+    div.dataset.index=i;
     if(i===0) div.classList.add('corner','start');
-    else if(tile.type==='jail'||tile.type==='gotojail') div.classList.add('corner','jail');
-    else if(tile.type==='free') div.classList.add('corner');
-    else if(tile.type==='tax') div.classList.add('tax');
+    else if(i===10) div.classList.add('corner','jail');
+    else if(i===20) div.classList.add('corner','free');
+    else if(i===30) div.classList.add('corner','gotojail');
     else if(tile.type==='chance') div.classList.add('chance');
-    else if(tile.type==='property'){ div.classList.add('property'); div.style.background=tile.color+'22'; }
-    div.style.gridRow=cell.r; div.style.gridColumn=cell.c;
-    const price=tile.price?`<div class="tile-price">$${tile.price}</div>`:'';
-    div.innerHTML=`<div class="tile-name">${tile.icon||''} ${tile.name}</div>${price}<div class="tile-trap" data-trap="${i}"></div><div class="tile-house" data-house="${i}"></div><div class="tile-tokens" data-tokens="${i}"></div>`;
+    else if(tile.type==='chest') div.classList.add('chest');
+    else if(tile.type==='tax') div.classList.add('tax');
+    else if(tile.type==='luxury') div.classList.add('luxury');
+    else if(tile.type==='station') div.classList.add('station');
+    else if(tile.type==='utility') div.classList.add('utility');
+
+    div.style.gridRow=co.r;
+    div.style.gridColumn=co.c;
+
+    const barColor = tile.color || (tile.type==='station'?'#475569':tile.type==='utility'?'#4f46e5':'transparent');
+    const price = tile.price ? `$${tile.price}` : (tile.amount ? `-$${tile.amount}` : '');
+    const displayName = tile.short || tile.name;
+    const emoji = tile.icon ? `<div class="tile-emoji">${tile.icon}</div>` : '';
+
+    div.innerHTML = `
+      ${tile.color || tile.type==='station' || tile.type==='utility' ? `<div class="tile-bar" style="background:${barColor}"></div>` : ''}
+      <div class="tile-inner">
+        ${emoji}
+        <div class="tile-name">${displayName}</div>
+        ${price?`<div class="tile-price">${price}</div>`:''}
+      </div>
+      <div class="tile-trap" data-trap="${i}"></div>
+      <div class="tile-house" data-house="${i}"></div>
+      <div class="tile-tokens" data-tokens="${i}"></div>
+    `;
     boardEl.appendChild(div);
   });
 }
 
 function renderBoard(){
   buildBoardOnce();
-  const B=getBoard();
   document.querySelectorAll('.tile-tokens').forEach(el=>{ el.textContent=''; });
   Object.values(gameState.players||{}).forEach(p=>{
     if(p.bankrupt && !p.ghost) return;
-    const pos=(p.pos||0)%B.length;
+    const pos=(p.pos||0)%40;
     const t=document.querySelector(`.tile-tokens[data-tokens="${pos}"]`);
     if(!t) return;
     const tk=document.createElement('div');
@@ -543,7 +478,13 @@ function renderBoard(){
     if(!el||!owner) return;
     el.classList.add('owned'); el.style.color=owner.color;
     const h=document.querySelector(`.tile-house[data-house="${idx}"]`);
-    if(h){ const lv=pr.houses||0; h.textContent = lv===0?'🏠':lv===1?'🏠':lv===2?'🏢':'🏰'; }
+    if(h){
+      const lv=pr.houses||0;
+      const tile=BOARD[idx];
+      if(tile.type==='property') h.textContent = lv===0?'🏠':lv===1?'🏠':lv===2?'🏢':'🏰';
+      else if(tile.type==='station') h.textContent='🚆';
+      else if(tile.type==='utility') h.textContent='⚡';
+    }
   });
   Object.entries(gameState.traps||{}).forEach(([idx,tr])=>{
     const el=document.querySelector(`.tile-trap[data-trap="${idx}"]`);
@@ -560,7 +501,7 @@ function renderPlayers(){
     let st='';
     if(p.inJail) st+='🚔'; if(p.statusDrunk>0) st+='🍺'; if(p.statusLover>0) st+='💑'; if(p.bankrupt) st+='👻';
     const cls='player-card'+(p.id===gameState.current?' active':'')+(p.id===currentAccount.username?' me':'')+(p.bankrupt?' bankrupt':'');
-    return `<div class="${cls}"><div class="player-dot" style="background:${p.color}"></div><div class="player-info"><b>${p.emoji} ${p.name}${p.id===currentAccount.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="player-money">$${p.money}</span> • 🏠 ${lands} đất ${p.isBot?'• 🤖':''}</div></div>`;
+    return `<div class="${cls}"><div class="player-dot" style="background:${p.color}"></div><div class="player-info"><b>${p.emoji} ${p.name}${p.id===currentAccount.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="player-money">$${p.money}</span> • 🏠 ${lands} BĐS ${p.isBot?'• 🤖':''}</div></div>`;
   }).join('');
 }
 
@@ -570,13 +511,16 @@ function renderHeaderAndButtons(){
     $('turnInfo').innerHTML=`<b style="color:#ffd166">${cur.emoji} ${cur.name}</b>`+(gameState.current===currentAccount.username?' (BẠN!)':'');
     const blocked=!!gameState.modal||!!gameState.auction||gameState.gameOver;
     $('rollBtn').disabled=!(gameState.canRoll && gameState.current===currentAccount.username && !blocked);
+    const ct=$('centerTurn'); if(ct) ct.textContent=`Lượt: ${cur.emoji} ${cur.name} (Vòng ${gameState.rounds||1}/40)`;
   } else {
     $('rollBtn').disabled=true;
   }
   $('dice1').textContent=gameState.dice1||'⚀';
   $('dice2').textContent=gameState.dice2||'⚀';
   const ev=gameState.globalEvent;
-  $('eventBadge').textContent = ev ? (ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu') : '';
+  const evText = ev ? (ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu') : '';
+  $('eventBadge').textContent=evText;
+  const ce=$('centerEvent'); if(ce) ce.textContent=evText;
 }
 
 function processLastEvent(){
@@ -634,8 +578,6 @@ async function startSoloRestart(){
   $('modal').classList.remove('show');
   const botCount=Math.max(1, Object.keys(gameState.players).length-1);
   $('botCount').value=botCount;
-  $('soloTheme').value=gameState.themeKey||'viet';
-  $('soloMode').value=gameState.mode||'normal';
   if(roomRef) await roomRef.remove().catch(()=>{});
   if(roomRef && roomListener) roomRef.off('value', roomListener);
   roomCode=null; roomRef=null; gameState=null; isHost=false;
@@ -665,12 +607,43 @@ function startTimerLoop(){
     if(gameState.auction && Date.now()>gameState.auction.endsAt && gameState.hostId===currentAccount.username){
       resolveAuction();
     }
-  }, 1000);
+  }, 900);
 }
 
-function logEvent(text, updates={}){
-  updates.lastEvent = { id: Date.now(), text };
-  return roomRef.update(updates);
+function isBuyable(tile){
+  return tile.type==='property' || tile.type==='station' || tile.type==='utility';
+}
+
+function calcRent(st, prop, tile, lastRoll){
+  if(tile.type==='station'){
+    let count=0;
+    BOARD.forEach((t,i)=>{ if(t.type==='station' && st.properties?.[i]?.ownerId===prop.ownerId) count++; });
+    let rent = 25 * Math.pow(2, Math.max(0, count-1)); // 25, 50, 100, 200
+    if(st.globalEvent?.type==='inflation') rent*=2;
+    return { rent, desc:`Sở hữu ${count} ga` };
+  }
+  if(tile.type==='utility'){
+    let count=0;
+    BOARD.forEach((t,i)=>{ if(t.type==='utility' && st.properties?.[i]?.ownerId===prop.ownerId) count++; });
+    const roll = lastRoll || st.lastRoll || 7;
+    let mult = count>=2 ? 10 : 4;
+    let rent = roll * mult;
+    if(st.globalEvent?.type==='inflation') rent*=2;
+    return { rent, desc:`Xúc xắc ${roll} × ${mult} (${count} tiện ích)` };
+  }
+  // Street property
+  let colorCount=0, colorTotal=0;
+  BOARD.forEach((t,i)=>{
+    if(t.type==='property' && t.group===tile.group){
+      colorTotal++;
+      if(st.properties?.[i]?.ownerId===prop.ownerId) colorCount++;
+    }
+  });
+  let mult=1+(prop.houses||0);
+  if(colorTotal>0 && colorCount===colorTotal) mult*=2;
+  if(st.globalEvent?.type==='inflation') mult*=2;
+  const rent=Math.round(tile.rent*mult);
+  return { rent, desc:`Nhà cấp ${prop.houses||0}${colorCount===colorTotal?' + full màu x2':''}` };
 }
 
 async function runBotTurn(){
@@ -678,27 +651,24 @@ async function runBotTurn(){
   try{
     const botId=gameState.current, bot=gameState.players[botId];
     if(!bot||bot.bankrupt){ await endTurnRemote(); return; }
-    await sleep(700);
+    await sleep(600);
     if(!gameState || gameState.current!==botId || !gameState.canRoll || gameState.modal || gameState.auction) return;
     setMascot('🤖');
     const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
     const total=d1+d2;
-    const B=getBoard(), len=B.length;
-    let steps=total;
-    if(bot.statusDrunk>0) steps=1+Math.floor(Math.random()*6);
-    let newPos=(bot.pos+steps)%len;
-    let bonus=(bot.pos+steps>=len)?200:0;
-    let upd={
-      canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1],
+    const newPos=(bot.pos+total)%40;
+    const bonus=(bot.pos+total>=40)?200:0;
+    const upd={
+      canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1], lastRoll:total,
       [`players/${botId}/pos`]:newPos,
-      [`players/${botId}/money`]:(bot.money+bonus),
-      lastEvent:{ id:Date.now(), text:`🎲 ${bot.name} tung ${total}${bonus?' (qua Khởi Đầu +200$)':''}` }
+      [`players/${botId}/money`]:bot.money+bonus,
+      lastEvent:{ id:Date.now(), text:`🎲 ${bot.name} tung ${total}${bonus?' (qua GO +200$)':''}` }
     };
     if(bot.statusDrunk>0) upd[`players/${botId}/statusDrunk`]=bot.statusDrunk-1;
     await roomRef.update(upd);
-    await sleep(350);
-    await resolveBotTile(botId, newPos, B);
+    await sleep(250);
+    await resolveBotTile(botId, newPos);
   } catch(e){
     console.error('Bot error', e);
     await endTurnRemote().catch(()=>{});
@@ -707,61 +677,64 @@ async function runBotTurn(){
   }
 }
 
-async function resolveBotTile(botId, pos, B){
+async function resolveBotTile(botId, pos){
   const st=(await roomRef.get()).val();
   if(!st || st.gameOver) return;
   const bot=st.players[botId];
   if(!bot || bot.bankrupt){ await endTurnRemote(); return; }
-  const tile=B[pos];
+  const tile=BOARD[pos];
   const upd={ modal:null };
   let eventText=null;
 
   if(st.traps?.[pos]){
     const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
     if(trap.type==='banana'){ upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-80; eventText=`🍌 ${bot.name} dẫm bẫy mất 80$`; }
-    else { eventText=`💩 ${bot.name} dẫm phân mất lượt!`; await logEvent(eventText, upd); await checkBankruptOnline(botId); await endTurnRemote(); return; }
+    else { eventText=`💩 ${bot.name} dẫm phân mất lượt!`; await roomRef.update({...upd, lastEvent:{id:Date.now(),text:eventText}}); await checkBankruptOnline(botId); await endTurnRemote(); return; }
   }
 
-  if(tile.type==='property'){
+  if(isBuyable(tile)){
     const prop=st.properties?.[pos];
     if(!prop){
       if(bot.money>=tile.price && Math.random()<0.85){
         upd[`properties/${pos}`]={ownerId:botId, houses:0, shares:{}};
         upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.price;
-        eventText=`🏠 ${bot.name} mua "${tile.name}"`;
+        eventText=`🏠 ${bot.name} mua "${tile.name}" giá $${tile.price}`;
       } else eventText=`🤖 ${bot.name} bỏ qua "${tile.name}"`;
     } else if(prop.ownerId===botId){
-      const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
-      if(lv<3 && bot.money>=cost+100){
-        upd[`properties/${pos}/houses`]=lv+1;
-        upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-cost;
-        eventText=`🏗️ ${bot.name} nâng cấp "${tile.name}"`;
+      if(tile.type==='property'){
+        const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
+        if(lv<3 && bot.money>=cost+100){
+          upd[`properties/${pos}/houses`]=lv+1;
+          upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-cost;
+          eventText=`🏗️ ${bot.name} nâng cấp "${tile.name}" lên cấp ${lv+1}`;
+        }
       }
     } else {
       const owner=st.players[prop.ownerId];
       if(owner && !owner.bankrupt){
-        const rent=calcRent(st, B, pos, prop, tile);
+        const {rent, desc}=calcRent(st, prop, tile, st.lastRoll);
         upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-rent;
         upd[`players/${prop.ownerId}/money`]=owner.money+rent;
-        eventText=`💸 ${bot.name} trả $${rent} cho ${owner.name}`;
+        eventText=`💸 ${bot.name} trả $${rent} cho ${owner.name} (${desc})`;
       }
     }
-  } else if(tile.type==='tax'){
+  } else if(tile.type==='tax' || tile.type==='luxury'){
     if(bot.items?.taxShield>0){ upd[`players/${botId}/items/taxShield`]=bot.items.taxShield-1; eventText=`🛡️ ${bot.name} dùng khiên miễn thuế`; }
-    else { upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.amount; eventText=`💸 ${bot.name} đóng thuế $${tile.amount}`; }
-  } else if(tile.type==='chance'){
-    const ev=CHANCE_EVENTS[Math.floor(Math.random()*CHANCE_EVENTS.length)];
+    else { upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.amount; eventText=`💸 ${bot.name} đóng ${tile.name} $${tile.amount}`; }
+  } else if(tile.type==='chance' || tile.type==='chest'){
+    const pool = tile.type==='chance'?CHANCE_EVENTS:CHEST_EVENTS;
+    const ev=pool[Math.floor(Math.random()*pool.length)];
     const fake={ money:(upd[`players/${botId}/money`]??bot.money), pos, inJail:bot.inJail, jailTurns:bot.jailTurns, statusDrunk:bot.statusDrunk, statusLover:bot.statusLover, skipTurn:bot.skipTurn };
-    ev.effect(fake, B.length);
+    ev.effect(fake);
     upd[`players/${botId}/money`]=fake.money;
-    upd[`players/${botId}/pos`]=fake.pos % B.length;
+    upd[`players/${botId}/pos`]=fake.pos % 40;
     if(fake.inJail) upd[`players/${botId}/inJail`]=true;
     if(fake.statusDrunk) upd[`players/${botId}/statusDrunk`]=fake.statusDrunk;
     if(fake.statusLover) upd[`players/${botId}/statusLover`]=fake.statusLover;
     if(fake.skipTurn) upd[`players/${botId}/skipTurn`]=true;
-    eventText=`🍀 ${bot.name}: ${ev.text}`;
+    eventText=`${tile.type==='chance'?'🍀':'🎁'} ${bot.name}: ${ev.text}`;
   } else if(tile.type==='gotojail'){
-    upd[`players/${botId}/pos`]=6; upd[`players/${botId}/inJail`]=true; upd[`players/${botId}/jailTurns`]=0;
+    upd[`players/${botId}/pos`]=10; upd[`players/${botId}/inJail`]=true; upd[`players/${botId}/jailTurns`]=0;
     eventText=`👮 ${bot.name} vào tù!`;
   }
   if(eventText) upd.lastEvent={ id:Date.now(), text:eventText };
@@ -770,26 +743,11 @@ async function resolveBotTile(botId, pos, B){
   await endTurnRemote();
 }
 
-function calcRent(st, B, pos, prop, tile){
-  let colorCount=0, colorTotal=0;
-  B.forEach((t,i)=>{
-    if(t.type==='property'&&t.color===tile.color){
-      colorTotal++;
-      if(st.properties?.[i]?.ownerId===prop.ownerId) colorCount++;
-    }
-  });
-  let mult=1+(prop.houses||0);
-  if(colorTotal>0 && colorCount===colorTotal) mult*=2;
-  if(st.globalEvent?.type==='inflation') mult*=2;
-  return Math.round(tile.rent*mult);
-}
-
 // ĐẤU GIÁ
 async function startAuction(){
   const st=(await roomRef.get()).val();
   const idx=st.players[st.modal.ownerId].pos;
-  const B=st.mode==='speed'?SPEED_THEME:(THEMES[st.themeKey]||THEMES.viet);
-  const tile=B[idx];
+  const tile=BOARD[idx];
   await roomRef.update({
     modal:null,
     auction:{
@@ -798,7 +756,7 @@ async function startAuction(){
       highestId:null, highestName:'Chưa ai',
       endsAt:Date.now()+12000
     },
-    lastEvent:{ id:Date.now(), text:`🔨 Bắt đầu đấu giá "${tile.name}" từ $${Math.floor(tile.price*0.5)}!` }
+    lastEvent:{ id:Date.now(), text:`🔨 Đấu giá "${tile.name}" từ $${Math.floor(tile.price*0.5)}!` }
   });
 }
 
@@ -840,7 +798,7 @@ function renderAuctionModal(){
 async function resolveAuction(){
   const st=(await roomRef.get()).val();
   if(!st?.auction || Date.now()<st.auction.endsAt) return;
-  const a=st.auction, B=st.mode==='speed'?SPEED_THEME:(THEMES[st.themeKey]||THEMES.viet), tile=B[a.tileIdx];
+  const a=st.auction, tile=BOARD[a.tileIdx];
 
   const bots=Object.values(st.players).filter(p=>p.isBot && !p.bankrupt && p.money>=a.highest+20 && p.id!==a.highestId);
   if(bots.length && a.highest < tile.price*1.2){
@@ -883,15 +841,14 @@ $('rollBtn').onclick = async () => {
 
   let steps=total;
   if(p.statusDrunk>0) steps=1+Math.floor(Math.random()*6);
-  const B=getBoard(), len=B.length;
-  const newPos=(p.pos+steps)%len;
-  const bonus=(p.pos+steps>=len)?200:0;
+  const newPos=(p.pos+steps)%40;
+  const bonus=(p.pos+steps>=40)?200:0;
 
   const upd={
-    canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1],
+    canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1], lastRoll:total,
     [`players/${currentAccount.username}/pos`]:newPos,
     [`players/${currentAccount.username}/money`]:(p.money+bonus),
-    lastEvent:{ id:Date.now(), text:`🎲 ${p.name} tung ${total}${p.statusDrunk>0?` (say xỉn đi ${steps} ô)`:''}${bonus?' • Qua Khởi Đầu +200$':''}` }
+    lastEvent:{ id:Date.now(), text:`🎲 ${p.name} tung ${total}${p.statusDrunk>0?` (say xỉn đi ${steps} ô)`:''}${bonus?' • Qua GO +200$':''}` }
   };
   if(p.statusDrunk>0) upd[`players/${currentAccount.username}/statusDrunk`]=p.statusDrunk-1;
 
@@ -900,24 +857,25 @@ $('rollBtn').onclick = async () => {
     upd.canRoll=false;
     upd.lastEvent={ id:Date.now(), text:`📞 ${p.name} đứng hình mất lượt!` };
     await roomRef.update(upd);
-    await sleep(400);
+    await sleep(350);
     await endTurnRemote();
     return;
   }
 
   await roomRef.update(upd);
-  await sleep(320);
-  await handleMyTile(currentAccount.username, newPos, B);
+  await sleep(280);
+  await handleMyTile(currentAccount.username, newPos);
 };
 
-async function handleMyTile(pid, pos, B){
+async function handleMyTile(pid, pos){
   const st=(await roomRef.get()).val();
   if(!st || st.gameOver) return;
   const me=st.players[pid];
   if(!me) return;
-  const tile=B[pos];
+  const tile=BOARD[pos];
   const upd={};
 
+  // Bẫy
   if(st.traps?.[pos]){
     const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
     if(trap.type==='banana'){
@@ -943,44 +901,45 @@ async function handleMyTile(pid, pos, B){
   }
   if(tile.type==='gotojail'){
     sfxBad();
-    upd[`players/${pid}/pos`]=6; upd[`players/${pid}/inJail`]=true; upd[`players/${pid}/jailTurns`]=0;
-    upd.modal={ ownerId:pid, title:'👮 Vào Tù!', text:`${me.name} vào khách sạn nhà nước 3 lượt!`, buttons:[{text:'Đành vậy',cls:'ok',action:'end'}] };
+    upd[`players/${pid}/pos`]=10; upd[`players/${pid}/inJail`]=true; upd[`players/${pid}/jailTurns`]=0;
+    upd.modal={ ownerId:pid, title:'👮 Vào Tù!', text:`${me.name} được mời vào khách sạn nhà nước 3 lượt!`, buttons:[{text:'Đành vậy',cls:'ok',action:'end'}] };
     upd.lastEvent={ id:Date.now(), text:`👮 ${me.name} vào tù!` };
     await roomRef.update(upd);
     return;
   }
-  if(tile.type==='tax'){
+  if(tile.type==='tax' || tile.type==='luxury'){
     if(me.items?.taxShield>0){
       upd[`players/${pid}/items/taxShield`]=me.items.taxShield-1;
-      upd.modal={ ownerId:pid, title:'🛡️ Khiên Thuế!', text:`Đã miễn thuế $${tile.amount}!`, buttons:[{text:'OK',cls:'ok',action:'end'}] };
+      upd.modal={ ownerId:pid, title:'🛡️ Khiên Thuế!', text:`Đã miễn ${tile.name} $${tile.amount}!`, buttons:[{text:'OK',cls:'ok',action:'end'}] };
       upd.lastEvent={ id:Date.now(), text:`🛡️ ${me.name} dùng khiên miễn thuế $${tile.amount}` };
       await roomRef.update(upd);
       return;
     }
-    if(me.money<tile.amount){ await offerLoanOrMortgage(pid, tile.amount, `Thuế $${tile.amount}`); return; }
+    if(me.money<tile.amount){ await offerLoanOrMortgage(pid, tile.amount, `${tile.name} $${tile.amount}`); return; }
     sfxBad(); floatText(`-$${tile.amount}`, '#ef4444');
     upd[`players/${pid}/money`]=me.money-tile.amount;
-    upd.modal={ ownerId:pid, title:'💸 Thuế Mà!', text:`${me.name} đóng thuế $${tile.amount}.`, buttons:[{text:'Khóc thôi',cls:'ok',action:'end'}] };
-    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} đóng thuế $${tile.amount}` };
+    upd.modal={ ownerId:pid, title:`💸 ${tile.name}!`, text:`${me.name} phải đóng $${tile.amount}.`, buttons:[{text:'Khóc thôi',cls:'ok',action:'end'}] };
+    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} đóng ${tile.name} $${tile.amount}` };
     await roomRef.update(upd);
     return;
   }
-  if(tile.type==='chance'){
-    const ev=CHANCE_EVENTS[Math.floor(Math.random()*CHANCE_EVENTS.length)];
+  if(tile.type==='chance' || tile.type==='chest'){
+    const pool = tile.type==='chance'?CHANCE_EVENTS:CHEST_EVENTS;
+    const ev=pool[Math.floor(Math.random()*pool.length)];
     const fake={ money:me.money, pos, inJail:me.inJail, jailTurns:me.jailTurns, statusDrunk:me.statusDrunk, statusLover:me.statusLover, skipTurn:me.skipTurn };
-    ev.effect(fake, B.length);
+    ev.effect(fake);
     upd[`players/${pid}/money`]=fake.money;
-    upd[`players/${pid}/pos`]=fake.pos % B.length;
+    upd[`players/${pid}/pos`]=fake.pos % 40;
     if(fake.inJail) upd[`players/${pid}/inJail`]=true;
     if(fake.statusDrunk) upd[`players/${pid}/statusDrunk`]=fake.statusDrunk;
     if(fake.statusLover) upd[`players/${pid}/statusLover`]=fake.statusLover;
     if(fake.skipTurn) upd[`players/${pid}/skipTurn`]=true;
-    upd.modal={ ownerId:pid, title:'🍀 Cơ Hội!', text:ev.text, buttons:[{text:'Hên xui',cls:'ok',action:'end'}] };
-    upd.lastEvent={ id:Date.now(), text:`🍀 ${me.name}: ${ev.text}` };
+    upd.modal={ ownerId:pid, title: tile.type==='chance'?'🍀 Cơ Hội!':'🎁 Khí Vận!', text:ev.text, buttons:[{text:'Hên xui',cls:'ok',action:'end'}] };
+    upd.lastEvent={ id:Date.now(), text:`${tile.type==='chance'?'🍀':'🎁'} ${me.name}: ${ev.text}` };
     await roomRef.update(upd);
     return;
   }
-  if(tile.type==='property'){
+  if(isBuyable(tile)){
     const prop=st.properties?.[pos];
     if(!prop){
       if(me.statusLover>0){
@@ -993,22 +952,27 @@ async function handleMyTile(pid, pos, B){
       if(me.money>=tile.price) btns.push({text:`Mua -$${tile.price}`, cls:'yes', action:'buy'});
       btns.push({text:'🔨 Đấu giá', cls:'upgrade', action:'auction'});
       btns.push({text:'Thôi', cls:'no', action:'no'});
-      upd.modal={ ownerId:pid, title:`🏠 ${tile.name}`, text:`${me.name}: "${tile.name}" giá $${tile.price} (Thuê $${tile.rent})`, buttons:btns };
+      const typeLabel = tile.type==='station'?'🚆 Nhà Ga':tile.type==='utility'?'⚡ Tiện Ích':'🏠 Đất';
+      upd.modal={ ownerId:pid, title:`${typeLabel}: ${tile.name}`, text:`${me.name}: "${tile.name}" giá $${tile.price} (Thuê gốc $${tile.rent})`, buttons:btns };
       await roomRef.update(upd);
       return;
     }
     if(prop.ownerId===pid){
-      const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
-      if(lv<3 && me.money>=cost){
-        upd.modal={ ownerId:pid, title:`🏗️ Nâng cấp ${tile.name}`, text:`Cấp ${lv} (x${1+lv} thuê). Nâng lên cấp ${lv+1} giá $${cost}?`,
-          buttons:[{text:`Nâng -$${cost}`, cls:'upgrade', action:'upgrade'},{text:'Để sau', cls:'no', action:'no'}] };
-        await roomRef.update(upd);
-      } else await endTurnRemote();
+      if(tile.type==='property'){
+        const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
+        if(lv<3 && me.money>=cost){
+          upd.modal={ ownerId:pid, title:`🏗️ Nâng cấp ${tile.name}`, text:`Cấp ${lv} (x${1+lv} thuê). Nâng lên cấp ${lv+1} giá $${cost}?`,
+            buttons:[{text:`Nâng -$${cost}`, cls:'upgrade', action:'upgrade'},{text:'Để sau', cls:'no', action:'no'}] };
+          await roomRef.update(upd);
+          return;
+        }
+      }
+      await endTurnRemote();
       return;
     }
     const owner=st.players[prop.ownerId];
     if(!owner || owner.bankrupt){ await endTurnRemote(); return; }
-    const rent=calcRent(st, B, pos, prop, tile);
+    const { rent, desc }=calcRent(st, prop, tile, st.lastRoll);
     if(me.money<rent){ await offerLoanOrMortgage(pid, rent, `Thuê "${tile.name}"`); return; }
 
     const shares=prop.shares||{};
@@ -1027,8 +991,8 @@ async function handleMyTile(pid, pos, B){
         upd[`players/${sid}/money`]=st.players[sid].money+cut;
       }
     });
-    upd.modal={ ownerId:pid, title:'💸 Trả Tiền Thuê!', text:`${me.name} trả $${rent} cho ${owner.name} (nhà cấp ${prop.houses||0})`, buttons:btns };
-    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} trả $${rent} cho ${owner.name}` };
+    upd.modal={ ownerId:pid, title:'💸 Trả Tiền Thuê!', text:`${me.name} trả $${rent} cho ${owner.name}\n(${desc})`, buttons:btns };
+    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} trả $${rent} cho ${owner.name} (${tile.name})` };
     await roomRef.update(upd);
     await checkBankruptOnline(pid);
   }
@@ -1036,14 +1000,14 @@ async function handleMyTile(pid, pos, B){
 
 async function doBuyShare(shareCost){
   const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u];
-  const pos=me.pos % getBoard().length;
+  const pos=me.pos%40;
   if(me.money<shareCost){ await closeModalAndEnd(); return; }
   sfxBuy();
   await roomRef.update({
     [`properties/${pos}/shares/${u}`]:20,
     [`players/${u}/money`]:me.money-shareCost,
     modal:null,
-    lastEvent:{ id:Date.now(), text:`📈 ${me.name} mua 20% cổ phần giá $${shareCost}` }
+    lastEvent:{ id:Date.now(), text:`📈 ${me.name} mua 20% cổ phần "${BOARD[pos].name}" giá $${shareCost}` }
   });
   await endTurnRemote();
 }
@@ -1053,7 +1017,7 @@ async function offerLoanOrMortgage(pid, amount, reason){
   let hasProp=false;
   Object.values(st.properties||{}).forEach(pr=>{ if(pr.ownerId===pid) hasProp=true; });
   const btns=[{text:'💸 Vay Nóng +$300', cls:'yes', action:'loan'}];
-  if(hasProp) btns.push({text:'🏦 Cầm Cố Đất (+50%)', cls:'upgrade', action:'mortgage'});
+  if(hasProp) btns.push({text:'🏦 Cầm Cố BĐS (+50%)', cls:'upgrade', action:'mortgage'});
   btns.push({text:'💀 Phá Sản', cls:'no', action:'end'});
   await roomRef.update({
     modal:{ ownerId:pid, title:'🚨 Sắp Âm Tiền!', text:`${me.name} cần $${amount} để trả ${reason}.`, buttons:btns }
@@ -1069,20 +1033,20 @@ async function doLoan(){
   await endTurnRemote();
 }
 async function doMortgage(){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), B=getBoard();
+  const u=currentAccount.username, st=(await roomRef.get()).val();
   let sold=0; const upd={};
   Object.entries(st.properties||{}).forEach(([idx,pr])=>{
-    if(pr.ownerId===u){ sold+=Math.floor((B[idx].price||100)*0.5); upd[`properties/${idx}`]=null; }
+    if(pr.ownerId===u){ sold+=Math.floor((BOARD[idx].price||100)*0.5); upd[`properties/${idx}`]=null; }
   });
   if(!sold){ await closeModalAndEnd(); return; }
   upd[`players/${u}/money`]=st.players[u].money+sold;
   upd.modal=null;
-  upd.lastEvent={ id:Date.now(), text:`🏦 ${currentAccount.displayName} cầm cố đất +$${sold}` };
+  upd.lastEvent={ id:Date.now(), text:`🏦 ${currentAccount.displayName} cầm cố BĐS +$${sold}` };
   await roomRef.update(upd);
   await endTurnRemote();
 }
 async function doBuy(){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], B=getBoard(), pos=me.pos%B.length, tile=B[pos];
+  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], pos=me.pos%40, tile=BOARD[pos];
   if(me.money<tile.price){ await closeModalAndEnd(); return; }
   sfxBuy(); floatText(`-$${tile.price}`, '#ef4444');
   await roomRef.update({
@@ -1094,8 +1058,8 @@ async function doBuy(){
   await endTurnRemote();
 }
 async function doUpgrade(){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], B=getBoard(), pos=me.pos%B.length, tile=B[pos], prop=st.properties?.[pos];
-  if(!prop || prop.ownerId!==u){ await closeModalAndEnd(); return; }
+  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], pos=me.pos%40, tile=BOARD[pos], prop=st.properties?.[pos];
+  if(!prop || prop.ownerId!==u || tile.type!=='property'){ await closeModalAndEnd(); return; }
   const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
   if(lv>=3 || me.money<cost){ await closeModalAndEnd(); return; }
   sfxBuy();
@@ -1124,11 +1088,10 @@ async function endTurnRemote(){
   const maxRounds=st.maxRounds||40, curRounds=st.rounds||1;
 
   if(alive.length<=1 || curRounds>maxRounds){
-    const B=st.mode==='speed'?SPEED_THEME:(THEMES[st.themeKey]||THEMES.viet);
     let best=null, bestScore=-1;
     alive.forEach(p=>{
       let pv=0;
-      Object.entries(st.properties||{}).forEach(([idx,pr])=>{ if(pr.ownerId===p.id) pv+=(B[idx]?.price||0)*(1+(pr.houses||0)*0.5); });
+      Object.entries(st.properties||{}).forEach(([idx,pr])=>{ if(pr.ownerId===p.id) pv+=(BOARD[idx]?.price||0)*(1+(pr.houses||0)*0.5); });
       const total=p.money+pv;
       if(total>bestScore){ bestScore=total; best=p; }
     });
@@ -1187,19 +1150,20 @@ async function closeModalAndEnd(){
   await endTurnRemote();
 }
 
+// TRAP & MAGIC DICE
 $('trapBtn').onclick = async () => {
   if(!gameState || gameState.current!==currentAccount.username || !gameState.canRoll) return;
   const u=currentAccount.username, me=gameState.players[u];
   if(!me?.items?.trap) return alert('Hết bẫy! Mua ở Cửa Hàng.');
-  const B=getBoard(), target=(me.pos+3)%B.length;
+  const target=(me.pos+3)%40;
   if(gameState.traps?.[target]) return alert('Ô đó đã có bẫy!');
   const type=Math.random()<0.5?'banana':'poop';
   await roomRef.update({
     [`players/${u}/items/trap`]:me.items.trap-1,
     [`traps/${target}`]:{type, owner:u},
-    lastEvent:{ id:Date.now(), text:`🍌 ${me.name} đặt bẫy ở "${B[target].name}"!` }
+    lastEvent:{ id:Date.now(), text:`🍌 ${me.name} đặt bẫy ở "${BOARD[target].name}"!` }
   });
-  alert(`Đã đặt bẫy tại "${B[target].name}" (cách 3 bước)!`);
+  alert(`Đã đặt bẫy tại "${BOARD[target].name}" (cách 3 bước)!`);
 };
 
 $('magicDiceBtn').onclick = async () => {
@@ -1214,17 +1178,17 @@ $('magicDiceBtn').onclick = async () => {
     const b=document.createElement('button'); b.className='upgrade'; b.textContent=n;
     b.onclick=async()=>{
       $('modal').classList.remove('show');
-      const p=gameState.players[currentAccount.username], B=getBoard(), len=B.length;
-      const newPos=(p.pos+n)%len, bonus=(p.pos+n>=len)?200:0;
+      const p=gameState.players[currentAccount.username];
+      const newPos=(p.pos+n)%40, bonus=(p.pos+n>=40)?200:0;
       await roomRef.update({
-        canRoll:false, dice1:['⚀','⚁','⚂','⚃','⚄','⚅'][n-1], dice2:'✨',
+        canRoll:false, dice1:['⚀','⚁','⚂','⚃','⚄','⚅'][n-1], dice2:'✨', lastRoll:n,
         [`players/${currentAccount.username}/items/magicDice`]:me.items.magicDice-1,
         [`players/${currentAccount.username}/pos`]:newPos,
         [`players/${currentAccount.username}/money`]:p.money+bonus,
         lastEvent:{ id:Date.now(), text:`✨ ${p.name} dùng xúc xắc phép đi ${n} ô!` }
       });
-      await sleep(300);
-      await handleMyTile(currentAccount.username, newPos, B);
+      await sleep(250);
+      await handleMyTile(currentAccount.username, newPos);
     };
     box.appendChild(b);
   }
@@ -1233,19 +1197,19 @@ $('magicDiceBtn').onclick = async () => {
   box.appendChild(cancel);
 };
 
-async function sendQuickChat(text){
+function sendQuickChat(text){
   if(!roomRef) return;
-  await roomRef.update({ lastEvent:{ id:Date.now(), text:`💬 ${currentAccount.displayName}: ${text}` } });
+  roomRef.update({ lastEvent:{ id:Date.now(), text:`💬 ${currentAccount.displayName}: ${text}` } });
   floatText('💬 '+text, '#0369a1');
 }
-async function throwEmote(emoji){
+function throwEmote(emoji){
   if(!roomRef) return;
   const el=document.createElement('div');
   el.className='thrown-emote'; el.textContent=emoji;
   el.style.left=(20+Math.random()*60)+'%'; el.style.top=(25+Math.random()*40)+'%';
   document.body.appendChild(el); setTimeout(()=>el.remove(),900);
   vibrate(30); setMascot('🤣');
-  await roomRef.update({ lastEvent:{ id:Date.now(), text:`🎯 ${currentAccount.displayName} ném ${emoji}` } });
+  roomRef.update({ lastEvent:{ id:Date.now(), text:`🎯 ${currentAccount.displayName} ném ${emoji}` } });
 }
 
 function closeSubModal(){ $('subModal').classList.remove('show'); }
