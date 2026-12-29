@@ -1,4 +1,4 @@
-const CACHE='ctp-3d-v2';
+const CACHE='ctp-3d-v3';
 const ASSETS=['./','./index.html','./style.css','./game.js','./board3d.js','./manifest.json','./icon.svg'];
 
 self.addEventListener('install',e=>{
@@ -16,7 +16,6 @@ self.addEventListener('activate',e=>{
 
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
-  // Bỏ qua hoàn toàn CDN ngoài (Firebase, Three.js...) để không làm hỏng script
   if(u.origin!==location.origin) return;
   if(e.request.method!=='GET') return;
   if(u.pathname.includes('/rooms')) return;
