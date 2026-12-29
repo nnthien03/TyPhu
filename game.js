@@ -1,1274 +1,747 @@
 // @ts-nocheck
-const firebaseConfig = {
-  apiKey: "AIzaSyBsI4yEQPQDuKd4iFVBzgX5iPmE1CuilpI",
-  authDomain: "co-ty-phu-e6393.firebaseapp.com",
-  databaseURL: "https://co-ty-phu-e6393-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "co-ty-phu-e6393",
-  storageBucket: "co-ty-phu-e6393.firebasestorage.app",
-  messagingSenderId: "164887013869",
-  appId: "1:164887013869:web:8968f85791df586e055fe4"
+const firebaseConfig={
+  apiKey:"AIzaSyBsI4yEQPQDuKd4iFVBzgX5iPmE1CuilpI",
+  authDomain:"co-ty-phu-e6393.firebaseapp.com",
+  databaseURL:"https://co-ty-phu-e6393-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"co-ty-phu-e6393",
+  storageBucket:"co-ty-phu-e6393.firebasestorage.app",
+  messagingSenderId:"164887013869",
+  appId:"1:164887013869:web:8968f85791df586e055fe4"
 };
 firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+const db=firebase.database();
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COLORS=['#e63946','#2a9d8f','#f4a261','#8338ec'];
+const EMOJIS=['🦊','🐸','🐵','🐼'];
+const BOT_NAMES=['Bot Keo Kiệt','Bot Cọc','Bot Hài','Bot Lì'];
 
-const COLORS = ['#e63946','#2a9d8f','#f4a261','#8338ec'];
-const EMOJIS = ['🦊','🐸','🐵','🐼'];
-const BOT_NAMES = ['Bot Keo Kiệt','Bot Cọc','Bot Hài','Bot Lì'];
-
-// ===== BÀN CỜ 40 Ô CHUẨN MONOPOLY - TỈNH THÀNH VIỆT NAM =====
-const BOARD = [
-  { name:'Xuất Phát (GO)', short:'GO', type:'start', icon:'🚀' },
-  { name:'Hà Giang', short:'H.Giang', type:'property', price:60, rent:10, group:1, color:'#8B4513' },
-  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
-  { name:'Cao Bằng', short:'C.Bằng', type:'property', price:60, rent:12, group:1, color:'#8B4513' },
-  { name:'Thuế Thu Nhập', short:'Thuế TN', type:'tax', amount:200, icon:'💸' },
-  { name:'Ga Hà Nội', short:'Ga HN', type:'station', price:200, rent:25, icon:'🚆' },
-  { name:'Lào Cai', short:'L.Cai', type:'property', price:100, rent:20, group:2, color:'#87CEEB' },
-  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
-  { name:'Lai Châu', short:'L.Châu', type:'property', price:100, rent:20, group:2, color:'#87CEEB' },
-  { name:'Điện Biên', short:'Đ.Biên', type:'property', price:120, rent:24, group:2, color:'#87CEEB' },
-  { name:'Thăm Tù', short:'Nhà Tù', type:'jail', icon:'🚔' },
-  { name:'Sơn La', short:'S.La', type:'property', price:140, rent:28, group:3, color:'#ec4899' },
-  { name:'Công Ty Điện', short:'Điện EVN', type:'utility', price:150, rent:25, icon:'⚡' },
-  { name:'Yên Bái', short:'Y.Bái', type:'property', price:140, rent:28, group:3, color:'#ec4899' },
-  { name:'Hòa Bình', short:'H.Bình', type:'property', price:160, rent:32, group:3, color:'#ec4899' },
-  { name:'Ga Đà Nẵng', short:'Ga ĐN', type:'station', price:200, rent:25, icon:'🚆' },
-  { name:'Thái Nguyên', short:'T.Nguyên', type:'property', price:180, rent:36, group:4, color:'#f59e0b' },
-  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
-  { name:'Phú Thọ', short:'P.Thọ', type:'property', price:180, rent:36, group:4, color:'#f59e0b' },
-  { name:'Bắc Giang', short:'B.Giang', type:'property', price:200, rent:40, group:4, color:'#f59e0b' },
-  { name:'Bãi Đậu Xe Miễn Phí', short:'Miễn Phí', type:'free', icon:'🅿️' },
-  { name:'Quảng Ninh', short:'Q.Ninh', type:'property', price:220, rent:44, group:5, color:'#ef4444' },
-  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
-  { name:'Hải Phòng', short:'H.Phòng', type:'property', price:220, rent:44, group:5, color:'#ef4444' },
-  { name:'Ninh Bình', short:'N.Bình', type:'property', price:240, rent:48, group:5, color:'#ef4444' },
-  { name:'Ga Sài Gòn', short:'Ga SG', type:'station', price:200, rent:25, icon:'🚆' },
-  { name:'Thanh Hóa', short:'T.Hóa', type:'property', price:260, rent:52, group:6, color:'#eab308' },
-  { name:'Nghệ An', short:'N.An', type:'property', price:260, rent:52, group:6, color:'#eab308' },
-  { name:'Công Ty Nước', short:'Nước', type:'utility', price:150, rent:25, icon:'💧' },
-  { name:'Hà Tĩnh', short:'H.Tĩnh', type:'property', price:280, rent:56, group:6, color:'#eab308' },
-  { name:'Vào Tù!', short:'Vào Tù', type:'gotojail', icon:'👮' },
-  { name:'Khánh Hòa', short:'K.Hòa', type:'property', price:300, rent:60, group:7, color:'#22c55e' },
-  { name:'Lâm Đồng', short:'L.Đồng', type:'property', price:300, rent:60, group:7, color:'#22c55e' },
-  { name:'Khí Vận', short:'Khí Vận', type:'chest', icon:'🎁' },
-  { name:'Bình Thuận', short:'B.Thuận', type:'property', price:320, rent:64, group:7, color:'#22c55e' },
-  { name:'Ga Cần Thơ', short:'Ga CT', type:'station', price:200, rent:25, icon:'🚆' },
-  { name:'Cơ Hội', short:'Cơ Hội', type:'chance', icon:'🎲' },
-  { name:'TP. Hồ Chí Minh', short:'TP.HCM', type:'property', price:350, rent:70, group:8, color:'#1d4ed8' },
-  { name:'Thuế Xa Xỉ', short:'Thuế XX', type:'luxury', amount:100, icon:'💎' },
-  { name:'Hà Nội', short:'Hà Nội', type:'property', price:400, rent:80, group:8, color:'#1d4ed8' },
+const B=[
+ {n:'GO',t:'go',i:'🚀'},
+ {n:'Hà Giang',t:'p',p:60,r:10,g:1,c:'#8B4513'},
+ {n:'Khí Vận',t:'chest',i:'🎁'},
+ {n:'Cao Bằng',t:'p',p:60,r:12,g:1,c:'#8B4513'},
+ {n:'Thuế TN',t:'tax',a:200,i:'💸'},
+ {n:'Ga Hà Nội',t:'s',p:200,r:25,i:'🚆'},
+ {n:'Lào Cai',t:'p',p:100,r:20,g:2,c:'#87CEEB'},
+ {n:'Cơ Hội',t:'chance',i:'🎲'},
+ {n:'Lai Châu',t:'p',p:100,r:20,g:2,c:'#87CEEB'},
+ {n:'Điện Biên',t:'p',p:120,r:24,g:2,c:'#87CEEB'},
+ {n:'Tù',t:'jail',i:'🚔'},
+ {n:'Sơn La',t:'p',p:140,r:28,g:3,c:'#ec4899'},
+ {n:'Điện EVN',t:'u',p:150,r:25,i:'⚡'},
+ {n:'Yên Bái',t:'p',p:140,r:28,g:3,c:'#ec4899'},
+ {n:'Hòa Bình',t:'p',p:160,r:32,g:3,c:'#ec4899'},
+ {n:'Ga Đà Nẵng',t:'s',p:200,r:25,i:'🚆'},
+ {n:'Thái Nguyên',t:'p',p:180,r:36,g:4,c:'#f59e0b'},
+ {n:'Khí Vận',t:'chest',i:'🎁'},
+ {n:'Phú Thọ',t:'p',p:180,r:36,g:4,c:'#f59e0b'},
+ {n:'Bắc Giang',t:'p',p:200,r:40,g:4,c:'#f59e0b'},
+ {n:'Miễn Phí',t:'free',i:'🅿️'},
+ {n:'Quảng Ninh',t:'p',p:220,r:44,g:5,c:'#ef4444'},
+ {n:'Cơ Hội',t:'chance',i:'🎲'},
+ {n:'Hải Phòng',t:'p',p:220,r:44,g:5,c:'#ef4444'},
+ {n:'Ninh Bình',t:'p',p:240,r:48,g:5,c:'#ef4444'},
+ {n:'Ga Sài Gòn',t:'s',p:200,r:25,i:'🚆'},
+ {n:'Thanh Hóa',t:'p',p:260,r:52,g:6,c:'#eab308'},
+ {n:'Nghệ An',t:'p',p:260,r:52,g:6,c:'#eab308'},
+ {n:'Nước',t:'u',p:150,r:25,i:'💧'},
+ {n:'Hà Tĩnh',t:'p',p:280,r:56,g:6,c:'#eab308'},
+ {n:'Vào Tù',t:'gotojail',i:'👮'},
+ {n:'Khánh Hòa',t:'p',p:300,r:60,g:7,c:'#22c55e'},
+ {n:'Lâm Đồng',t:'p',p:300,r:60,g:7,c:'#22c55e'},
+ {n:'Khí Vận',t:'chest',i:'🎁'},
+ {n:'Bình Thuận',t:'p',p:320,r:64,g:7,c:'#22c55e'},
+ {n:'Ga Cần Thơ',t:'s',p:200,r:25,i:'🚆'},
+ {n:'Cơ Hội',t:'chance',i:'🎲'},
+ {n:'TP.HCM',t:'p',p:350,r:70,g:8,c:'#1d4ed8'},
+ {n:'Thuế XX',t:'lux',a:100,i:'💎'},
+ {n:'Hà Nội',t:'p',p:400,r:80,g:8,c:'#1d4ed8'}
+];
+const CH=[
+ {x:'🎉 Trúng vé số! +300$',f:p=>p.money+=300},
+ {x:'🛵 CSGT phạt quên mũ! -50$',f:p=>p.money-=50},
+ {x:'🚀 Được đưa về GO +200$',f:p=>{p.pos=0;p.money+=200;}},
+ {x:'🏃 Chạy tới 5 ô!',f:p=>p.pos=(p.pos+5)%40},
+ {x:'🐕 Bị chó đuổi, lùi 3 ô!',f:p=>p.pos=(p.pos-3+40)%40},
+ {x:'🚔 Ngủ quên công viên! Vào tù',f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
+ {x:'🍜 Bà hàng xóm cho phở! +100$',f:p=>p.money+=100},
+ {x:'📱 Rơi điện thoại! -100$',f:p=>p.money-=100}
+];
+const CHEST=[
+ {x:'🧧 Họ hàng lì xì! +200$',f:p=>p.money+=200},
+ {x:'🏆 Người hài nhất năm! +100$',f:p=>p.money+=100},
+ {x:'🏥 Cảm cúm đi viện! -80$',f:p=>p.money-=80},
+ {x:'💼 Thưởng dự án xuất sắc! +150$',f:p=>p.money+=150},
+ {x:'💸 Quỹ khí vận hỗ trợ! +50$',f:p=>p.money+=50},
+ {x:'🐔 Gà hàng xóm đuổi! Tới 2 ô',f:p=>p.pos=(p.pos+2)%40},
+ {x:'👮 Chạy quá tốc độ! Vào tù',f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}}
 ];
 
-// Sự kiện Cơ Hội (Chance) - vui nhộn, có thể đi tới/lùi, vào tù, nhận/mất tiền
-const CHANCE_EVENTS = [
-  { text:'🎉 Trúng vé số Vietlott! Nhận 300$', effect:p=>{ p.money += 300; } },
-  { text:'🛵 Bị CSGT phạt vì quên đội mũ! Mất 50$', effect:p=>{ p.money -= 50; } },
-  { text:'🚀 Được đưa đón về Xuất Phát! Đi tới ô GO nhận 200$', effect:p=>{ p.pos = 0; p.money += 200; } },
-  { text:'🏃 Chạy nhanh về phía trước 5 ô!', effect:p=>{ p.pos = (p.pos + 5) % 40; } },
-  { text:'🐕 Bị chó nhà hàng xóm đuổi! Lùi lại 3 ô', effect:p=>{ p.pos = (p.pos - 3 + 40) % 40; } },
-  { text:'🚔 Ngủ quên ở công viên bị mời lên phường! Vào tù', effect:p=>{ p.pos = 10; p.inJail = true; p.jailTurns = 0; } },
-  { text:'🍜 Được bà hàng xóm cho tô phở nóng! Nhận 100$', effect:p=>{ p.money += 100; } },
-  { text:'📱 Rơi điện thoại xuống cống! Mất 100$', effect:p=>{ p.money -= 100; } },
-  { text:'🍻 Bị bạn bè rủ đi nhậu! Mất 120$ + Say xỉn 2 lượt', effect:p=>{ p.money -= 120; p.statusDrunk = 2; } },
-  { text:'👮 Chạy quá tốc độ bị phạt! Đi tới ô Vào Tù', effect:p=>{ p.pos = 30; } },
-  { text:'🏗️ Trúng thầu xây cầu! Nhận 150$', effect:p=>{ p.money += 150; } },
-];
+let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
+let built=false,logs=[],lastEv=0,timer=null,turnEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
+let soundOn=localStorage.getItem('ctp_sound')!=='0';
+$('soundBtn').textContent=soundOn?'🔊':'🔇';
+$('soundBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('ctp_sound',soundOn?'1':'0');$('soundBtn').textContent=soundOn?'🔊':'🔇';};
 
-// Sự kiện Khí Vận (Community Chest)
-const CHEST_EVENTS = [
-  { text:'🧧 Được họ hàng lì xì đầu năm! Nhận 200$', effect:p=>{ p.money += 200; } },
-  { text:'🏆 Đạt danh hiệu Người Hài Hước Nhất Năm! Nhận 100$', effect:p=>{ p.money += 100; } },
-  { text:'🏥 Bị cảm cúm đi viện! Mất 80$', effect:p=>{ p.money -= 80; } },
-  { text:'💼 Nhận thưởng dự án xuất sắc! Nhận 150$', effect:p=>{ p.money += 150; } },
-  { text:'💸 Quỹ khí vận hỗ trợ đồng bào! Nhận 50$', effect:p=>{ p.money += 50; } },
-  { text:'🎂 Hôm nay sinh nhật bạn! Mỗi người chúc mừng 50$', effect:p=>{ p.money += 50; } },
-  { text:'📞 Người yêu cũ nhắn tin! Đứng hình mất lượt!', effect:p=>{ p.skipTurn = true; } },
-  { text:'💑 Người yêu quản lý ví! Không được mua đất 2 lượt', effect:p=>{ p.statusLover = 2; } },
-  { text:'🐔 Bị gà hàng xóm đuổi! Chạy tới 2 ô', effect:p=>{ p.pos = (p.pos + 2) % 40; } },
-];
+let audioCtx=null;
+function beep(f,d=.07,t='sine',v=.12){if(!soundOn)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch(e){}}
+function vib(ms=25){if(navigator.vibrate)navigator.vibrate(ms);}
+function sfxRoll(){vib(15);beep(450,.04,'square',.06);}
+function sfxCoin(){vib(25);beep(880,.07);setTimeout(()=>beep(1320,.1),70);}
+function sfxBuy(){vib(30);beep(523,.08,'triangle');}
+function sfxBad(){vib([40,25,40]);beep(200,.12,'sawtooth',.12);}
+function floatText(t,c='#059669'){const d=document.createElement('div');d.className='float';d.style.color=c;d.style.left=(35+Math.random()*30)+'%';d.style.top='45%';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}
+function confetti(){const cs=['#ff512f','#ffd166','#22c55e','#3b82f6','#ec4899'];for(let i=0;i<18;i++){const c=document.createElement('div');c.style.cssText=`position:fixed;width:8px;height:8px;z-index:999;pointer-events:none;background:${cs[i%5]};left:${Math.random()*100}vw;top:-10px;transition:transform 1.6s linear,opacity 1.6s;`;document.body.appendChild(c);requestAnimationFrame(()=>{c.style.transform=`translateY(${innerHeight+20}px) rotate(${Math.random()*540}deg)`;c.style.opacity='0';});setTimeout(()=>c.remove(),1700);}}
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+'_ctp'));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return btoa(s);}}
 
-const $ = id => document.getElementById(id);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+function makePlayer(id,name,idx,isBot){return{id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],money:1500,pos:0,bankrupt:false,ghost:false,inJail:false,jailTurns:0,isBot,joinedAt:Date.now()+idx};}
+function showErr(t){const b=$('errorBox');b.textContent='⚠️ '+t;b.style.display='block';}
+function authErr(t){const b=$('authError');b.textContent='⚠️ '+t;b.style.display='block';setTimeout(()=>b.style.display='none',3000);}
 
-let soundOn = localStorage.getItem('ctp_sound') !== '0';
-$('soundBtn').textContent = soundOn ? '🔊' : '🔇';
-$('soundBtn').onclick = () => {
-  soundOn = !soundOn;
-  localStorage.setItem('ctp_sound', soundOn ? '1':'0');
-  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+/* AUTH */
+$('tabLogin').onclick=()=>{$('tabLogin').classList.add('active');$('tabRegister').classList.remove('active');$('loginForm').classList.remove('hide');$('registerForm').classList.add('hide');};
+$('tabRegister').onclick=()=>{$('tabRegister').classList.add('active');$('tabLogin').classList.remove('active');$('loginForm').classList.add('hide');$('registerForm').classList.remove('hide');};
+
+$('registerBtn').onclick=async()=>{
+ try{
+  const u=$('regUser').value.trim().toLowerCase(),p=$('regPass').value,n=$('regName').value.trim();
+  if(!u||!p||!n)return authErr('Nhập đủ thông tin');
+  if(u.length<3||p.length<4)return authErr('Tên >=3, mật khẩu >=4 ký tự');
+  const s=await db.ref('users/'+u).get();
+  if(s.exists())return authErr('Tên đã tồn tại');
+  await db.ref('users/'+u).set({username:u,password:await hash(p),displayName:n,wins:0});
+  acc={username:u,displayName:n};
+  localStorage.setItem('ctp_acc',JSON.stringify(acc));
+  localStorage.removeItem('ctp_room');
+  goLobby();
+ }catch(e){authErr(e.message||e);}
+};
+$('loginBtn').onclick=async()=>{
+ try{
+  const u=$('loginUser').value.trim().toLowerCase(),p=$('loginPass').value;
+  if(!u||!p)return authErr('Nhập đủ thông tin');
+  const s=await db.ref('users/'+u).get();
+  if(!s.exists())return authErr('Tài khoản không tồn tại');
+  const d=s.val();
+  if(d.password!==await hash(p))return authErr('Sai mật khẩu');
+  acc={username:u,displayName:d.displayName};
+  localStorage.setItem('ctp_acc',JSON.stringify(acc));
+  localStorage.removeItem('ctp_room');
+  goLobby();
+ }catch(e){authErr(e.message||e);}
+};
+$('logoutBtn').onclick=async()=>{
+ if(!confirm('Đăng xuất?'))return;
+ await cleanupRoom();
+ localStorage.removeItem('ctp_acc');localStorage.removeItem('ctp_room');
+ acc=null;showAuth();
 };
 
-let audioCtx = null;
-function beep(f, d=0.07, t='sine', v=0.12) {
-  if (!soundOn) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type=t; o.frequency.value=f; g.gain.value=v;
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime+d);
-  } catch(e){}
+function showAuth(){$('lobby').classList.remove('active');$('gameScreen').classList.remove('active');$('authScreen').classList.add('active');document.body.classList.remove('in-game');}
+async function goLobby(){
+ $('authScreen').classList.remove('active');$('gameScreen').classList.remove('active');$('lobby').classList.add('active');
+ document.body.classList.remove('in-game');
+ $('setupBox').classList.remove('hide');$('roomInfo').classList.add('hide');
+ if(!acc)return showAuth();
+ $('userBadge').textContent=`👤 ${acc.displayName} (${acc.username})`;
+ try{const s=await db.ref('users/'+acc.username).get();const d=s.val()||{};$('userStats').textContent=`🏆 ${d.wins||0} trận thắng`;}catch(e){}
+ const saved=localStorage.getItem('ctp_room');
+ if(saved){
+  try{
+   const rs=await db.ref('rooms/'+saved).get();
+   if(rs.exists()){
+    const v=rs.val();
+    const mine=v.players&&v.players[acc.username];
+    if(v.status==='playing'&&mine)await joinRoom(saved);
+    else if(v.status==='waiting'&&(mine||Object.keys(v.players||{}).length<v.max))await joinRoom(saved);
+    else localStorage.removeItem('ctp_room');
+   }else localStorage.removeItem('ctp_room');
+  }catch(e){}
+ }
 }
-function vibrate(ms=25){ if(navigator.vibrate) navigator.vibrate(ms); }
-function sfxRoll(){ vibrate(15); beep(450,.04,'square',.06); }
-function sfxCoin(){ vibrate(25); beep(880,.07); setTimeout(()=>beep(1320,.1),70); }
-function sfxBuy(){ vibrate(30); beep(523,.08,'triangle'); }
-function sfxBad(){ vibrate([40,25,40]); beep(200,.12,'sawtooth',.12); }
 
-async function hashPass(str) {
-  try {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str+'_ctp'));
-    return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
-  } catch(e){ return btoa(str); }
-}
-
-function floatText(txt, color='#059669') {
-  const el = document.createElement('div');
-  el.className='float-text'; el.style.color=color;
-  el.style.left=(35+Math.random()*30)+'%'; el.style.top='45%';
-  el.textContent=txt; document.body.appendChild(el);
-  setTimeout(()=>el.remove(),1000);
-}
-function setMascot(e){ const m=$('mascot'); if(m) m.textContent=e; }
-function spawnConfetti(){
-  const cs=['#ff512f','#ffd166','#22c55e','#3b82f6','#ec4899'];
-  for(let i=0;i<16;i++){
-    const c=document.createElement('div');
-    c.style.cssText=`position:fixed;width:8px;height:8px;z-index:999;pointer-events:none;background:${cs[i%5]};left:${Math.random()*100}vw;top:-10px;transition:transform 1.8s linear,opacity 1.8s;`;
-    document.body.appendChild(c);
-    requestAnimationFrame(()=>{ c.style.transform=`translateY(${window.innerHeight+20}px) rotate(${Math.random()*540}deg)`; c.style.opacity='0'; });
-    setTimeout(()=>c.remove(),1900);
+/* ROOM */
+function code4(){return String(Math.floor(1000+Math.random()*9000));}
+function attach(){
+ if(roomRef&&listener)roomRef.off('value',listener);
+ listener=roomRef.on('value',snap=>{
+  if(!snap.exists()){
+   if($('gameScreen').classList.contains('active')){alert('Phòng đã đóng');cleanupRoom();goLobby();}
+   return;
   }
+  state=snap.val();
+  if(state.status==='playing'){
+   if(!$('gameScreen').classList.contains('active'))goGame();
+   else schedule();
+  }else updateRoomUI();
+ });
+}
+function showRoomUI(){
+ $('setupBox').classList.add('hide');$('roomInfo').classList.remove('hide');
+ $('roomCode').textContent=roomCode;
+ $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(location.href.split('?')[0]+'?room='+roomCode)}`;
+ updateRoomUI();
+}
+function updateRoomUI(){
+ if(!state||state.status!=='waiting')return;
+ const n=Object.keys(state.players||{}).length;
+ $('waitingText').textContent=`Đang có ${n}/${state.max} người...`;
+ const host=(isHost&&state.host===acc.username);
+ $('startOnlineBtn').style.display=host?'block':'none';
+ $('addBotBtn').style.display=host?'block':'none';
 }
 
-let currentAccount=null;
-let roomCode=null, roomRef=null, gameState=null;
-let isHost=false, boardBuilt=false, roomListener=null;
-let localLogs=[], lastEventId=0, timerInterval=null, turnDeadline=0;
-let botProcessing=false, renderPending=false, lastAuctionRendered=0, lastModalKey='';
-
-function makePlayer(id,name,idx,isBot=false){
-  return {
-    id, name, emoji:EMOJIS[idx%4], color:COLORS[idx%4],
-    money:1500, pos:0, bankrupt:false, ghost:false,
-    inJail:false, jailTurns:0, statusDrunk:0, statusLover:0, skipTurn:false,
-    items:{ magicDice:isBot?0:1, taxShield:isBot?0:1, trap:isBot?0:1, tomato:isBot?0:2 },
-    isBot, joinedAt:Date.now()+idx
-  };
-}
-
-// AUTH
-$('tabLogin').onclick=()=>{ $('tabLogin').classList.add('active'); $('tabRegister').classList.remove('active'); $('loginForm').style.display='block'; $('registerForm').style.display='none'; };
-$('tabRegister').onclick=()=>{ $('tabRegister').classList.add('active'); $('tabLogin').classList.remove('active'); $('loginForm').style.display='none'; $('registerForm').style.display='block'; };
-function authErr(m){ const b=$('authError'); b.textContent='⚠️ '+m; b.style.display='block'; setTimeout(()=>b.style.display='none',3000); }
-
-$('registerBtn').onclick = async () => {
-  const u=$('regUser').value.trim().toLowerCase(), p=$('regPass').value, n=$('regName').value.trim();
-  if(!u||!p||!n) return authErr('Nhập đầy đủ thông tin!');
-  if(u.length<3||p.length<4) return authErr('Tên >=3, mật khẩu >=4 ký tự');
-  const snap=await db.ref('users/'+u).get();
-  if(snap.exists()) return authErr('Tên đăng nhập đã tồn tại!');
-  const hp=await hashPass(p);
-  await db.ref('users/'+u).set({ username:u, password:hp, displayName:n, coins:100, wins:0, streak:1, lastLogin:0, questClaimed:false });
-  currentAccount={username:u, displayName:n};
-  localStorage.setItem('ctp_account', JSON.stringify(currentAccount));
-  await processDailyLogin(u);
-  goToLobby();
+$('soloBtn').onclick=async()=>{
+ try{
+  showErr('');
+  const bots=+$('botCount').value;
+  const code=code4(),u=acc.username;
+  const players={};players[u]=makePlayer(u,acc.displayName,0,false);
+  for(let i=1;i<=bots;i++){const id='bot_'+i+'_'+Math.random().toString(36).slice(2,5);players[id]=makePlayer(id,BOT_NAMES[(i-1)%4],i,true);}
+  const st={status:'playing',solo:true,max:bots+1,host:u,rounds:1,maxRounds:40,globalEvent:null,modal:null,current:u,canRoll:true,gameOver:false,dice1:'⚀',dice2:'⚀',players,properties:{},lastEvent:{id:Date.now(),text:'🤖 Bàn cờ 40 ô Việt Nam bắt đầu!'}};
+  roomCode=code;roomRef=db.ref('rooms/'+code);isHost=true;
+  await roomRef.set(st);
+  state=st;
+  localStorage.setItem('ctp_room',code);
+  attach();
+  goGame();
+ }catch(e){showErr('Không tạo được trận: '+(e.message||e));}
 };
 
-$('loginBtn').onclick = async () => {
-  const u=$('loginUser').value.trim().toLowerCase(), p=$('loginPass').value;
-  if(!u||!p) return authErr('Nhập đầy đủ thông tin!');
-  const snap=await db.ref('users/'+u).get();
-  if(!snap.exists()) return authErr('Tài khoản không tồn tại!');
-  const d=snap.val();
-  if(d.password !== await hashPass(p)) return authErr('Sai mật khẩu!');
-  currentAccount={username:u, displayName:d.displayName};
-  localStorage.setItem('ctp_account', JSON.stringify(currentAccount));
-  await processDailyLogin(u);
-  goToLobby();
+$('createBtn').onclick=async()=>{
+ try{
+  showErr('');
+  const max=+$('playerCount').value,code=code4(),u=acc.username;
+  const st={status:'waiting',solo:false,max,host:u,rounds:1,maxRounds:40,globalEvent:null,modal:null,current:null,canRoll:false,gameOver:false,dice1:'⚀',dice2:'⚀',players:{[u]:makePlayer(u,acc.displayName,0,false)},properties:{},lastEvent:{id:Date.now(),text:'🎮 Phòng đã tạo! Chờ bạn bè vào...'}};
+  roomCode=code;roomRef=db.ref('rooms/'+code);isHost=true;
+  await roomRef.set(st);
+  state=st;
+  localStorage.setItem('ctp_room',code);
+  attach();
+  showRoomUI();
+ }catch(e){showErr('Không tạo được phòng: '+(e.message||e));}
 };
 
-async function processDailyLogin(u){
-  const snap=await db.ref('users/'+u).get(); if(!snap.exists()) return;
-  const d=snap.val(), now=Date.now(), day=86400000;
-  const today=new Date().toDateString(), last=d.lastLogin?new Date(d.lastLogin).toDateString():'';
-  if(last!==today){
-    let streak = (!d.lastLogin || now-d.lastLogin>day*2) ? 1 : Math.min((d.streak||1)+1,7);
-    await db.ref('users/'+u).update({ lastLogin:now, streak, coins:(d.coins||0)+20*streak, questClaimed:false });
-  }
-}
-
-$('logoutBtn').onclick=()=>{
-  if(!confirm('Đăng xuất?')) return;
-  localStorage.removeItem('ctp_account'); localStorage.removeItem('ctp_activeRoom');
-  currentAccount=null;
-  if(roomRef && roomListener) roomRef.off('value', roomListener);
-  roomCode=null; roomRef=null; gameState=null;
-  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
-  $('gameScreen').classList.remove('active'); $('lobby').classList.remove('active'); $('authScreen').classList.add('active');
-};
-
-async function goToLobby(){
-  $('authScreen').classList.remove('active'); $('gameScreen').classList.remove('active'); $('lobby').classList.add('active');
-  $('setupBox').style.display='block'; $('roomInfo').style.display='none';
-  const snap=await db.ref('users/'+currentAccount.username).get();
-  const d=snap.val()||{};
-  currentAccount.coins=d.coins||0;
-  $('userBadge').textContent=`👤 ${currentAccount.displayName} (${currentAccount.username})`;
-  $('userStats').textContent=`🪙 ${d.coins||0} xu • 🏆 ${d.wins||0} thắng • 🔥 ${d.streak||1} ngày`;
-
-  const saved=localStorage.getItem('ctp_activeRoom');
-  if(saved){
-    try{
-      const r=JSON.parse(saved);
-      if(r.code){
-        const rs=await db.ref('rooms/'+r.code).get();
-        if(rs.exists() && rs.val().status!=='ended') await rejoinRoom(r.code);
-        else localStorage.removeItem('ctp_activeRoom');
-      }
-    }catch(e){}
-  }
-}
-
-// SOLO
-$('soloBtn').onclick = async () => {
-  $('errorBox').style.display='none';
-  const botCount=parseInt($('botCount').value,10);
-  const code=Math.floor(1000+Math.random()*9000).toString(), u=currentAccount.username;
-  isHost=true; roomCode=code; roomRef=db.ref('rooms/'+code);
-  const players={ [u]:makePlayer(u,currentAccount.displayName,0,false) };
-  for(let i=1;i<=botCount;i++){
-    const bid='bot_'+i+'_'+Math.random().toString(36).slice(2,5);
-    players[bid]=makePlayer(bid,BOT_NAMES[(i-1)%4],i,true);
-  }
-  await roomRef.set({
-    status:'playing', isSolo:true, maxPlayers:botCount+1, hostId:u,
-    rounds:1, maxRounds:40, lastRoll:7,
-    globalEvent:null, auction:null, traps:{}, modal:null,
-    current:u, canRoll:true, gameOver:false, dice1:'⚀', dice2:'⚀',
-    players, properties:{},
-    lastEvent:{ id:Date.now(), text:'🤖 Bàn cờ 40 ô Việt Nam bắt đầu! Chúc bạn may mắn!' }
-  });
-  localStorage.setItem('ctp_activeRoom', JSON.stringify({code}));
-  attachRoomListener();
-  goToGame();
-};
-
-// ONLINE
-$('createBtn').onclick = async () => {
-  $('errorBox').style.display='none';
-  const max=parseInt($('playerCount').value,10);
-  const code=Math.floor(1000+Math.random()*9000).toString(), u=currentAccount.username;
-  isHost=true; roomCode=code; roomRef=db.ref('rooms/'+code);
-  await roomRef.set({
-    status:'waiting', isSolo:false, maxPlayers:max, hostId:u,
-    rounds:1, maxRounds:40, lastRoll:7,
-    globalEvent:null, auction:null, traps:{}, modal:null,
-    current:null, canRoll:false, gameOver:false, dice1:'⚀', dice2:'⚀',
-    players:{ [u]:makePlayer(u,currentAccount.displayName,0,false) },
-    properties:{},
-    lastEvent:{ id:Date.now(), text:'🎮 Phòng đã tạo! Chờ bạn bè vào...' }
-  });
-  localStorage.setItem('ctp_activeRoom', JSON.stringify({code}));
-  showRoomInfo();
-};
-
-$('joinBtn').onclick = async () => {
-  $('errorBox').style.display='none';
+$('joinBtn').onclick=async()=>{
+ try{
+  showErr('');
   const code=$('joinCode').value.trim();
-  if(!/^\d{4}$/.test(code)){ $('errorBox').textContent='⚠️ Mã phòng phải gồm 4 số!'; $('errorBox').style.display='block'; return; }
-  await rejoinRoom(code);
+  if(!/^\d{4}$/.test(code))throw new Error('Mã phòng phải gồm 4 số');
+  await joinRoom(code);
+ }catch(e){showErr(e.message||e);}
 };
 
-async function rejoinRoom(code){
-  const refR=db.ref('rooms/'+code);
-  const snap=await refR.get();
-  if(!snap.exists()){ localStorage.removeItem('ctp_activeRoom'); return false; }
-  const data=snap.val(), u=currentAccount.username;
-  if(data.status==='waiting' && !data.players[u]){
-    const ids=Object.keys(data.players||{});
-    if(ids.length>=data.maxPlayers){ $('errorBox').textContent='⚠️ Phòng đã đầy!'; $('errorBox').style.display='block'; return false; }
-    await db.ref('rooms/'+code+'/players/'+u).set(makePlayer(u,currentAccount.displayName,ids.length,false));
+async function joinRoom(code){
+ const r=db.ref('rooms/'+code);
+ const s=await r.get();
+ if(!s.exists())throw new Error('Không tìm thấy phòng '+code);
+ const v=s.val(),u=acc.username;
+ if(!v.players[u]){
+  if(v.status==='playing')throw new Error('Ván đã bắt đầu rồi');
+  const ids=Object.keys(v.players||{});
+  if(ids.length>=v.max)throw new Error('Phòng đã đầy');
+  await db.ref('rooms/'+code+'/players/'+u).set(makePlayer(u,acc.displayName,ids.length,false));
+ }
+ roomCode=code;roomRef=r;isHost=(v.host===u);
+ localStorage.setItem('ctp_room',code);
+ const s2=await r.get();
+ state=s2.val();
+ attach();
+ if(state.status==='playing')goGame();
+ else showRoomUI();
+}
+
+$('copyCodeBtn').onclick=()=>{navigator.clipboard?.writeText(roomCode);alert('Đã copy: '+roomCode);};
+$('addBotBtn').onclick=async()=>{
+ try{
+  const s=await roomRef.get(),v=s.val(),ids=Object.keys(v.players||{});
+  if(ids.length>=v.max)return alert('Phòng đủ người');
+  const idx=ids.length,id='bot_'+idx+'_'+Math.random().toString(36).slice(2,5);
+  await db.ref('rooms/'+roomCode+'/players/'+id).set(makePlayer(id,BOT_NAMES[(idx-1)%4],idx,true));
+ }catch(e){alert(e.message||e);}
+};
+$('startOnlineBtn').onclick=async()=>{
+ try{
+  const s=await roomRef.get(),v=s.val();
+  const ids=Object.keys(v.players).sort((a,b)=>v.players[a].joinedAt-v.players[b].joinedAt);
+  const st={...v,status:'playing',current:ids[0],canRoll:true,rounds:1,modal:null,lastEvent:{id:Date.now(),text:'🚀 Bàn cờ 40 ô Việt Nam bắt đầu!'}};
+  await roomRef.set(st);
+  state=st;
+  attach();
+  goGame();
+ }catch(e){alert(e.message||e);}
+};
+$('leaveRoomBtn').onclick=async()=>{if(confirm('Rời phòng?'))await leaveGame();};
+
+async function cleanupRoom(){
+ if(roomRef&&listener){roomRef.off('value',listener);listener=null;}
+ state=null;roomRef=null;roomCode=null;isHost=false;rolling=false;botBusy=false;modalBusy=false;lastModalKey='';
+ $('modal').classList.remove('show');
+ document.body.classList.remove('in-game');
+ if(timer){clearInterval(timer);timer=null;}
+ localStorage.removeItem('ctp_room');
+}
+async function leaveGame(){
+ const code=roomCode,host=isHost,u=acc?.username;
+ await cleanupRoom();
+ if(code){try{if(host)await db.ref('rooms/'+code).remove();else if(u)await db.ref('rooms/'+code+'/players/'+u).remove();}catch(e){}}
+ goLobby();
+}
+
+function goGame(){
+ $('authScreen').classList.remove('active');$('lobby').classList.remove('active');$('gameScreen').classList.add('active');
+ document.body.classList.add('in-game');
+ $('roomBadge').textContent=state.solo?'Solo vs Máy':'Phòng: '+roomCode;
+ buildBoard();
+ fitBoard();
+ schedule();
+ startTimer();
+}
+function fitBoard(){
+ const a=$('boardArea'),b=$('board');if(!a||!b)return;
+ const w=a.clientWidth,h=a.clientHeight;
+ let s=Math.min(w,h);
+ if(h<60)s=Math.min(w,innerHeight*0.55);
+ s=Math.max(160,s);
+ b.style.width=s+'px';b.style.height=s+'px';
+}
+addEventListener('resize',()=>{if($('gameScreen').classList.contains('active'))fitBoard();});
+
+/* BOARD */
+function buildBoard(){
+ if(built)return;built=true;
+ const bd=$('board');bd.innerHTML='';
+ const cp=document.createElement('div');cp.className='center';
+ cp.innerHTML='<div id="centerTitle">🎲 CỜ TỶ PHÚ<br>VIỆT NAM 🇻🇳</div><div id="mascot">🤖</div><div id="centerTurn"></div><div id="centerEvent"></div>';
+ bd.appendChild(cp);
+ const coords=[];
+ for(let c=1;c<=11;c++)coords.push({r:11,c,s:'bottom'});
+ for(let r=10;r>=1;r--)coords.push({r,c:11,s:'right'});
+ for(let c=10;c>=1;c--)coords.push({r:1,c,s:'top'});
+ for(let r=2;r<=10;r++)coords.push({r,c:1,s:'left'});
+ B.forEach((t,i)=>{
+  const co=coords[i],d=document.createElement('div');
+  d.className='tile side-'+co.s;d.dataset.i=i;
+  if(i===0)d.classList.add('corner','start');
+  else if(i===10)d.classList.add('corner','jail');
+  else if(i===20)d.classList.add('corner','free');
+  else if(i===30)d.classList.add('corner','gotojail');
+  else if(t.t==='chance')d.classList.add('chance');
+  else if(t.t==='chest')d.classList.add('chest');
+  else if(t.t==='tax'||t.t==='lux')d.classList.add('tax');
+  else if(t.t==='s')d.classList.add('station');
+  else if(t.t==='u')d.classList.add('util');
+  d.style.gridRow=co.r;d.style.gridColumn=co.c;
+  let bar='';
+  if(t.c||t.t==='s'||t.t==='u'){
+   const col=t.c||(t.t==='s'?'#475569':'#4f46e5');
+   bar=`<div class="tile-bar" style="background:${col}"></div>`;
   }
-  roomCode=code; roomRef=refR; isHost=(data.hostId===u);
-  localStorage.setItem('ctp_activeRoom', JSON.stringify({code}));
-  showRoomInfo();
-  return true;
+  const price=t.p?`<div class="tile-price">$${t.p}</div>`:(t.a?`<div class="tile-price">-$${t.a}</div>`:'');
+  d.innerHTML=`${bar}<div class="tile-inner"><div class="tile-emoji">${t.i||''}</div><div class="tile-name">${t.n}</div>${price}</div><div class="house" data-h="${i}"></div><div class="toks" data-t="${i}"></div>`;
+  bd.appendChild(d);
+ });
 }
 
-function showRoomInfo(){
-  $('setupBox').style.display='none'; $('roomInfo').style.display='block';
-  $('roomCode').textContent=roomCode;
-  $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(location.href.split('?')[0]+'?room='+roomCode)}`;
-  attachRoomListener();
-}
-
-function attachRoomListener(){
-  if(roomRef && roomListener) roomRef.off('value', roomListener);
-  roomListener = roomRef.on('value', snap=>{
-    if(!snap.exists()) return;
-    gameState=snap.val();
-    if(gameState.status==='playing'){
-      if(!$('gameScreen').classList.contains('active')) goToGame();
-      else scheduleRender();
-    } else {
-      const pCount=Object.keys(gameState.players||{}).length;
-      $('waitingText').textContent=`Đang có ${pCount}/${gameState.maxPlayers} người...`;
-      const showHost=(isHost && gameState.hostId===currentAccount.username);
-      $('startOnlineBtn').style.display=showHost?'block':'none';
-      $('addBotBtn').style.display=showHost?'block':'none';
-    }
-  });
-}
-
-$('copyCodeBtn').onclick=()=>{ navigator.clipboard?.writeText(roomCode); alert('Đã copy mã: '+roomCode); };
-
-$('addBotBtn').onclick = async () => {
-  const snap=await roomRef.get(), data=snap.val(), ids=Object.keys(data.players||{});
-  if(ids.length>=data.maxPlayers) return alert('Phòng đã đủ người!');
-  const idx=ids.length, botId='bot_'+idx+'_'+Math.random().toString(36).slice(2,5);
-  await db.ref('rooms/'+roomCode+'/players/'+botId).set(makePlayer(botId,BOT_NAMES[(idx-1)%4],idx,true));
-};
-
-$('leaveRoomBtn').onclick = async () => {
-  if(!confirm('Rời phòng?')) return;
-  await leaveRoomInternal();
-};
-async function leaveRoomInternal(){
-  if(roomCode){
-    await db.ref('rooms/'+roomCode+'/players/'+currentAccount.username).remove().catch(()=>{});
-    if(isHost) await roomRef.remove().catch(()=>{});
-  }
-  if(roomRef && roomListener) roomRef.off('value', roomListener);
-  localStorage.removeItem('ctp_activeRoom');
-  roomCode=null; roomRef=null; isHost=false; gameState=null;
-  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
-  $('gameScreen').classList.remove('active');
-  goToLobby();
-}
-
-$('startOnlineBtn').onclick = async () => {
-  const snap=await roomRef.get(), data=snap.val();
-  const ids=Object.keys(data.players).sort((a,b)=>data.players[a].joinedAt-data.players[b].joinedAt);
-  if(!ids.length) return;
-  await roomRef.update({
-    status:'playing', current:ids[0], canRoll:true, rounds:1, modal:null,
-    lastEvent:{ id:Date.now(), text:'🚀 Bàn cờ 40 ô Việt Nam bắt đầu! Chúc may mắn!' }
-  });
-};
-
-function goToGame(){
-  if($('gameScreen').classList.contains('active')){
-    startTimerLoop();
-    scheduleRender();
-    return;
-  }
-  $('lobby').classList.remove('active'); $('gameScreen').classList.add('active');
-  $('roomBadge').textContent = gameState?.isSolo ? 'Solo vs Máy' : 'Phòng: '+roomCode;
-  boardBuilt=false; localLogs=[]; lastEventId=0; lastModalKey='';
-  renderAllForce();
-  startTimerLoop();
-}
-
-// ===== RENDER BÀN CỜ 11x11 =====
-function scheduleRender(){
-  if(renderPending) return;
-  renderPending=true;
-  requestAnimationFrame(()=>{
-    renderPending=false;
-    if(!gameState || !$('gameScreen').classList.contains('active')) return;
-    renderBoard();
-    renderPlayers();
-    renderHeaderAndButtons();
-    renderModal();
-    processLastEvent();
-  });
-}
-function renderAllForce(){ scheduleRender(); }
-
-function buildBoardOnce(){
-  if(boardBuilt) return;
-  boardBuilt=true;
-  const boardEl=$('board');
-  boardEl.innerHTML='';
-
-  // Trung tâm 9x9
-  const center=document.createElement('div');
-  center.id='centerPanel';
-  center.innerHTML=`
-    <div id="centerTitle">🎲 CỜ TỶ PHÚ<br>VIỆT NAM 🇻🇳</div>
-    <div id="mascot">🤖</div>
-    <div id="centerTurn">...</div>
-    <div id="centerEvent"></div>
-    <div id="centerLegend">🟤 Nâu • 🔵 Xanh nhạt • 🩷 Hồng<br>🟠 Cam • 🔴 Đỏ • 🟡 Vàng • 🟢 Lá • 🔵 Đậm</div>
-  `;
-  boardEl.appendChild(center);
-
-  // Tọa độ 40 ô theo chiều kim đồng hồ từ bottom-left (GO)
-  const coords=[];
-  // Cạnh dưới: trái -> phải (r=11, c=1..11) => 0..10
-  for(let c=1;c<=11;c++) coords.push({r:11,c,side:'bottom'});
-  // Cạnh phải: dưới -> trên (c=11, r=10..1) => 11..20
-  for(let r=10;r>=1;r--) coords.push({r,c:11,side:'right'});
-  // Cạnh trên: phải -> trái (r=1, c=10..1) => 21..30
-  for(let c=10;c>=1;c--) coords.push({r:1,c,side:'top'});
-  // Cạnh trái: trên -> dưới (c=1, r=2..10) => 31..39
-  for(let r=2;r<=10;r++) coords.push({r,c:1,side:'left'});
-
-  BOARD.forEach((tile,i)=>{
-    const co=coords[i];
-    const div=document.createElement('div');
-    div.className=`tile side-${co.side}`;
-    div.dataset.index=i;
-    if(i===0) div.classList.add('corner','start');
-    else if(i===10) div.classList.add('corner','jail');
-    else if(i===20) div.classList.add('corner','free');
-    else if(i===30) div.classList.add('corner','gotojail');
-    else if(tile.type==='chance') div.classList.add('chance');
-    else if(tile.type==='chest') div.classList.add('chest');
-    else if(tile.type==='tax') div.classList.add('tax');
-    else if(tile.type==='luxury') div.classList.add('luxury');
-    else if(tile.type==='station') div.classList.add('station');
-    else if(tile.type==='utility') div.classList.add('utility');
-
-    div.style.gridRow=co.r;
-    div.style.gridColumn=co.c;
-
-    const barColor = tile.color || (tile.type==='station'?'#475569':tile.type==='utility'?'#4f46e5':'transparent');
-    const price = tile.price ? `$${tile.price}` : (tile.amount ? `-$${tile.amount}` : '');
-    const displayName = tile.short || tile.name;
-    const emoji = tile.icon ? `<div class="tile-emoji">${tile.icon}</div>` : '';
-
-    div.innerHTML = `
-      ${tile.color || tile.type==='station' || tile.type==='utility' ? `<div class="tile-bar" style="background:${barColor}"></div>` : ''}
-      <div class="tile-inner">
-        ${emoji}
-        <div class="tile-name">${displayName}</div>
-        ${price?`<div class="tile-price">${price}</div>`:''}
-      </div>
-      <div class="tile-trap" data-trap="${i}"></div>
-      <div class="tile-house" data-house="${i}"></div>
-      <div class="tile-tokens" data-tokens="${i}"></div>
-    `;
-    boardEl.appendChild(div);
-  });
+function schedule(){
+ if(rendPend)return;rendPend=true;
+ requestAnimationFrame(()=>{
+  rendPend=false;
+  if(!state||!$('gameScreen').classList.contains('active'))return;
+  renderBoard();renderPlayers();renderInfo();renderModal();renderLog();
+ });
 }
 
 function renderBoard(){
-  buildBoardOnce();
-  document.querySelectorAll('.tile-tokens').forEach(el=>{ el.textContent=''; });
-  Object.values(gameState.players||{}).forEach(p=>{
-    if(p.bankrupt && !p.ghost) return;
-    const pos=(p.pos||0)%40;
-    const t=document.querySelector(`.tile-tokens[data-tokens="${pos}"]`);
-    if(!t) return;
-    const tk=document.createElement('div');
-    tk.className='token'+(p.bankrupt?' ghost':'');
-    tk.style.background=p.color; tk.textContent=p.emoji;
-    t.appendChild(tk);
-  });
-  document.querySelectorAll('.tile').forEach(el=>{ el.style.color=''; el.classList.remove('owned'); });
-  document.querySelectorAll('.tile-house').forEach(el=>{ el.textContent=''; });
-  document.querySelectorAll('.tile-trap').forEach(el=>{ el.textContent=''; });
-
-  Object.entries(gameState.properties||{}).forEach(([idx,pr])=>{
-    const el=document.querySelector(`.tile[data-index="${idx}"]`);
-    const owner=gameState.players?.[pr.ownerId];
-    if(!el||!owner) return;
-    el.classList.add('owned'); el.style.color=owner.color;
-    const h=document.querySelector(`.tile-house[data-house="${idx}"]`);
-    if(h){
-      const lv=pr.houses||0;
-      const tile=BOARD[idx];
-      if(tile.type==='property') h.textContent = lv===0?'🏠':lv===1?'🏠':lv===2?'🏢':'🏰';
-      else if(tile.type==='station') h.textContent='🚆';
-      else if(tile.type==='utility') h.textContent='⚡';
-    }
-  });
-  Object.entries(gameState.traps||{}).forEach(([idx,tr])=>{
-    const el=document.querySelector(`.tile-trap[data-trap="${idx}"]`);
-    if(el) el.textContent = tr.type==='banana'?'🍌':'💩';
-  });
+ if(!state)return;
+ const bd=$('board');
+ bd.querySelectorAll('.toks').forEach(e=>e.textContent='');
+ bd.querySelectorAll('.house').forEach(e=>e.textContent='');
+ bd.querySelectorAll('.tile').forEach(e=>{e.classList.remove('owned');e.style.removeProperty('--oc');});
+ Object.values(state.players||{}).forEach(p=>{
+  const i=(p.pos||0)%40;
+  const toks=bd.querySelector(`.toks[data-t="${i}"]`);if(!toks)return;
+  const sp=document.createElement('span');
+  sp.className='token'+(p.bankrupt?' ghost':'');
+  sp.style.background=p.color;sp.textContent=p.emoji;
+  toks.appendChild(sp);
+ });
+ Object.entries(state.properties||{}).forEach(([i,pr])=>{
+  const tile=bd.querySelector(`.tile[data-i="${i}"]`),owner=state.players?.[pr.owner];
+  if(!tile||!owner)return;
+  tile.classList.add('owned');tile.style.setProperty('--oc',owner.color);
+  const h=bd.querySelector(`.house[data-h="${i}"]`);if(!h)return;
+  const b=B[+i];
+  if(b.t==='p'){const lv=pr.houses||0;h.textContent=lv===0?'🏠':lv===1?'🏠':lv===2?'🏢':'🏰';}
+  else if(b.t==='s')h.textContent='🚆';
+  else if(b.t==='u')h.textContent='⚡';
+ });
 }
 
 function renderPlayers(){
-  const list=$('playersList');
-  const arr=Object.values(gameState.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
-  list.innerHTML = arr.map(p=>{
-    let lands=0;
-    Object.values(gameState.properties||{}).forEach(pr=>{ if(pr.ownerId===p.id) lands++; });
-    let st='';
-    if(p.inJail) st+='🚔'; if(p.statusDrunk>0) st+='🍺'; if(p.statusLover>0) st+='💑'; if(p.bankrupt) st+='👻';
-    const cls='player-card'+(p.id===gameState.current?' active':'')+(p.id===currentAccount.username?' me':'')+(p.bankrupt?' bankrupt':'');
-    return `<div class="${cls}"><div class="player-dot" style="background:${p.color}"></div><div class="player-info"><b>${p.emoji} ${p.name}${p.id===currentAccount.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="player-money">$${p.money}</span> • 🏠 ${lands} BĐS ${p.isBot?'• 🤖':''}</div></div>`;
-  }).join('');
+ if(!state)return;
+ const arr=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
+ $('playersList').innerHTML=arr.map(p=>{
+  let lands=0;Object.values(state.properties||{}).forEach(pr=>{if(pr.owner===p.id)lands++;});
+  let st='';if(p.inJail)st+='🚔';if(p.bankrupt)st+='👻';
+  const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc.username?' me':'')+(p.bankrupt?' dead':'');
+  return `<div class="${cls}"><div class="pdot" style="background:${p.color}"></div><div class="pinfo"><b>${p.emoji} ${p.name}${p.id===acc.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="money">$${p.money}</span> • 🏠 ${lands} ${p.isBot?'• 🤖':''}</div></div>`;
+ }).join('');
 }
 
-function renderHeaderAndButtons(){
-  const cur=gameState.players?.[gameState.current];
-  if(cur){
-    $('turnInfo').innerHTML=`<b style="color:#ffd166">${cur.emoji} ${cur.name}</b>`+(gameState.current===currentAccount.username?' (BẠN!)':'');
-    const blocked=!!gameState.modal||!!gameState.auction||gameState.gameOver;
-    $('rollBtn').disabled=!(gameState.canRoll && gameState.current===currentAccount.username && !blocked);
-    const ct=$('centerTurn'); if(ct) ct.textContent=`Lượt: ${cur.emoji} ${cur.name} (Vòng ${gameState.rounds||1}/40)`;
-  } else {
-    $('rollBtn').disabled=true;
-  }
-  $('dice1').textContent=gameState.dice1||'⚀';
-  $('dice2').textContent=gameState.dice2||'⚀';
-  const ev=gameState.globalEvent;
-  const evText = ev ? (ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu') : '';
-  $('eventBadge').textContent=evText;
-  const ce=$('centerEvent'); if(ce) ce.textContent=evText;
+function renderInfo(){
+ if(!state)return;
+ const cur=state.players?.[state.current];
+ $('roomBadge').textContent=state.solo?'Solo vs Máy':'Phòng: '+roomCode;
+ if(cur){
+  $('turnInfo').innerHTML=`<b>${cur.emoji} ${cur.name}</b>${cur.id===acc.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40`;
+  const ct=$('centerTurn');if(ct)ct.textContent=`Lượt: ${cur.emoji} ${cur.name}`;
+  const blocked=!!state.modal||state.gameOver||rolling;
+  $('rollBtn').disabled=!(state.canRoll&&state.current===acc.username&&!blocked);
+ }else $('rollBtn').disabled=true;
+ if(!rolling){$('dice1').textContent=state.dice1||'⚀';$('dice2').textContent=state.dice2||'⚀';}
+ const ev=state.globalEvent;
+ const evt=ev?(ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu'):'';
+ $('eventBadge').textContent=evt;
+ const ce=$('centerEvent');if(ce)ce.textContent=evt;
 }
 
-function processLastEvent(){
-  const ev=gameState.lastEvent;
-  if(!ev || !ev.id || ev.id===lastEventId) return;
-  lastEventId=ev.id;
-  localLogs.push(ev.text);
-  if(localLogs.length>25) localLogs=localLogs.slice(-25);
-  const el=$('log');
-  el.innerHTML=localLogs.map(t=>`<div>${t}</div>`).join('');
-  el.scrollTop=el.scrollHeight;
+function renderLog(){
+ if(!state)return;
+ const ev=state.lastEvent;
+ if(ev&&ev.id&&ev.id!==lastEv){
+  lastEv=ev.id;logs.push(ev.text);if(logs.length>30)logs=logs.slice(-30);
+  $('log').innerHTML=logs.map(t=>`<div>${t}</div>`).join('');
+  $('log').scrollTop=$('log').scrollHeight;
+ }
 }
 
 function renderModal(){
-  if(gameState.auction){
-    renderAuctionModal();
-    return;
-  }
-  const m=gameState.modal;
-  if(!m){
-    $('modal').classList.remove('show');
-    lastModalKey='';
-    return;
-  }
-  const key=JSON.stringify(m);
-  if(key===lastModalKey && $('modal').classList.contains('show')) return;
-  lastModalKey=key;
-  $('modalTitle').textContent=m.title||'';
-  $('modalText').textContent=m.text||'';
-  const box=$('modalButtons'); box.innerHTML='';
-  const isMine=m.ownerId===currentAccount.username;
-  (m.buttons||[]).forEach(b=>{
-    const btn=document.createElement('button');
-    btn.className=b.cls; btn.textContent=b.text;
-    btn.disabled=!isMine && m.ownerId!=='__ALL__';
-    btn.onclick=async()=>{
-      if(b.action==='restartSolo') return startSoloRestart();
-      if(b.action==='backLobby'){ $('modal').classList.remove('show'); return leaveRoomInternal(); }
-      if(!isMine) return;
-      btn.disabled=true;
-      if(b.action==='buy') await doBuy();
-      else if(b.action==='upgrade') await doUpgrade();
-      else if(b.action==='loan') await doLoan();
-      else if(b.action==='mortgage') await doMortgage();
-      else if(b.action==='auction') await startAuction();
-      else if(b.action==='buyshare') await doBuyShare(b.shareCost);
-      else await closeModalAndEnd();
-    };
-    box.appendChild(btn);
-  });
-  $('modal').classList.add('show');
-}
-
-async function startSoloRestart(){
-  $('modal').classList.remove('show');
-  const botCount=Math.max(1, Object.keys(gameState.players).length-1);
-  $('botCount').value=botCount;
-  if(roomRef) await roomRef.remove().catch(()=>{});
-  if(roomRef && roomListener) roomRef.off('value', roomListener);
-  roomCode=null; roomRef=null; gameState=null; isHost=false;
-  localStorage.removeItem('ctp_activeRoom');
-  $('gameScreen').classList.remove('active');
-  $('lobby').classList.add('active'); $('setupBox').style.display='block'; $('roomInfo').style.display='none';
-  $('soloBtn').click();
-}
-
-// TIMER + BOT
-function startTimerLoop(){
-  if(timerInterval) clearInterval(timerInterval);
-  timerInterval=setInterval(async()=>{
-    if(!gameState || gameState.status!=='playing' || gameState.gameOver) return;
-    const cur=gameState.players?.[gameState.current];
-    if(gameState.current===currentAccount.username && gameState.canRoll && !gameState.modal && !gameState.auction){
-      if(!turnDeadline) turnDeadline=Date.now()+35000;
-      const rem=Math.max(0, Math.ceil((turnDeadline-Date.now())/1000));
-      $('timerBadge').textContent=`⏱ ${rem}s`;
-      if(rem<=0){ turnDeadline=0; $('rollBtn').click(); }
-    } else {
-      turnDeadline=0; $('timerBadge').textContent='⏱ --';
-    }
-    if(cur?.isBot && gameState.canRoll && !gameState.modal && !gameState.auction && !botProcessing && gameState.hostId===currentAccount.username){
-      runBotTurn();
-    }
-    if(gameState.auction && Date.now()>gameState.auction.endsAt && gameState.hostId===currentAccount.username){
-      resolveAuction();
-    }
-  }, 900);
-}
-
-function isBuyable(tile){
-  return tile.type==='property' || tile.type==='station' || tile.type==='utility';
-}
-
-function calcRent(st, prop, tile, lastRoll){
-  if(tile.type==='station'){
-    let count=0;
-    BOARD.forEach((t,i)=>{ if(t.type==='station' && st.properties?.[i]?.ownerId===prop.ownerId) count++; });
-    let rent = 25 * Math.pow(2, Math.max(0, count-1)); // 25, 50, 100, 200
-    if(st.globalEvent?.type==='inflation') rent*=2;
-    return { rent, desc:`Sở hữu ${count} ga` };
-  }
-  if(tile.type==='utility'){
-    let count=0;
-    BOARD.forEach((t,i)=>{ if(t.type==='utility' && st.properties?.[i]?.ownerId===prop.ownerId) count++; });
-    const roll = lastRoll || st.lastRoll || 7;
-    let mult = count>=2 ? 10 : 4;
-    let rent = roll * mult;
-    if(st.globalEvent?.type==='inflation') rent*=2;
-    return { rent, desc:`Xúc xắc ${roll} × ${mult} (${count} tiện ích)` };
-  }
-  // Street property
-  let colorCount=0, colorTotal=0;
-  BOARD.forEach((t,i)=>{
-    if(t.type==='property' && t.group===tile.group){
-      colorTotal++;
-      if(st.properties?.[i]?.ownerId===prop.ownerId) colorCount++;
-    }
-  });
-  let mult=1+(prop.houses||0);
-  if(colorTotal>0 && colorCount===colorTotal) mult*=2;
-  if(st.globalEvent?.type==='inflation') mult*=2;
-  const rent=Math.round(tile.rent*mult);
-  return { rent, desc:`Nhà cấp ${prop.houses||0}${colorCount===colorTotal?' + full màu x2':''}` };
-}
-
-async function runBotTurn(){
-  botProcessing=true;
-  try{
-    const botId=gameState.current, bot=gameState.players[botId];
-    if(!bot||bot.bankrupt){ await endTurnRemote(); return; }
-    await sleep(600);
-    if(!gameState || gameState.current!==botId || !gameState.canRoll || gameState.modal || gameState.auction) return;
-    setMascot('🤖');
-    const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
-    const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-    const total=d1+d2;
-    const newPos=(bot.pos+total)%40;
-    const bonus=(bot.pos+total>=40)?200:0;
-    const upd={
-      canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1], lastRoll:total,
-      [`players/${botId}/pos`]:newPos,
-      [`players/${botId}/money`]:bot.money+bonus,
-      lastEvent:{ id:Date.now(), text:`🎲 ${bot.name} tung ${total}${bonus?' (qua GO +200$)':''}` }
-    };
-    if(bot.statusDrunk>0) upd[`players/${botId}/statusDrunk`]=bot.statusDrunk-1;
-    await roomRef.update(upd);
-    await sleep(250);
-    await resolveBotTile(botId, newPos);
-  } catch(e){
-    console.error('Bot error', e);
-    await endTurnRemote().catch(()=>{});
-  } finally {
-    botProcessing=false;
-  }
-}
-
-async function resolveBotTile(botId, pos){
-  const st=(await roomRef.get()).val();
-  if(!st || st.gameOver) return;
-  const bot=st.players[botId];
-  if(!bot || bot.bankrupt){ await endTurnRemote(); return; }
-  const tile=BOARD[pos];
-  const upd={ modal:null };
-  let eventText=null;
-
-  if(st.traps?.[pos]){
-    const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
-    if(trap.type==='banana'){ upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-80; eventText=`🍌 ${bot.name} dẫm bẫy mất 80$`; }
-    else { eventText=`💩 ${bot.name} dẫm phân mất lượt!`; await roomRef.update({...upd, lastEvent:{id:Date.now(),text:eventText}}); await checkBankruptOnline(botId); await endTurnRemote(); return; }
-  }
-
-  if(isBuyable(tile)){
-    const prop=st.properties?.[pos];
-    if(!prop){
-      if(bot.money>=tile.price && Math.random()<0.85){
-        upd[`properties/${pos}`]={ownerId:botId, houses:0, shares:{}};
-        upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.price;
-        eventText=`🏠 ${bot.name} mua "${tile.name}" giá $${tile.price}`;
-      } else eventText=`🤖 ${bot.name} bỏ qua "${tile.name}"`;
-    } else if(prop.ownerId===botId){
-      if(tile.type==='property'){
-        const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
-        if(lv<3 && bot.money>=cost+100){
-          upd[`properties/${pos}/houses`]=lv+1;
-          upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-cost;
-          eventText=`🏗️ ${bot.name} nâng cấp "${tile.name}" lên cấp ${lv+1}`;
-        }
-      }
-    } else {
-      const owner=st.players[prop.ownerId];
-      if(owner && !owner.bankrupt){
-        const {rent, desc}=calcRent(st, prop, tile, st.lastRoll);
-        upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-rent;
-        upd[`players/${prop.ownerId}/money`]=owner.money+rent;
-        eventText=`💸 ${bot.name} trả $${rent} cho ${owner.name} (${desc})`;
-      }
-    }
-  } else if(tile.type==='tax' || tile.type==='luxury'){
-    if(bot.items?.taxShield>0){ upd[`players/${botId}/items/taxShield`]=bot.items.taxShield-1; eventText=`🛡️ ${bot.name} dùng khiên miễn thuế`; }
-    else { upd[`players/${botId}/money`]=(upd[`players/${botId}/money`]??bot.money)-tile.amount; eventText=`💸 ${bot.name} đóng ${tile.name} $${tile.amount}`; }
-  } else if(tile.type==='chance' || tile.type==='chest'){
-    const pool = tile.type==='chance'?CHANCE_EVENTS:CHEST_EVENTS;
-    const ev=pool[Math.floor(Math.random()*pool.length)];
-    const fake={ money:(upd[`players/${botId}/money`]??bot.money), pos, inJail:bot.inJail, jailTurns:bot.jailTurns, statusDrunk:bot.statusDrunk, statusLover:bot.statusLover, skipTurn:bot.skipTurn };
-    ev.effect(fake);
-    upd[`players/${botId}/money`]=fake.money;
-    upd[`players/${botId}/pos`]=fake.pos % 40;
-    if(fake.inJail) upd[`players/${botId}/inJail`]=true;
-    if(fake.statusDrunk) upd[`players/${botId}/statusDrunk`]=fake.statusDrunk;
-    if(fake.statusLover) upd[`players/${botId}/statusLover`]=fake.statusLover;
-    if(fake.skipTurn) upd[`players/${botId}/skipTurn`]=true;
-    eventText=`${tile.type==='chance'?'🍀':'🎁'} ${bot.name}: ${ev.text}`;
-  } else if(tile.type==='gotojail'){
-    upd[`players/${botId}/pos`]=10; upd[`players/${botId}/inJail`]=true; upd[`players/${botId}/jailTurns`]=0;
-    eventText=`👮 ${bot.name} vào tù!`;
-  }
-  if(eventText) upd.lastEvent={ id:Date.now(), text:eventText };
-  await roomRef.update(upd);
-  await checkBankruptOnline(botId);
-  await endTurnRemote();
-}
-
-// ĐẤU GIÁ
-async function startAuction(){
-  const st=(await roomRef.get()).val();
-  const idx=st.players[st.modal.ownerId].pos;
-  const tile=BOARD[idx];
-  await roomRef.update({
-    modal:null,
-    auction:{
-      tileIdx:idx, tileName:tile.name,
-      highest:Math.floor(tile.price*0.5),
-      highestId:null, highestName:'Chưa ai',
-      endsAt:Date.now()+12000
-    },
-    lastEvent:{ id:Date.now(), text:`🔨 Đấu giá "${tile.name}" từ $${Math.floor(tile.price*0.5)}!` }
-  });
-}
-
-function renderAuctionModal(){
-  const a=gameState.auction;
-  if(!a) return;
-  if(Date.now()-lastAuctionRendered<200) return;
-  lastAuctionRendered=Date.now();
-  $('modal').classList.add('show');
-  $('modalTitle').textContent=`🔨 Đấu Giá: ${a.tileName}`;
-  const sec=Math.max(0, Math.ceil((a.endsAt-Date.now())/1000));
-  $('modalText').textContent=`Giá hiện tại: $${a.highest} (${a.highestName}) • Còn ${sec}s`;
-  const box=$('modalButtons'); box.innerHTML='';
-  const me=gameState.players[currentAccount.username];
+ if(!state)return;
+ const m=state.modal,md=$('modal');
+ if(!m){md.classList.remove('show');lastModalKey='';modalBusy=false;const ma=$('mascot');if(ma)ma.textContent='🤖';return;}
+ const key=JSON.stringify(m);
+ if(key===lastModalKey&&md.classList.contains('show'))return;
+ lastModalKey=key;modalBusy=false;
+ const ma=$('mascot');if(ma)ma.textContent=m.title.includes('Tù')?'😱':(m.title.includes('Thuế')||m.title.includes('Thuê'))?'😭':m.title.includes('Cơ Hội')?'🤪':'🤖';
+ $('modalTitle').textContent=m.title||'';
+ $('modalText').textContent=m.text||'';
+ const box=$('modalButtons');box.innerHTML='';
+ const mine=m.owner===acc.username||m.owner==='__ALL__';
+ (m.buttons||[]).forEach(b=>{
   const btn=document.createElement('button');
-  btn.className='yes'; btn.textContent=`Đấu +$20`;
-  btn.disabled=me.bankrupt || me.money<a.highest+20 || a.highestId===currentAccount.username;
+  btn.className=b.c||'ok';btn.textContent=b.t;btn.disabled=!mine;
   btn.onclick=async()=>{
-    sfxCoin();
-    const cur=(await roomRef.get()).val();
-    if(!cur?.auction || Date.now()>cur.auction.endsAt) return;
-    if(cur.auction.highestId===currentAccount.username) return;
-    if(cur.players[currentAccount.username].money >= cur.auction.highest+20){
-      await roomRef.update({
-        'auction/highest':cur.auction.highest+20,
-        'auction/highestId':currentAccount.username,
-        'auction/highestName':currentAccount.displayName,
-        'auction/endsAt':Date.now()+9000
-      });
-    }
+   if(modalBusy)return;modalBusy=true;
+   if(b.a==='buy')return doBuy();
+   if(b.a==='up')return doUpgrade();
+   if(b.a==='restart')return restartSolo();
+   if(b.a==='lobby')return leaveGame();
+   return doOk();
   };
   box.appendChild(btn);
-  const pass=document.createElement('button');
-  pass.className='no'; pass.textContent='Bỏ qua';
-  pass.onclick=()=>$('modal').classList.remove('show');
-  box.appendChild(pass);
+ });
+ md.classList.add('show');
 }
 
-async function resolveAuction(){
-  const st=(await roomRef.get()).val();
-  if(!st?.auction || Date.now()<st.auction.endsAt) return;
-  const a=st.auction, tile=BOARD[a.tileIdx];
-
-  const bots=Object.values(st.players).filter(p=>p.isBot && !p.bankrupt && p.money>=a.highest+20 && p.id!==a.highestId);
-  if(bots.length && a.highest < tile.price*1.2){
-    const bot=bots[0];
-    await roomRef.update({
-      'auction/highest':a.highest+20,
-      'auction/highestId':bot.id,
-      'auction/highestName':bot.name,
-      'auction/endsAt':Date.now()+4000
-    });
-    return;
-  }
-  if(a.highestId && st.players[a.highestId]?.money>=a.highest){
-    await roomRef.update({
-      [`properties/${a.tileIdx}`]:{ownerId:a.highestId, houses:0, shares:{}},
-      [`players/${a.highestId}/money`]:st.players[a.highestId].money-a.highest,
-      auction:null, modal:null,
-      lastEvent:{ id:Date.now(), text:`🔨 ${st.players[a.highestId].name} trúng đấu giá "${a.tileName}" giá $${a.highest}` }
-    });
-  } else {
-    await roomRef.update({ auction:null, modal:null });
-  }
-  await endTurnRemote();
+/* TIMER + BOT */
+function startTimer(){
+ if(timer)clearInterval(timer);
+ timer=setInterval(async()=>{
+  if(!state||state.status!=='playing'||!$('gameScreen').classList.contains('active'))return;
+  if(state.gameOver){$('timerBadge').textContent='⏱ --';return;}
+  const cur=state.players?.[state.current];
+  if(cur&&cur.id===acc.username&&state.canRoll&&!state.modal&&!rolling){
+   if(!turnEnd)turnEnd=Date.now()+35000;
+   const rem=Math.max(0,Math.ceil((turnEnd-Date.now())/1000));
+   $('timerBadge').textContent=`⏱ ${rem}s`;
+   if(rem<=0){turnEnd=0;doRoll();}
+  }else{turnEnd=0;$('timerBadge').textContent=state.modal?'⏱ --':'⏱ --';}
+  if(cur&&cur.isBot&&state.canRoll&&!state.modal&&!botBusy&&state.host===acc.username)botTurn();
+ },900);
 }
 
-// NGƯỜI CHƠI ROLL
-$('rollBtn').onclick = async () => {
-  if(!roomRef || !gameState) return;
-  if(gameState.current!==currentAccount.username || !gameState.canRoll || gameState.gameOver) return;
-  if(gameState.modal || gameState.auction) return;
-
-  const p=gameState.players[currentAccount.username];
-  const d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
-  const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-  const total=d1+d2;
-
-  $('rollBtn').disabled=true;
-  sfxRoll();
-  $('dice1').textContent=faces[d1-1]; $('dice2').textContent=faces[d2-1];
-
-  let steps=total;
-  if(p.statusDrunk>0) steps=1+Math.floor(Math.random()*6);
-  const newPos=(p.pos+steps)%40;
-  const bonus=(p.pos+steps>=40)?200:0;
-
-  const upd={
-    canRoll:false, dice1:faces[d1-1], dice2:faces[d2-1], lastRoll:total,
-    [`players/${currentAccount.username}/pos`]:newPos,
-    [`players/${currentAccount.username}/money`]:(p.money+bonus),
-    lastEvent:{ id:Date.now(), text:`🎲 ${p.name} tung ${total}${p.statusDrunk>0?` (say xỉn đi ${steps} ô)`:''}${bonus?' • Qua GO +200$':''}` }
-  };
-  if(p.statusDrunk>0) upd[`players/${currentAccount.username}/statusDrunk`]=p.statusDrunk-1;
-
-  if(p.skipTurn){
-    upd[`players/${currentAccount.username}/skipTurn`]=false;
-    upd.canRoll=false;
-    upd.lastEvent={ id:Date.now(), text:`📞 ${p.name} đứng hình mất lượt!` };
-    await roomRef.update(upd);
-    await sleep(350);
-    await endTurnRemote();
-    return;
-  }
-
-  await roomRef.update(upd);
-  await sleep(280);
-  await handleMyTile(currentAccount.username, newPos);
-};
-
-async function handleMyTile(pid, pos){
-  const st=(await roomRef.get()).val();
-  if(!st || st.gameOver) return;
-  const me=st.players[pid];
-  if(!me) return;
-  const tile=BOARD[pos];
-  const upd={};
-
-  // Bẫy
-  if(st.traps?.[pos]){
-    const trap=st.traps[pos]; upd[`traps/${pos}`]=null;
-    if(trap.type==='banana'){
-      sfxBad(); floatText('-80$', '#ef4444');
-      upd[`players/${pid}/money`]=me.money-80;
-      upd.modal={ ownerId:pid, title:'🍌 Dính Bẫy Chuối!', text:'Bạn trượt chân văng 80$!', buttons:[{text:'Đau quá',cls:'ok',action:'end'}] };
-      upd.lastEvent={ id:Date.now(), text:`🍌 ${me.name} dẫm bẫy chuối mất 80$!` };
-      await roomRef.update(upd);
-      await checkBankruptOnline(pid);
-      return;
+async function botTurn(){
+ if(botBusy||!state||state.gameOver)return;
+ botBusy=true;
+ try{
+  await sleep(600);
+  const s=await roomRef.get(),st=s.val();
+  if(!st||st.gameOver||st.current!==state.current||!st.canRoll||st.modal)return;
+  const bot=st.players[st.current];
+  if(!bot||!bot.isBot||bot.bankrupt)return;
+  const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0),faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
+  if(inJail){
+   if(d1===d2){inJail=false;jt=0;}
+   else{
+    jt++;
+    if(jt>=3){inJail=false;jt=0;paid=true;}
+    else{
+     await roomRef.update({canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${bot.id}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🚔 ${bot.name} vẫn ở tù (${jt}/3)`}});
+     await endTurn();return;
     }
-    if(trap.type==='poop'){
-      sfxBad();
-      upd.modal={ ownerId:pid, title:'💩 Dính Bẫy Phân!', text:'Mất lượt này vì đi rửa giày!', buttons:[{text:'Huhu',cls:'ok',action:'end'}] };
-      upd.lastEvent={ id:Date.now(), text:`💩 ${me.name} dẫm phân mất lượt!` };
-      await roomRef.update(upd);
-      return;
-    }
+   }
   }
-
-  if(tile.type==='start' || tile.type==='jail' || tile.type==='free'){
-    await endTurnRemote(); return;
-  }
-  if(tile.type==='gotojail'){
-    sfxBad();
-    upd[`players/${pid}/pos`]=10; upd[`players/${pid}/inJail`]=true; upd[`players/${pid}/jailTurns`]=0;
-    upd.modal={ ownerId:pid, title:'👮 Vào Tù!', text:`${me.name} được mời vào khách sạn nhà nước 3 lượt!`, buttons:[{text:'Đành vậy',cls:'ok',action:'end'}] };
-    upd.lastEvent={ id:Date.now(), text:`👮 ${me.name} vào tù!` };
-    await roomRef.update(upd);
-    return;
-  }
-  if(tile.type==='tax' || tile.type==='luxury'){
-    if(me.items?.taxShield>0){
-      upd[`players/${pid}/items/taxShield`]=me.items.taxShield-1;
-      upd.modal={ ownerId:pid, title:'🛡️ Khiên Thuế!', text:`Đã miễn ${tile.name} $${tile.amount}!`, buttons:[{text:'OK',cls:'ok',action:'end'}] };
-      upd.lastEvent={ id:Date.now(), text:`🛡️ ${me.name} dùng khiên miễn thuế $${tile.amount}` };
-      await roomRef.update(upd);
-      return;
-    }
-    if(me.money<tile.amount){ await offerLoanOrMortgage(pid, tile.amount, `${tile.name} $${tile.amount}`); return; }
-    sfxBad(); floatText(`-$${tile.amount}`, '#ef4444');
-    upd[`players/${pid}/money`]=me.money-tile.amount;
-    upd.modal={ ownerId:pid, title:`💸 ${tile.name}!`, text:`${me.name} phải đóng $${tile.amount}.`, buttons:[{text:'Khóc thôi',cls:'ok',action:'end'}] };
-    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} đóng ${tile.name} $${tile.amount}` };
-    await roomRef.update(upd);
-    return;
-  }
-  if(tile.type==='chance' || tile.type==='chest'){
-    const pool = tile.type==='chance'?CHANCE_EVENTS:CHEST_EVENTS;
-    const ev=pool[Math.floor(Math.random()*pool.length)];
-    const fake={ money:me.money, pos, inJail:me.inJail, jailTurns:me.jailTurns, statusDrunk:me.statusDrunk, statusLover:me.statusLover, skipTurn:me.skipTurn };
-    ev.effect(fake);
-    upd[`players/${pid}/money`]=fake.money;
-    upd[`players/${pid}/pos`]=fake.pos % 40;
-    if(fake.inJail) upd[`players/${pid}/inJail`]=true;
-    if(fake.statusDrunk) upd[`players/${pid}/statusDrunk`]=fake.statusDrunk;
-    if(fake.statusLover) upd[`players/${pid}/statusLover`]=fake.statusLover;
-    if(fake.skipTurn) upd[`players/${pid}/skipTurn`]=true;
-    upd.modal={ ownerId:pid, title: tile.type==='chance'?'🍀 Cơ Hội!':'🎁 Khí Vận!', text:ev.text, buttons:[{text:'Hên xui',cls:'ok',action:'end'}] };
-    upd.lastEvent={ id:Date.now(), text:`${tile.type==='chance'?'🍀':'🎁'} ${me.name}: ${ev.text}` };
-    await roomRef.update(upd);
-    return;
-  }
-  if(isBuyable(tile)){
-    const prop=st.properties?.[pos];
-    if(!prop){
-      if(me.statusLover>0){
-        upd[`players/${pid}/statusLover`]=me.statusLover-1;
-        upd.modal={ ownerId:pid, title:'💑 Người Yêu Quản Lý!', text:'Bị cấm mua đất lượt này!', buttons:[{text:'OK',cls:'ok',action:'end'}] };
-        await roomRef.update(upd);
-        return;
-      }
-      const btns=[];
-      if(me.money>=tile.price) btns.push({text:`Mua -$${tile.price}`, cls:'yes', action:'buy'});
-      btns.push({text:'🔨 Đấu giá', cls:'upgrade', action:'auction'});
-      btns.push({text:'Thôi', cls:'no', action:'no'});
-      const typeLabel = tile.type==='station'?'🚆 Nhà Ga':tile.type==='utility'?'⚡ Tiện Ích':'🏠 Đất';
-      upd.modal={ ownerId:pid, title:`${typeLabel}: ${tile.name}`, text:`${me.name}: "${tile.name}" giá $${tile.price} (Thuê gốc $${tile.rent})`, buttons:btns };
-      await roomRef.update(upd);
-      return;
-    }
-    if(prop.ownerId===pid){
-      if(tile.type==='property'){
-        const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
-        if(lv<3 && me.money>=cost){
-          upd.modal={ ownerId:pid, title:`🏗️ Nâng cấp ${tile.name}`, text:`Cấp ${lv} (x${1+lv} thuê). Nâng lên cấp ${lv+1} giá $${cost}?`,
-            buttons:[{text:`Nâng -$${cost}`, cls:'upgrade', action:'upgrade'},{text:'Để sau', cls:'no', action:'no'}] };
-          await roomRef.update(upd);
-          return;
-        }
-      }
-      await endTurnRemote();
-      return;
-    }
-    const owner=st.players[prop.ownerId];
-    if(!owner || owner.bankrupt){ await endTurnRemote(); return; }
-    const { rent, desc }=calcRent(st, prop, tile, st.lastRoll);
-    if(me.money<rent){ await offerLoanOrMortgage(pid, rent, `Thuê "${tile.name}"`); return; }
-
-    const shares=prop.shares||{};
-    const shareCost=Math.floor(tile.price*0.3);
-    const btns=[];
-    if(!shares[pid] && me.money>=shareCost+rent) btns.push({text:`📈 Mua 20% cổ phần (-$${shareCost})`, cls:'upgrade', action:'buyshare', shareCost});
-    btns.push({text:`Trả thuê -$${rent}`, cls:'ok', action:'end'});
-
-    sfxBad(); floatText(`-$${rent}`, '#ef4444');
-    upd[`players/${pid}/money`]=me.money-rent;
-    upd[`players/${prop.ownerId}/money`]=owner.money+rent;
-    Object.entries(shares).forEach(([sid,pct])=>{
-      if(sid!==prop.ownerId && st.players[sid]){
-        const cut=Math.round(rent*pct/100);
-        upd[`players/${prop.ownerId}/money`]=(upd[`players/${prop.ownerId}/money`]??(owner.money+rent))-cut;
-        upd[`players/${sid}/money`]=st.players[sid].money+cut;
-      }
-    });
-    upd.modal={ ownerId:pid, title:'💸 Trả Tiền Thuê!', text:`${me.name} trả $${rent} cho ${owner.name}\n(${desc})`, buttons:btns };
-    upd.lastEvent={ id:Date.now(), text:`💸 ${me.name} trả $${rent} cho ${owner.name} (${tile.name})` };
-    await roomRef.update(upd);
-    await checkBankruptOnline(pid);
-  }
+  const old=bot.pos%40,np=(old+total)%40,bonus=(old+total>=40)?200:0,money=bot.money+bonus-(paid?50:0);
+  await roomRef.update({canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${bot.id}/pos`]:np,[`players/${bot.id}/money`]:money,[`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}});
+  await sleep(250);
+  await resolveBot(bot.id,np);
+ }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{botBusy=false;}
 }
 
-async function doBuyShare(shareCost){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u];
-  const pos=me.pos%40;
-  if(me.money<shareCost){ await closeModalAndEnd(); return; }
-  sfxBuy();
-  await roomRef.update({
-    [`properties/${pos}/shares/${u}`]:20,
-    [`players/${u}/money`]:me.money-shareCost,
-    modal:null,
-    lastEvent:{ id:Date.now(), text:`📈 ${me.name} mua 20% cổ phần "${BOARD[pos].name}" giá $${shareCost}` }
-  });
-  await endTurnRemote();
+async function resolveBot(pid,pos){
+ const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
+ const me=st.players[pid];if(!me)return;
+ const tile=B[pos%40],upd={};let text='';
+ if(tile.t==='p'||tile.t==='s'||tile.t==='u'){
+  const pr=st.properties?.[pos];
+  if(!pr){
+   if(me.money>=tile.p&&Math.random()<.85){upd[`properties/${pos}`]={owner:pid,houses:0};upd[`players/${pid}/money`]=me.money-tile.p;text=`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`;}
+   else text=`🤖 ${me.name} bỏ qua "${tile.n}"`;
+  }else if(pr.owner===pid){
+   if(tile.t==='p'&&(pr.houses||0)<3){const cost=Math.floor(tile.p*.5);if(me.money>=cost+100){upd[`properties/${pos}/houses`]=(pr.houses||0)+1;upd[`players/${pid}/money`]=me.money-cost;text=`🏗️ ${me.name} nâng "${tile.n}"`;}}
+  }else{
+   const owner=st.players[pr.owner];
+   if(owner&&!owner.bankrupt){const rent=calcRent(st,pr,tile);Object.assign(upd,payOrBankrupt(st,pid,rent,pr.owner));text=`💸 ${me.name} trả $${rent} cho ${owner.name}`;}
+  }
+ }else if(tile.t==='tax'||tile.t==='lux'){
+  Object.assign(upd,payOrBankrupt(st,pid,tile.a,null));text=`💸 ${me.name} đóng ${tile.n} $${tile.a}`;
+ }else if(tile.t==='chance'||tile.t==='chest'){
+  const pool=tile.t==='chance'?CH:CHEST,ev=pool[Math.random()*pool.length|0],p={...me};ev.f(p);
+  upd[`players/${pid}/money`]=p.money;upd[`players/${pid}/pos`]=p.pos%40;
+  if(p.inJail){upd[`players/${pid}/inJail`]=true;upd[`players/${pid}/jailTurns`]=0;}
+  text=`${tile.t==='chance'?'🍀':'🎁'} ${me.name}: ${ev.x}`;
+ }else if(tile.t==='gotojail'){
+  upd[`players/${pid}/pos`]=10;upd[`players/${pid}/inJail`]=true;upd[`players/${pid}/jailTurns`]=0;text=`👮 ${me.name} vào tù!`;
+ }
+ if(text)upd.lastEvent={id:Date.now(),text};
+ if(Object.keys(upd).length)await roomRef.update(upd);
+ await endTurn();
 }
 
-async function offerLoanOrMortgage(pid, amount, reason){
-  const st=(await roomRef.get()).val(), me=st.players[pid];
-  let hasProp=false;
-  Object.values(st.properties||{}).forEach(pr=>{ if(pr.ownerId===pid) hasProp=true; });
-  const btns=[{text:'💸 Vay Nóng +$300', cls:'yes', action:'loan'}];
-  if(hasProp) btns.push({text:'🏦 Cầm Cố BĐS (+50%)', cls:'upgrade', action:'mortgage'});
-  btns.push({text:'💀 Phá Sản', cls:'no', action:'end'});
-  await roomRef.update({
-    modal:{ ownerId:pid, title:'🚨 Sắp Âm Tiền!', text:`${me.name} cần $${amount} để trả ${reason}.`, buttons:btns }
-  });
+/* HUMAN TILE */
+async function resolveHuman(pid,pos){
+ const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
+ const me=st.players[pid];if(!me)return;
+ const tile=B[pos%40],name=me.name;
+ if(tile.t==='p'||tile.t==='s'||tile.t==='u'){
+  const pr=st.properties?.[pos];
+  if(!pr){
+   if(me.money>=tile.p){
+    await roomRef.update({modal:{owner:pid,title:`${tile.t==='p'?'🏠':tile.t==='s'?'🚆':'⚡'} ${tile.n}`,text:`${name} muốn mua "${tile.n}" giá $${tile.p}? (Thuê gốc $${tile.r})`,buttons:[{t:`Mua -$${tile.p}`,a:'buy',c:'yes'},{t:'Bỏ qua',a:'no',c:'no'}]}});
+   }else{await roomRef.update({lastEvent:{id:Date.now(),text:`💸 ${name} không đủ tiền mua "${tile.n}"`}});await endTurn();}
+   return;
+  }
+  if(pr.owner===pid){
+   if(tile.t==='p'&&(pr.houses||0)<3){
+    const cost=Math.floor(tile.p*.5);
+    if(me.money>=cost){await roomRef.update({modal:{owner:pid,title:`🏗️ Nâng cấp ${tile.n}`,text:`Cấp ${pr.houses||0} → ${(pr.houses||0)+1} giá $${cost}?`,buttons:[{t:`Nâng -$${cost}`,a:'up',c:'up'},{t:'Để sau',a:'no',c:'no'}]}});return;}
+   }
+   await endTurn();return;
+  }
+  const owner=st.players[pr.owner];
+  if(!owner||owner.bankrupt){await endTurn();return;}
+  const rent=calcRent(st,pr,tile);
+  const pu=payOrBankrupt(st,pid,rent,pr.owner);
+  await roomRef.update({...pu,modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`,buttons:[{t:'OK',a:'ok',c:'ok'}]},lastEvent:{id:Date.now(),text:`💸 ${name} trả $${rent} cho ${owner.name}`}});
+  return;
+ }
+ if(tile.t==='tax'||tile.t==='lux'){
+  const pu=payOrBankrupt(st,pid,tile.a,null);
+  await roomRef.update({...pu,modal:{owner:pid,title:`💸 ${tile.n}`,text:`${name} phải đóng $${tile.a}`,buttons:[{t:'Khóc thôi',a:'ok',c:'ok'}]},lastEvent:{id:Date.now(),text:`💸 ${name} đóng ${tile.n} $${tile.a}`}});
+  return;
+ }
+ if(tile.t==='chance'||tile.t==='chest'){
+  const pool=tile.t==='chance'?CH:CHEST,ev=pool[Math.random()*pool.length|0],p={...me};ev.f(p);
+  const u={};
+  u[`players/${pid}/money`]=p.money;u[`players/${pid}/pos`]=p.pos%40;
+  if(p.inJail){u[`players/${pid}/inJail`]=true;u[`players/${pid}/jailTurns`]=0;}
+  u.modal={owner:pid,title:tile.t==='chance'?'🍀 Cơ Hội!':'🎁 Khí Vận!',text:ev.x,buttons:[{t:'OK',a:'ok',c:'ok'}]};
+  u.lastEvent={id:Date.now(),text:`${tile.t==='chance'?'🍀':'🎁'} ${name}: ${ev.x}`};
+  await roomRef.update(u);return;
+ }
+ if(tile.t==='gotojail'){
+  await roomRef.update({[`players/${pid}/pos`]:10,[`players/${pid}/inJail`]:true,[`players/${pid}/jailTurns`]:0,modal:{owner:pid,title:'👮 Vào Tù!',text:`${name} vào tù 3 lượt!`,buttons:[{t:'Đành vậy',a:'ok',c:'ok'}]},lastEvent:{id:Date.now(),text:`👮 ${name} vào tù!`}});
+  return;
+ }
+ await endTurn();
 }
-async function doLoan(){
-  const u=currentAccount.username, st=(await roomRef.get()).val();
-  await roomRef.update({
-    [`players/${u}/money`]:(st.players[u].money+300),
-    modal:null,
-    lastEvent:{ id:Date.now(), text:`🏦 ${currentAccount.displayName} vay nóng +300$` }
-  });
-  await endTurnRemote();
+
+function calcRent(st,pr,tile){
+ if(tile.t==='s'){
+  let c=0;B.forEach((t,i)=>{if(t.t==='s'&&st.properties?.[i]?.owner===pr.owner)c++;});
+  let r=25*Math.pow(2,Math.max(0,c-1));
+  if(st.globalEvent?.type==='inflation')r*=2;
+  return r;
+ }
+ if(tile.t==='u'){
+  let c=0;B.forEach((t,i)=>{if(t.t==='u'&&st.properties?.[i]?.owner===pr.owner)c++;});
+  let mult=c>=2?10:4,roll=st.lastRoll||7;
+  let r=roll*mult;
+  if(st.globalEvent?.type==='inflation')r*=2;
+  return r;
+ }
+ let cc=0,ct=0;
+ B.forEach((t,i)=>{if(t.t==='p'&&t.g===tile.g){ct++;if(st.properties?.[i]?.owner===pr.owner)cc++;}});
+ let mult=1+(pr.houses||0);
+ if(ct>0&&cc===ct)mult*=2;
+ if(st.globalEvent?.type==='inflation')mult*=2;
+ return Math.round(tile.r*mult);
 }
-async function doMortgage(){
-  const u=currentAccount.username, st=(await roomRef.get()).val();
-  let sold=0; const upd={};
-  Object.entries(st.properties||{}).forEach(([idx,pr])=>{
-    if(pr.ownerId===u){ sold+=Math.floor((BOARD[idx].price||100)*0.5); upd[`properties/${idx}`]=null; }
-  });
-  if(!sold){ await closeModalAndEnd(); return; }
-  upd[`players/${u}/money`]=st.players[u].money+sold;
-  upd.modal=null;
-  upd.lastEvent={ id:Date.now(), text:`🏦 ${currentAccount.displayName} cầm cố BĐS +$${sold}` };
-  await roomRef.update(upd);
-  await endTurnRemote();
+
+function payOrBankrupt(st,pid,amount,ownerId){
+ const me=st.players[pid],upd={};let money=me.money;
+ if(money>=amount){
+  money-=amount;upd[`players/${pid}/money`]=money;
+  if(ownerId&&st.players[ownerId])upd[`players/${ownerId}/money`]=st.players[ownerId].money+amount;
+  return upd;
+ }
+ const props=st.properties||{};
+ for(const [i,pr] of Object.entries(props)){
+  if(pr.owner===pid&&money<amount){money+=Math.floor((B[+i]?.p||100)*.5);upd[`properties/${i}`]=null;}
+ }
+ if(money>=amount){
+  money-=amount;upd[`players/${pid}/money`]=money;
+  if(ownerId&&st.players[ownerId]){const cur=upd[`players/${ownerId}/money`]??st.players[ownerId].money;upd[`players/${ownerId}/money`]=cur+amount;}
+  return upd;
+ }
+ upd[`players/${pid}/bankrupt`]=true;upd[`players/${pid}/ghost`]=true;upd[`players/${pid}/money`]=0;
+ for(const [i,pr] of Object.entries(props)){if(pr.owner===pid)upd[`properties/${i}`]=null;}
+ return upd;
 }
+
 async function doBuy(){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], pos=me.pos%40, tile=BOARD[pos];
-  if(me.money<tile.price){ await closeModalAndEnd(); return; }
-  sfxBuy(); floatText(`-$${tile.price}`, '#ef4444');
-  await roomRef.update({
-    [`properties/${pos}`]:{ownerId:u, houses:0, shares:{}},
-    [`players/${u}/money`]:me.money-tile.price,
-    modal:null,
-    lastEvent:{ id:Date.now(), text:`🏠 ${me.name} mua "${tile.name}" giá $${tile.price}` }
-  });
-  await endTurnRemote();
+ if(modalBusy)return;modalBusy=true;
+ try{
+  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver){modalBusy=false;return;}
+  const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos];
+  if(me.money>=tile.p){
+   sfxBuy();floatText(`-$${tile.p}`,'#ef4444');
+   await roomRef.update({[`properties/${pos}`]:{owner:pid,houses:0},[`players/${pid}/money`]:me.money-tile.p,modal:null,lastEvent:{id:Date.now(),text:`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`}});
+  }else await roomRef.update({modal:null});
+  await endTurn();
+ }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{modalBusy=false;}
 }
 async function doUpgrade(){
-  const u=currentAccount.username, st=(await roomRef.get()).val(), me=st.players[u], pos=me.pos%40, tile=BOARD[pos], prop=st.properties?.[pos];
-  if(!prop || prop.ownerId!==u || tile.type!=='property'){ await closeModalAndEnd(); return; }
-  const lv=prop.houses||0, cost=Math.floor(tile.price*0.5);
-  if(lv>=3 || me.money<cost){ await closeModalAndEnd(); return; }
-  sfxBuy();
-  await roomRef.update({
-    [`properties/${pos}/houses`]:lv+1,
-    [`players/${u}/money`]:me.money-cost,
-    modal:null,
-    lastEvent:{ id:Date.now(), text:`🏗️ ${me.name} nâng "${tile.name}" lên cấp ${lv+1}` }
-  });
-  await endTurnRemote();
+ if(modalBusy)return;modalBusy=true;
+ try{
+  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver){modalBusy=false;return;}
+  const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
+  if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<3){
+   const cost=Math.floor(tile.p*.5);
+   if(me.money>=cost){sfxBuy();await roomRef.update({[`properties/${pos}/houses`]:(pr.houses||0)+1,[`players/${pid}/money`]:me.money-cost,modal:null,lastEvent:{id:Date.now(),text:`🏗️ ${me.name} nâng "${tile.n}"`}});}
+   else await roomRef.update({modal:null});
+  }else await roomRef.update({modal:null});
+  await endTurn();
+ }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{modalBusy=false;}
+}
+async function doOk(){
+ if(modalBusy)return;modalBusy=true;
+ try{await roomRef.update({modal:null});await endTurn();}catch(e){console.error(e);}finally{modalBusy=false;}
 }
 
-async function checkBankruptOnline(pid){
-  const st=(await roomRef.get()).val(), me=st.players[pid];
-  if(!me || me.money>=0 || me.bankrupt) return;
-  const upd={ [`players/${pid}/bankrupt`]:true, [`players/${pid}/ghost`]:true };
-  Object.entries(st.properties||{}).forEach(([idx,pr])=>{ if(pr.ownerId===pid) upd[`properties/${idx}`]=null; });
-  upd.lastEvent={ id:Date.now(), text:`💀 ${me.name} phá sản! Biến thành hồn ma 👻` };
-  await roomRef.update(upd);
-}
-
-async function endTurnRemote(){
-  const st=(await roomRef.get()).val();
-  if(!st || st.gameOver) return;
-  const arr=Object.values(st.players), alive=arr.filter(p=>!p.bankrupt);
-  const maxRounds=st.maxRounds||40, curRounds=st.rounds||1;
-
-  if(alive.length<=1 || curRounds>maxRounds){
-    let best=null, bestScore=-1;
-    alive.forEach(p=>{
-      let pv=0;
-      Object.entries(st.properties||{}).forEach(([idx,pr])=>{ if(pr.ownerId===p.id) pv+=(BOARD[idx]?.price||0)*(1+(pr.houses||0)*0.5); });
-      const total=p.money+pv;
-      if(total>bestScore){ bestScore=total; best=p; }
-    });
-    if(best && !best.isBot){
-      db.ref('users/'+best.id+'/wins').transaction(w=>(w||0)+1).catch(()=>{});
+/* ROLL */
+async function doRoll(){
+ if(!state||rolling)return;
+ try{
+  const s=await roomRef.get(),st=s.val();
+  if(!st||st.gameOver||st.modal||st.current!==acc.username||!st.canRoll)return;
+  rolling=true;renderInfo();
+  const box=$('diceBox');box.classList.add('rolling');
+  const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+  for(let i=0;i<8;i++){$('dice1').textContent=faces[Math.random()*6|0];$('dice2').textContent=faces[Math.random()*6|0];await sleep(55);}
+  const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0),total=d1+d2;
+  $('dice1').textContent=faces[d1-1];$('dice2').textContent=faces[d2-1];box.classList.remove('rolling');
+  sfxRoll();
+  const u=acc.username,me=st.players[u];
+  let inJail=me.inJail,jt=me.jailTurns||0,paid=false;
+  if(inJail){
+   if(d1===d2){inJail=false;jt=0;}
+   else{
+    jt++;
+    if(jt>=3){inJail=false;jt=0;paid=true;}
+    else{
+     await roomRef.update({canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${u}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🚔 ${me.name} vẫn ở tù (${jt}/3)`}});
+     rolling=false;renderInfo();await endTurn();return;
     }
-    sfxCoin(); spawnConfetti();
-    const btns = st.isSolo
-      ? [{text:'🔄 Chơi Lại', cls:'yes', action:'restartSolo'},{text:'🏠 Về Sảnh', cls:'ok', action:'backLobby'}]
-      : [{text:'🏠 Về Sảnh', cls:'ok', action:'backLobby'}];
-    await roomRef.update({
-      gameOver:true, canRoll:false,
-      modal:{ ownerId:'__ALL__', title:'🏆 GAME OVER!',
-        text: best ? `👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}` : 'Tất cả phá sản!',
-        buttons:btns }
-    });
-    return;
+   }
   }
+  const old=me.pos%40,np=(old+total)%40,bonus=(old+total>=40)?200:0,money=me.money+bonus-(paid?50:0);
+  const upd={canRoll:false,lastRoll:total,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${u}/pos`]:np,[`players/${u}/money`]:money,[`players/${u}/inJail`]:inJail,[`players/${u}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🎲 ${me.name} tung ${total}${bonus?' • Qua GO +200$':''}${paid?' • Nộp phạt 50$':''}`}};
+  await roomRef.update(upd);
+  rolling=false;renderInfo();
+  await sleep(250);
+  await resolveHuman(u,np);
+ }catch(e){console.error(e);rolling=false;renderInfo();}
+}
+$('rollBtn').onclick=doRoll;
 
+async function endTurn(){
+ try{
+  const s=await roomRef.get(),st=s.val();
+  if(!st||st.gameOver)return;
+  const arr=Object.values(st.players||{}),alive=arr.filter(p=>!p.bankrupt);
+  const maxR=st.maxRounds||40,rounds=st.rounds||1;
+  if(alive.length<=1||rounds>maxR){
+   let best=null,bestScore=-1;
+   alive.forEach(p=>{
+    let pv=0;Object.entries(st.properties||{}).forEach(([i,pr])=>{if(pr.owner===p.id)pv+=(B[+i]?.p||0)*(1+(pr.houses||0)*.5);});
+    const total=p.money+pv;if(total>bestScore){bestScore=total;best=p;}
+   });
+   if(best&&!best.isBot){try{await db.ref('users/'+best.id+'/wins').transaction(v=>(v||0)+1);}catch(e){}}
+   sfxCoin();confetti();
+   const btns=st.solo?[{t:'🔄 Chơi lại',a:'restart',c:'yes'},{t:'🏠 Về sảnh',a:'lobby',c:'ok'}]:[{t:'🏠 Về sảnh',a:'lobby',c:'ok'}];
+   await roomRef.update({gameOver:true,canRoll:false,modal:{owner:'__ALL__',title:'🏆 GAME OVER!',text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}`:'Tất cả phá sản!',buttons:btns}});
+   return;
+  }
   const ordered=arr.sort((a,b)=>a.joinedAt-b.joinedAt);
   const curIdx=ordered.findIndex(p=>p.id===st.current);
-  let nextIdx=curIdx, guard=0;
-  do{ nextIdx=(nextIdx+1)%ordered.length; guard++; } while(ordered[nextIdx].bankrupt && guard<ordered.length);
+  let nextIdx=curIdx,guard=0;
+  do{nextIdx=(nextIdx+1)%ordered.length;guard++;}while(ordered[nextIdx].bankrupt&&guard<ordered.length);
   const next=ordered[nextIdx];
-  let newRounds=curRounds;
-  if(nextIdx<=curIdx) newRounds++;
-
-  const upd={ current:next.id, canRoll:true, modal:null, rounds:newRounds };
-  let evText=`🎲 Lượt của ${next.emoji} ${next.name} (Vòng ${newRounds}/${maxRounds})`;
-
-  if(newRounds!==curRounds && newRounds%5===0){
-    const evs=[
-      {type:'inflation', text:'📈 LẠM PHÁT! Tiền thuê x2 vòng này!'},
-      {type:'disaster', text:'🌪️ THIÊN TAI! Nhà cửa tụt 1 cấp!'},
-      {type:'taxrich', text:'💰 ĐÁNH THUẾ NHÀ GIÀU! Mất 15%!'}
-    ];
-    const ev=evs[Math.floor(Math.random()*evs.length)];
-    upd.globalEvent=ev;
-    if(ev.type==='disaster'){
-      Object.entries(st.properties||{}).forEach(([idx,pr])=>{ if((pr.houses||0)>0) upd[`properties/${idx}/houses`]=pr.houses-1; });
-    } else if(ev.type==='taxrich'){
-      let rich=null, rm=-1;
-      alive.forEach(p=>{ if(p.money>rm){ rm=p.money; rich=p; } });
-      if(rich) upd[`players/${rich.id}/money`]=Math.floor(rich.money*0.85);
-    }
-    evText=ev.text+' | '+evText;
-  } else if(newRounds%5!==0){
-    upd.globalEvent=null;
-  }
-  upd.lastEvent={ id:Date.now(), text:evText };
+  let newRounds=rounds+(nextIdx<=curIdx?1:0);
+  const upd={current:next.id,canRoll:true,modal:null,rounds:newRounds};
+  let evText=`🎲 Lượt của ${next.emoji} ${next.name} (Vòng ${newRounds}/${maxR})`;
+  if(newRounds!==rounds&&newRounds%5===0){
+   const evs=[{type:'inflation',text:'📈 LẠM PHÁT! Tiền thuê x2 vòng này!'},{type:'disaster',text:'🌪️ THIÊN TAI! Nhà cửa tụt 1 cấp!'},{type:'taxrich',text:'💰 THUẾ NHÀ GIÀU! Mất 15%!'}];
+   const ev=evs[Math.random()*evs.length|0];upd.globalEvent=ev;
+   if(ev.type==='disaster'){Object.entries(st.properties||{}).forEach(([i,pr])=>{if((pr.houses||0)>0)upd[`properties/${i}/houses`]=pr.houses-1;});}
+   else if(ev.type==='taxrich'){let rich=null,rm=-1;alive.forEach(p=>{if(p.money>rm){rm=p.money;rich=p;}});if(rich)upd[`players/${rich.id}/money`]=Math.floor(rich.money*.85);}
+   evText=ev.text+' | '+evText;
+  }else if(newRounds%5!==0)upd.globalEvent=null;
+  upd.lastEvent={id:Date.now(),text:evText};
   await roomRef.update(upd);
+ }catch(e){console.error(e);}
 }
 
-async function closeModalAndEnd(){
-  await roomRef.update({ modal:null });
-  await endTurnRemote();
+async function restartSolo(){
+ const bots=Math.max(1,Object.keys(state?.players||{}).length-1);
+ const code=roomCode;
+ await cleanupRoom();
+ if(code)try{await db.ref('rooms/'+code).remove();}catch(e){}
+ $('botCount').value=bots;
+ $('soloBtn').click();
 }
 
-// TRAP & MAGIC DICE
-$('trapBtn').onclick = async () => {
-  if(!gameState || gameState.current!==currentAccount.username || !gameState.canRoll) return;
-  const u=currentAccount.username, me=gameState.players[u];
-  if(!me?.items?.trap) return alert('Hết bẫy! Mua ở Cửa Hàng.');
-  const target=(me.pos+3)%40;
-  if(gameState.traps?.[target]) return alert('Ô đó đã có bẫy!');
-  const type=Math.random()<0.5?'banana':'poop';
-  await roomRef.update({
-    [`players/${u}/items/trap`]:me.items.trap-1,
-    [`traps/${target}`]:{type, owner:u},
-    lastEvent:{ id:Date.now(), text:`🍌 ${me.name} đặt bẫy ở "${BOARD[target].name}"!` }
-  });
-  alert(`Đã đặt bẫy tại "${BOARD[target].name}" (cách 3 bước)!`);
-};
+/* CHAT/EMOTE */
+function quickChat(t){if(!roomRef||!acc)return;roomRef.update({lastEvent:{id:Date.now(),text:`💬 ${acc.displayName}: ${t}`}});floatText('💬 '+t,'#0369a1');}
+function throwEmote(e){if(!roomRef||!acc)return;const d=document.createElement('div');d.className='emote';d.textContent=e;d.style.left=(20+Math.random()*60)+'%';d.style.top=(25+Math.random()*40)+'%';document.body.appendChild(d);setTimeout(()=>d.remove(),800);vib(30);roomRef.update({lastEvent:{id:Date.now(),text:`🎯 ${acc.displayName} ném ${e}`}});}
 
-$('magicDiceBtn').onclick = async () => {
-  if(!gameState || gameState.current!==currentAccount.username || !gameState.canRoll) return;
-  const me=gameState.players[currentAccount.username];
-  if(!me?.items?.magicDice) return alert('Hết xúc xắc phép!');
-  $('modal').classList.add('show');
-  $('modalTitle').textContent='🎲 Xúc Xắc Phép';
-  $('modalText').textContent='Chọn số ô muốn đi (1-6):';
-  const box=$('modalButtons'); box.innerHTML='';
-  for(let n=1;n<=6;n++){
-    const b=document.createElement('button'); b.className='upgrade'; b.textContent=n;
-    b.onclick=async()=>{
-      $('modal').classList.remove('show');
-      const p=gameState.players[currentAccount.username];
-      const newPos=(p.pos+n)%40, bonus=(p.pos+n>=40)?200:0;
-      await roomRef.update({
-        canRoll:false, dice1:['⚀','⚁','⚂','⚃','⚄','⚅'][n-1], dice2:'✨', lastRoll:n,
-        [`players/${currentAccount.username}/items/magicDice`]:me.items.magicDice-1,
-        [`players/${currentAccount.username}/pos`]:newPos,
-        [`players/${currentAccount.username}/money`]:p.money+bonus,
-        lastEvent:{ id:Date.now(), text:`✨ ${p.name} dùng xúc xắc phép đi ${n} ô!` }
-      });
-      await sleep(250);
-      await handleMyTile(currentAccount.username, newPos);
-    };
-    box.appendChild(b);
-  }
-  const cancel=document.createElement('button'); cancel.className='no'; cancel.textContent='Hủy';
-  cancel.onclick=()=>$('modal').classList.remove('show');
-  box.appendChild(cancel);
-};
+/* PWA + FULLSCREEN + ROTATE */
+if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+let deferredPrompt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('installBtn');if(b)b.style.display='block';});
+if($('installBtn'))$('installBtn').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('installBtn').style.display='none';};
+$('fsBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();if(screen.orientation&&screen.orientation.lock)try{await screen.orientation.lock('landscape');}catch(e){}}catch(e){}};
+$('forcePortraitBtn').onclick=()=>{document.body.classList.add('force-portrait');localStorage.setItem('ctp_fp','1');fitBoard();};
+if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portrait');
 
-function sendQuickChat(text){
-  if(!roomRef) return;
-  roomRef.update({ lastEvent:{ id:Date.now(), text:`💬 ${currentAccount.displayName}: ${text}` } });
-  floatText('💬 '+text, '#0369a1');
-}
-function throwEmote(emoji){
-  if(!roomRef) return;
-  const el=document.createElement('div');
-  el.className='thrown-emote'; el.textContent=emoji;
-  el.style.left=(20+Math.random()*60)+'%'; el.style.top=(25+Math.random()*40)+'%';
-  document.body.appendChild(el); setTimeout(()=>el.remove(),900);
-  vibrate(30); setMascot('🤣');
-  roomRef.update({ lastEvent:{ id:Date.now(), text:`🎯 ${currentAccount.displayName} ném ${emoji}` } });
-}
-
-function closeSubModal(){ $('subModal').classList.remove('show'); }
-$('shopBtn').onclick = async () => {
-  const snap=await db.ref('users/'+currentAccount.username).get(), u=snap.val();
-  $('subTitle').textContent=`🛒 Cửa Hàng (${u.coins||0} xu)`;
-  $('subBody').innerHTML=`
-    <div style="display:flex;flex-direction:column;gap:6px;">
-      <button class="btn btn-gold" onclick="buyItem('magicDice',50)">🎲 Xúc xắc phép — 50 xu</button>
-      <button class="btn btn-gold" onclick="buyItem('taxShield',40)">🛡️ Khiên thuế — 40 xu</button>
-      <button class="btn btn-gold" onclick="buyItem('trap',30)">🍌 Bẫy — 30 xu</button>
-      <button class="btn btn-gold" onclick="buyItem('tomato',10)">🍅 Cà chua — 10 xu</button>
-    </div>`;
-  $('subModal').classList.add('show');
-};
-async function buyItem(type, price){
-  const uRef=db.ref('users/'+currentAccount.username), u=(await uRef.get()).val();
-  if((u.coins||0)<price) return alert('Không đủ xu!');
-  await uRef.update({ coins:u.coins-price });
-  if(roomCode && currentAccount.username){
-    const cur=gameState?.players?.[currentAccount.username]?.items?.[type]||0;
-    await db.ref(`rooms/${roomCode}/players/${currentAccount.username}/items/${type}`).set(cur+1).catch(()=>{});
-  }
-  alert('Mua thành công!');
-  $('shopBtn').click();
-}
-
-$('questBtn').onclick = async () => {
-  const u=(await db.ref('users/'+currentAccount.username).get()).val();
-  $('subTitle').textContent='🎯 Nhiệm Vụ';
-  $('subBody').innerHTML=`
-    <p>🔥 Chuỗi đăng nhập: <b>${u.streak||1} ngày</b></p>
-    <p>🏆 Số ván thắng: <b>${u.wins||0}</b></p>
-    <p style="margin-top:6px;">Điểm danh hôm nay nhận <b>+50 xu</b>.</p>
-    <button class="btn btn-green" onclick="claimQuest()">Nhận thưởng</button>`;
-  $('subModal').classList.add('show');
-};
-async function claimQuest(){
-  const uRef=db.ref('users/'+currentAccount.username), u=(await uRef.get()).val();
-  if(u.questClaimed) return alert('Hôm nay đã nhận rồi!');
-  await uRef.update({ coins:(u.coins||0)+50, questClaimed:true });
-  alert('Đã nhận +50 xu!');
-  closeSubModal(); goToLobby();
-}
-
-$('leaderboardBtn').onclick = async () => {
-  const users=(await db.ref('users').get()).val()||{};
-  const arr=Object.values(users).sort((a,b)=>(b.wins||0)-(a.wins||0)).slice(0,10);
-  $('subTitle').textContent='🏆 Bảng Xếp Hạng';
-  $('subBody').innerHTML=arr.map((u,i)=>`<div style="padding:3px 0;border-bottom:1px solid #eee;"><b>#${i+1} ${u.displayName}</b> — 🏆 ${u.wins||0} thắng • 🪙 ${u.coins||0} xu</div>`).join('')||'Chưa có ai!';
-  $('subModal').classList.add('show');
-};
-
+/* INIT */
 (function init(){
-  const saved=localStorage.getItem('ctp_account');
-  if(saved){
-    try{ currentAccount=JSON.parse(saved); goToLobby(); return; }catch(e){}
-  }
-  $('authScreen').classList.add('active');
-  const p=new URLSearchParams(location.search);
-  if(p.get('room')) $('joinCode').value=p.get('room');
+ const saved=localStorage.getItem('ctp_acc');
+ if(saved){try{acc=JSON.parse(saved);goLobby();return;}catch(e){}}
+ showAuth();
+ const p=new URLSearchParams(location.search);if(p.get('room'))$('joinCode').value=p.get('room');
 })();
