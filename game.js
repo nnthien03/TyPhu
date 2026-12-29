@@ -8,8 +8,16 @@ const firebaseConfig={
   messagingSenderId:"164887013869",
   appId:"1:164887013869:web:8968f85791df586e055fe4"
 };
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
+
+let db=null;
+try{
+  if(typeof firebase==='undefined') throw new Error('Firebase SDK chưa tải');
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+}catch(e){
+  console.error('Firebase init failed:', e);
+}
+
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const COLORS=['#e63946','#2a9d8f','#f4a261','#8338ec'];
@@ -80,10 +88,14 @@ const CHEST=[
 ];
 
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
-let logs=[],lastEv=0,timer=null,turnEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
+let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
 let soundOn=localStorage.getItem('ctp_sound')!=='0';
 $('soundBtn').textContent=soundOn?'🔊':'🔇';
-$('soundBtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('ctp_sound',soundOn?'1':'0');$('soundBtn').textContent=soundOn?'🔊':'🔇';};
+$('soundBtn').onclick=()=>{
+  soundOn=!soundOn;
+  localStorage.setItem('ctp_sound',soundOn?'1':'0');
+  $('soundBtn').textContent=soundOn?'🔊':'🔇';
+};
 
 let audioCtx=null;
 function beep(f,d=.07,t='sine',v=.12){
@@ -134,87 +146,131 @@ function makePlayer(id,name,idx,isBot){
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
-function authErr(t){const b=$('authError');b.textContent='⚠️ '+t;b.style.display='block';setTimeout(()=>b.style.display='none',3000);}
+function authErr(t){
+  const b=$('authError');
+  b.textContent='⚠️ '+t;
+  b.style.display='block';
+}
 
 /* AUTH */
 $('tabLogin').onclick=()=>{
   $('tabLogin').classList.add('active');$('tabRegister').classList.remove('active');
   $('loginForm').classList.remove('hide');$('registerForm').classList.add('hide');
+  $('authError').style.display='none';
 };
 $('tabRegister').onclick=()=>{
   $('tabRegister').classList.add('active');$('tabLogin').classList.remove('active');
   $('loginForm').classList.add('hide');$('registerForm').classList.remove('hide');
+  $('authError').style.display='none';
 };
 
 $('registerBtn').onclick=async()=>{
+  $('authError').style.display='none';
   try{
-    const u=$('regUser').value.trim().toLowerCase(),p=$('regPass').value,n=$('regName').value.trim();
-    if(!u||!p||!n)return authErr('Nhập đủ thông tin');
-    if(u.length<3||p.length<4)return authErr('Tên >=3, mật khẩu >=4 ký tự');
+    if(!db) throw new Error('Firebase chưa sẵn sàng. Kiểm tra mạng và tải lại trang.');
+    const u=$('regUser').value.trim().toLowerCase();
+    const p=$('regPass').value;
+    const n=$('regName').value.trim();
+    if(!u||!p||!n) throw new Error('Nhập đủ thông tin');
+    if(u.length<3) throw new Error('Tên đăng nhập >=3 ký tự');
+    if(p.length<4) throw new Error('Mật khẩu >=4 ký tự');
+
     const s=await db.ref('users/'+u).get();
-    if(s.exists())return authErr('Tên đã tồn tại');
-    await db.ref('users/'+u).set({username:u,password:await hash(p),displayName:n,wins:0});
+    if(s.exists()) throw new Error('Tên đăng nhập đã tồn tại');
+
+    await db.ref('users/'+u).set({
+      username:u,
+      password:await hash(p),
+      displayName:n,
+      wins:0,
+      createdAt:Date.now()
+    });
     acc={username:u,displayName:n};
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
     goLobby();
-  }catch(e){authErr(e.message||e);}
+  }catch(e){
+    console.error(e);
+    authErr(e.message||'Lỗi đăng ký');
+  }
 };
+
 $('loginBtn').onclick=async()=>{
+  $('authError').style.display='none';
   try{
-    const u=$('loginUser').value.trim().toLowerCase(),p=$('loginPass').value;
-    if(!u||!p)return authErr('Nhập đủ thông tin');
+    if(!db) throw new Error('Firebase chưa sẵn sàng. Kiểm tra mạng và tải lại trang.');
+    const u=$('loginUser').value.trim().toLowerCase();
+    const p=$('loginPass').value;
+    if(!u||!p) throw new Error('Nhập đủ thông tin');
+
     const s=await db.ref('users/'+u).get();
-    if(!s.exists())return authErr('Tài khoản không tồn tại');
+    if(!s.exists()) throw new Error('Tài khoản không tồn tại');
     const d=s.val();
-    if(d.password!==await hash(p))return authErr('Sai mật khẩu');
-    acc={username:u,displayName:d.displayName};
+    const hp=await hash(p);
+    if(d.password!==hp) throw new Error('Sai mật khẩu');
+
+    acc={username:u,displayName:d.displayName||u};
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
     goLobby();
-  }catch(e){authErr(e.message||e);}
+  }catch(e){
+    console.error(e);
+    authErr(e.message||'Lỗi đăng nhập');
+  }
 };
+
 $('logoutBtn').onclick=()=>{
   leaveToLobby();
-  localStorage.removeItem('ctp_acc');localStorage.removeItem('ctp_room');
-  acc=null;showAuth();
+  localStorage.removeItem('ctp_acc');
+  localStorage.removeItem('ctp_room');
+  acc=null;
+  showAuth();
 };
 
 function showAuth(){
-  $('lobby').classList.remove('active');$('gameScreen').classList.remove('active');
-  $('authScreen').classList.add('active');document.body.classList.remove('in-game');
+  $('lobby').classList.remove('active');
+  $('gameScreen').classList.remove('active');
+  $('authScreen').classList.add('active');
+  document.body.classList.remove('in-game');
 }
 async function goLobby(){
-  $('authScreen').classList.remove('active');$('gameScreen').classList.remove('active');
-  $('lobby').classList.add('active');document.body.classList.remove('in-game');
-  $('setupBox').classList.remove('hide');$('roomInfo').classList.add('hide');
+  $('authScreen').classList.remove('active');
+  $('gameScreen').classList.remove('active');
+  $('lobby').classList.add('active');
+  document.body.classList.remove('in-game');
+  $('setupBox').classList.remove('hide');
+  $('roomInfo').classList.add('hide');
   if(!acc)return showAuth();
   $('userBadge').textContent=`👤 ${acc.displayName} (${acc.username})`;
   try{
-    const s=await db.ref('users/'+acc.username).get();
-    const d=s.val()||{};
-    $('userStats').textContent=`🏆 ${d.wins||0} trận thắng`;
+    if(db){
+      const s=await db.ref('users/'+acc.username).get();
+      const d=s.val()||{};
+      $('userStats').textContent=`🏆 ${d.wins||0} trận thắng`;
+    }
   }catch(e){}
 }
 
 /* ROOM */
 function code4(){return String(Math.floor(1000+Math.random()*9000));}
 function attach(){
+  if(!db) return;
   if(roomRef&&listener){try{roomRef.off('value',listener);}catch(e){}}
   listener=roomRef.on('value',snap=>{
     if(!snap.exists()){
-      if($('gameScreen').classList.contains('active'))leaveToLobby();
+      if($('gameScreen').classList.contains('active')) leaveToLobby();
       return;
     }
     state=snap.val();
     if(state.status==='playing'){
-      if(!$('gameScreen').classList.contains('active'))goGame();
+      if(!$('gameScreen').classList.contains('active')) goGame();
       else schedule();
     }else updateRoomUI();
   });
 }
 function showRoomUI(){
-  $('setupBox').classList.add('hide');$('roomInfo').classList.remove('hide');
+  $('setupBox').classList.add('hide');
+  $('roomInfo').classList.remove('hide');
   $('roomCode').textContent=roomCode;
   $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(location.href.split('?')[0]+'?room='+roomCode)}`;
   updateRoomUI();
@@ -231,7 +287,9 @@ function updateRoomUI(){
 $('soloBtn').onclick=async()=>{
   try{
     showErr('');
-    const bots=+$('botCount').value,code=code4(),u=acc.username;
+    if(!db) throw new Error('Firebase chưa sẵn sàng');
+    const bots=+$('botCount').value;
+    const code=code4(),u=acc.username;
     const players={};
     players[u]=makePlayer(u,acc.displayName,0,false);
     for(let i=1;i<=bots;i++){
@@ -251,12 +309,16 @@ $('soloBtn').onclick=async()=>{
     localStorage.setItem('ctp_room',code);
     attach();
     goGame();
-  }catch(e){showErr('Không tạo được trận: '+(e.message||e));}
+  }catch(e){
+    console.error(e);
+    showErr('Không tạo được trận: '+(e.message||e));
+  }
 };
 
 $('createBtn').onclick=async()=>{
   try{
     showErr('');
+    if(!db) throw new Error('Firebase chưa sẵn sàng');
     const max=+$('playerCount').value,code=code4(),u=acc.username;
     const st={
       status:'waiting',solo:false,max,host:u,
@@ -272,27 +334,35 @@ $('createBtn').onclick=async()=>{
     localStorage.setItem('ctp_room',code);
     attach();
     showRoomUI();
-  }catch(e){showErr('Không tạo được phòng: '+(e.message||e));}
+  }catch(e){
+    console.error(e);
+    showErr('Không tạo được phòng: '+(e.message||e));
+  }
 };
 
 $('joinBtn').onclick=async()=>{
   try{
     showErr('');
+    if(!db) throw new Error('Firebase chưa sẵn sàng');
     const code=$('joinCode').value.trim();
-    if(!/^\d{4}$/.test(code))throw new Error('Mã phòng phải gồm 4 số');
+    if(!/^\d{4}$/.test(code)) throw new Error('Mã phòng phải gồm 4 số');
     await joinRoom(code);
-  }catch(e){showErr(e.message||e);}
+  }catch(e){
+    console.error(e);
+    showErr(e.message||'Lỗi vào phòng');
+  }
 };
 
 async function joinRoom(code){
+  if(!db) throw new Error('Firebase chưa sẵn sàng');
   const r=db.ref('rooms/'+code);
   const s=await r.get();
-  if(!s.exists())throw new Error('Không tìm thấy phòng '+code);
+  if(!s.exists()) throw new Error('Không tìm thấy phòng '+code);
   const v=s.val(),u=acc.username;
   if(!v.players[u]){
-    if(v.status==='playing')throw new Error('Ván đã bắt đầu rồi');
+    if(v.status==='playing') throw new Error('Ván đã bắt đầu rồi');
     const ids=Object.keys(v.players||{});
-    if(ids.length>=v.max)throw new Error('Phòng đã đầy');
+    if(ids.length>=v.max) throw new Error('Phòng đã đầy');
     await db.ref('rooms/'+code+'/players/'+u).set(makePlayer(u,acc.displayName,ids.length,false));
   }
   roomCode=code;roomRef=r;isHost=(v.host===u);
@@ -300,21 +370,28 @@ async function joinRoom(code){
   const s2=await r.get();
   state=s2.val();
   attach();
-  if(state.status==='playing')goGame();
+  if(state.status==='playing') goGame();
   else showRoomUI();
 }
 
-$('copyCodeBtn').onclick=()=>{navigator.clipboard?.writeText(roomCode);alert('Đã copy: '+roomCode);};
+$('copyCodeBtn').onclick=()=>{
+  try{
+    navigator.clipboard?.writeText(roomCode);
+    alert('Đã copy: '+roomCode);
+  }catch(e){alert('Mã phòng: '+roomCode);}
+};
 $('addBotBtn').onclick=async()=>{
   try{
+    if(!db) throw new Error('Firebase chưa sẵn sàng');
     const s=await roomRef.get(),v=s.val(),ids=Object.keys(v.players||{});
-    if(ids.length>=v.max)return alert('Phòng đủ người');
+    if(ids.length>=v.max) return alert('Phòng đủ người');
     const idx=ids.length,id='bot_'+idx+'_'+Math.random().toString(36).slice(2,5);
     await db.ref('rooms/'+roomCode+'/players/'+id).set(makePlayer(id,BOT_NAMES[(idx-1)%4],idx,true));
   }catch(e){alert(e.message||e);}
 };
 $('startOnlineBtn').onclick=async()=>{
   try{
+    if(!db) throw new Error('Firebase chưa sẵn sàng');
     const s=await roomRef.get(),v=s.val();
     const ids=Object.keys(v.players).sort((a,b)=>v.players[a].joinedAt-v.players[b].joinedAt);
     const st={...v,status:'playing',current:ids[0],canRoll:true,rounds:1,modal:null,lastEvent:{id:Date.now(),text:'🚀 Bàn cờ 3D Việt Nam bắt đầu!'}};
@@ -329,10 +406,11 @@ $('leaveRoomBtn').onclick=()=>{leaveToLobby();};
 /* THOÁT NGAY LẬP TỨC */
 function leaveToLobby(){
   const code=roomCode,host=isHost,u=acc?.username,refR=roomRef;
+  const wasMyTurn=state&&state.current===u;
   if(timer){clearInterval(timer);timer=null;}
   if(refR&&listener){try{refR.off('value',listener);}catch(e){}}
   listener=null;roomRef=null;roomCode=null;isHost=false;state=null;
-  rolling=false;botBusy=false;modalBusy=false;lastModalKey='';lastEv=0;logs=[];turnEnd=0;
+  rolling=false;botBusy=false;modalBusy=false;lastModalKey='';lastEv=0;logs=[];turnEnd=0;skipEnd=0;
   localStorage.removeItem('ctp_room');
   $('modal').classList.remove('show');
   $('exitModal').classList.remove('show');
@@ -345,9 +423,32 @@ function leaveToLobby(){
     $('setupBox').classList.remove('hide');
     $('roomInfo').classList.add('hide');
   }else showAuth();
-  if(code){
-    if(host&&refR)refR.remove().catch(()=>{});
-    else if(u)db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
+  if(code&&db){
+    if(host&&refR) refR.remove().catch(()=>{});
+    else if(u){
+      db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
+      // Nếu đang tới lượt mà rời giữa ván thì báo endTurn cho người kế
+      if(wasMyTurn){
+        db.ref('rooms/'+code).once('value').then(snap=>{
+          if(snap.exists()&&snap.val().status==='playing'){
+            const v=snap.val();
+            const arr=Object.values(v.players||{});
+            const alive=arr.filter(p=>!p.bankrupt);
+            if(alive.length<=1) return;
+            const ordered=arr.sort((a,b)=>a.joinedAt-b.joinedAt);
+            const curIdx=ordered.findIndex(p=>p.id===u);
+            if(curIdx<0) return;
+            let nextIdx=curIdx,guard=0;
+            do{nextIdx=(nextIdx+1)%ordered.length;guard++;}while(ordered[nextIdx].bankrupt&&guard<ordered.length);
+            const next=ordered[nextIdx];
+            db.ref('rooms/'+code).update({
+              current:next.id,canRoll:true,modal:null,
+              lastEvent:{id:Date.now(),text:`🚪 ${u} rời phòng, chuyển lượt cho ${next.name}`}
+            }).catch(()=>{});
+          }
+        }).catch(()=>{});
+      }
+    }
   }
 }
 
@@ -363,15 +464,24 @@ $('rotateExitBtn').onclick=()=>{leaveToLobby();};
 $('tileModalClose').onclick=()=>$('tileModal').classList.remove('show');
 
 function goGame(){
-  $('authScreen').classList.remove('active');$('lobby').classList.remove('active');
-  $('gameScreen').classList.add('active');document.body.classList.add('in-game');
+  $('authScreen').classList.remove('active');
+  $('lobby').classList.remove('active');
+  $('gameScreen').classList.add('active');
+  document.body.classList.add('in-game');
   $('roomBadge').textContent=state?.solo?'Solo vs Máy':'Phòng: '+roomCode;
 
   if(window.Board3D){
-    Board3D.init($('scene3d'));
-    Board3D.setBoard(B);
-    Board3D.clearPlayers();
-    setTimeout(()=>Board3D.resize(),60);
+    Board3D.init($('scene3d')).then(()=>{
+      Board3D.setBoard(B);
+      Board3D.clearPlayers();
+      Board3D.resize();
+      schedule();
+    }).catch(e=>{
+      console.error(e);
+      alert('Không tải được bàn cờ 3D: '+(e.message||e)+'\nKiểm tra mạng rồi tải lại.');
+    });
+  }else{
+    alert('Thiếu file board3d.js');
   }
   schedule();
   startTimer();
@@ -392,9 +502,11 @@ function schedule(){
   requestAnimationFrame(()=>{
     rendPend=false;
     if(!state||!$('gameScreen').classList.contains('active'))return;
-    if(window.Board3D){
-      Board3D.updatePlayers(state.players||{}, state.current, acc.username);
-      Board3D.setActiveTile(state.players?.[state.current]?.pos);
+    if(window.Board3D && window.THREE){
+      try{
+        Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
+        Board3D.setActiveTile(state.players?.[state.current]?.pos);
+      }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();renderModal();renderLog();
   });
@@ -443,21 +555,21 @@ function renderPlayers(){
     let st='';
     if(p.inJail)st+='🚔';
     if(p.bankrupt)st+='👻';
-    const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc.username?' me':'')+(p.bankrupt?' dead':'');
-    return `<div class="${cls}"><div class="pdot" style="background:${p.color}"></div><div class="pinfo"><b>${p.emoji} ${p.name}${p.id===acc.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="money">$${p.money}</span> • 🏠 ${lands} ${p.isBot?'• 🤖':''}</div></div>`;
+    const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc?.username?' me':'')+(p.bankrupt?' dead':'');
+    return `<div class="${cls}"><div class="pdot" style="background:${p.color}"></div><div class="pinfo"><b>${p.emoji} ${p.name}${p.id===acc?.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="money">$${p.money}</span> • 🏠 ${lands} ${p.isBot?'• 🤖':''}</div></div>`;
   }).join('');
 }
 
 function renderInfo(){
   if(!state)return;
   const cur=state.players?.[state.current];
-  const my=state.players?.[acc.username];
+  const my=state.players?.[acc?.username];
   $('roomBadge').textContent=state.solo?'Solo vs Máy':'Phòng: '+roomCode;
 
   if(cur){
-    $('turnInfo').innerHTML=`🎯 Lượt: <b>${cur.emoji} ${cur.name}</b>${cur.id===acc.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40`;
+    $('turnInfo').innerHTML=`🎯 Lượt: <b>${cur.emoji} ${cur.name}</b>${cur.id===acc?.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40`;
     const blocked=!!state.modal||state.gameOver||rolling;
-    $('rollBtn').disabled=!(state.canRoll&&state.current===acc.username&&!blocked);
+    $('rollBtn').disabled=!(state.canRoll&&state.current===acc?.username&&!blocked);
   }else $('rollBtn').disabled=true;
 
   if(my){
@@ -496,7 +608,7 @@ function renderModal(){
   $('modalTitle').textContent=m.title||'';
   $('modalText').textContent=m.text||'';
   const box=$('modalButtons');box.innerHTML='';
-  const mine=m.owner===acc.username||m.owner==='__ALL__';
+  const mine=m.owner===acc?.username||m.owner==='__ALL__';
   (m.buttons||[]).forEach(b=>{
     const btn=document.createElement('button');
     btn.className=b.c||'ok';
@@ -526,18 +638,38 @@ function startTimer(){
     if(!state||state.status!=='playing'||!$('gameScreen').classList.contains('active'))return;
     if(state.gameOver){$('timerBadge').textContent='⏱ --';return;}
     const cur=state.players?.[state.current];
-    if(cur&&cur.id===acc.username&&state.canRoll&&!state.modal&&!rolling){
-      if(!turnEnd)turnEnd=Date.now()+35000;
+    if(!cur)return;
+
+    if(cur.id===acc?.username && state.canRoll && !state.modal && !rolling){
+      if(!turnEnd) turnEnd=Date.now()+35000;
       const rem=Math.max(0,Math.ceil((turnEnd-Date.now())/1000));
       $('timerBadge').textContent=`⏱ ${rem}s`;
       if(rem<=0){turnEnd=0;doRoll();}
-    }else{turnEnd=0;$('timerBadge').textContent='⏱ --';}
-    if(cur&&cur.isBot&&state.canRoll&&!state.modal&&!botBusy&&state.host===acc.username)botTurn();
+    } else if(!cur.isBot && state.host===acc?.username && state.canRoll && !state.modal && !rolling){
+      // Host tự động skip người chơi AFK không phải bot sau 45s
+      if(!skipEnd) skipEnd=Date.now()+45000;
+      const rem=Math.max(0,Math.ceil((skipEnd-Date.now())/1000));
+      $('timerBadge').textContent=`⏱ ${rem}s`;
+      if(rem<=0){
+        skipEnd=0;
+        try{
+          await roomRef.update({canRoll:false,lastEvent:{id:Date.now(),text:`⏰ Hết giờ, bỏ qua lượt ${cur.name}`}});
+          await endTurn();
+        }catch(e){console.error(e);}
+      }
+    } else {
+      turnEnd=0;skipEnd=0;
+      $('timerBadge').textContent='⏱ --';
+    }
+
+    if(cur && cur.isBot && state.canRoll && !state.modal && !botBusy && state.host===acc?.username){
+      botTurn();
+    }
   },900);
 }
 
 async function botTurn(){
-  if(botBusy||!state||state.gameOver)return;
+  if(botBusy||!state||state.gameOver||!db)return;
   botBusy=true;
   try{
     await sleep(600);
@@ -936,30 +1068,13 @@ async function restartSolo(){
 
 /* PWA */
 if('serviceWorker' in navigator){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      try{reg.update();}catch(e){}
+    }).catch(()=>{});
+  });
 }
 let deferredPrompt=null;
 addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredPrompt=e;
-  const b=$('installBtn');if(b)b.style.display='block';
-});
-if($('installBtn')){
-  $('installBtn').onclick=async()=>{
-    if(!deferredPrompt)return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt=null;
-    $('installBtn').style.display='none';
-  };
-}
-
-/* INIT */
-(function init(){
-  const saved=localStorage.getItem('ctp_acc');
-  if(saved){
-    try{acc=JSON.parse(saved);goLobby();return;}catch(e){}
-  }
-  showAuth();
-  const p=new URLSearchParams(location.search);
-  if(p.get('room'))$('joinCode').value=p.get('room');
-})();
+  const b=$('installBtn');if(b)b
