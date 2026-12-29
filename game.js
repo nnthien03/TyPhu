@@ -1077,4 +1077,25 @@ if('serviceWorker' in navigator){
 let deferredPrompt=null;
 addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredPrompt=e;
-  const b=$('installBtn');if(b)b
+  const b=$('installBtn');if(b)b.style.display='block';
+});
+if($('installBtn')){
+  $('installBtn').onclick=async()=>{
+    if(!deferredPrompt)return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt=null;
+    $('installBtn').style.display='none';
+  };
+}
+
+/* INIT */
+(function init(){
+  const saved=localStorage.getItem('ctp_acc');
+  if(saved){
+    try{acc=JSON.parse(saved);goLobby();return;}catch(e){}
+  }
+  showAuth();
+  const p=new URLSearchParams(location.search);
+  if(p.get('room'))$('joinCode').value=p.get('room');
+})();
