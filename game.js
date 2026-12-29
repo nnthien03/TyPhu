@@ -746,3 +746,13 @@ if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portr
  showAuth();
  const p=new URLSearchParams(location.search);if(p.get('room'))$('joinCode').value=p.get('room');
 })();
+/* NÚT THOÁT GAME */
+if ($('exitBtn')) {
+  $('exitBtn').onclick = async () => {
+    const msg = (isHost && state && !state.solo)
+      ? 'Bạn là chủ phòng. Thoát sẽ đóng phòng của tất cả người chơi. Tiếp tục?'
+      : 'Thoát game và về sảnh chính?';
+    if (!confirm(msg)) return;
+    await leaveGame();
+  };
+}
