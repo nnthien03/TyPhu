@@ -14,9 +14,7 @@ try{
   if(typeof firebase==='undefined') throw new Error('Firebase SDK chưa tải');
   firebase.initializeApp(firebaseConfig);
   db=firebase.database();
-}catch(e){
-  console.error('Firebase init failed:', e);
-}
+}catch(e){ console.error('Firebase init failed:',e); }
 
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -146,11 +144,7 @@ function makePlayer(id,name,idx,isBot){
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
-function authErr(t){
-  const b=$('authError');
-  b.textContent='⚠️ '+t;
-  b.style.display='block';
-}
+function authErr(t){const b=$('authError');b.textContent='⚠️ '+t;b.style.display='block';}
 
 /* AUTH */
 $('tabLogin').onclick=()=>{
@@ -174,16 +168,10 @@ $('registerBtn').onclick=async()=>{
     if(!u||!p||!n) throw new Error('Nhập đủ thông tin');
     if(u.length<3) throw new Error('Tên đăng nhập >=3 ký tự');
     if(p.length<4) throw new Error('Mật khẩu >=4 ký tự');
-
     const s=await db.ref('users/'+u).get();
     if(s.exists()) throw new Error('Tên đăng nhập đã tồn tại');
-
     await db.ref('users/'+u).set({
-      username:u,
-      password:await hash(p),
-      displayName:n,
-      wins:0,
-      createdAt:Date.now()
+      username:u,password:await hash(p),displayName:n,wins:0,createdAt:Date.now()
     });
     acc={username:u,displayName:n};
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
@@ -202,13 +190,10 @@ $('loginBtn').onclick=async()=>{
     const u=$('loginUser').value.trim().toLowerCase();
     const p=$('loginPass').value;
     if(!u||!p) throw new Error('Nhập đủ thông tin');
-
     const s=await db.ref('users/'+u).get();
     if(!s.exists()) throw new Error('Tài khoản không tồn tại');
     const d=s.val();
-    const hp=await hash(p);
-    if(d.password!==hp) throw new Error('Sai mật khẩu');
-
+    if(d.password!==await hash(p)) throw new Error('Sai mật khẩu');
     acc={username:u,displayName:d.displayName||u};
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
@@ -427,7 +412,6 @@ function leaveToLobby(){
     if(host&&refR) refR.remove().catch(()=>{});
     else if(u){
       db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
-      // Nếu đang tới lượt mà rời giữa ván thì báo endTurn cho người kế
       if(wasMyTurn){
         db.ref('rooms/'+code).once('value').then(snap=>{
           if(snap.exists()&&snap.val().status==='playing'){
@@ -474,6 +458,8 @@ function goGame(){
     Board3D.init($('scene3d')).then(()=>{
       Board3D.setBoard(B);
       Board3D.clearPlayers();
+      Board3D.resetDice();
+      Board3D.overview(0);
       Board3D.resize();
       schedule();
     }).catch(e=>{
@@ -545,6 +531,11 @@ function showTileInfo(i){
   $('tileModal').classList.add('show');
 }
 window.onTileClick=showTileInfo;
+window.onDiceClick=()=>{
+  if(!state||state.gameOver||rolling||state.modal) return;
+  if(state.current!==acc?.username || !state.canRoll) return;
+  doRoll();
+};
 
 function renderPlayers(){
   if(!state)return;
@@ -556,7 +547,7 @@ function renderPlayers(){
     if(p.inJail)st+='🚔';
     if(p.bankrupt)st+='👻';
     const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc?.username?' me':'')+(p.bankrupt?' dead':'');
-    return `<div class="${cls}"><div class="pdot" style="background:${p.color}"></div><div class="pinfo"><b>${p.emoji} ${p.name}${p.id===acc?.username?' (Bạn)':''}</b> ${st}<br>💰 <span class="money">$${p.money}</span> • 🏠 ${lands} ${p.isBot?'• 🤖':''}</div></div>`;
+    return `<div class="${cls}"><span class="pdot" style="background:${p.color}"></span><b>${p.emoji} ${p.name}${p.id===acc?.username?' ★':''}</b><span class="money">$${p.money}</span><span class="lands">🏠${lands}</span>${p.isBot?'<span>🤖</span>':''}${st}</div>`;
   }).join('');
 }
 
@@ -566,20 +557,16 @@ function renderInfo(){
   const my=state.players?.[acc?.username];
   $('roomBadge').textContent=state.solo?'Solo vs Máy':'Phòng: '+roomCode;
 
+  const myTile=my?B[(my.pos||0)%40]:null;
   if(cur){
-    $('turnInfo').innerHTML=`🎯 Lượt: <b>${cur.emoji} ${cur.name}</b>${cur.id===acc?.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40`;
+    $('turnInfo').innerHTML=
+      `<div>🎯 Lượt: <b>${cur.emoji} ${cur.name}</b>${cur.id===acc?.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40</div>`+
+      `<div class="tline2">📍 Bạn: <b>${myTile?myTile.n:'...'}</b></div>`;
     const blocked=!!state.modal||state.gameOver||rolling;
     $('rollBtn').disabled=!(state.canRoll&&state.current===acc?.username&&!blocked);
-  }else $('rollBtn').disabled=true;
-
-  if(my){
-    const t=B[(my.pos||0)%40];
-    $('myPosBadge').innerHTML=`📍 Bạn đang ở: <b>${t.n}</b>`;
-  }
-
-  if(!rolling){
-    $('dice1').textContent=state.dice1||'⚀';
-    $('dice2').textContent=state.dice2||'⚀';
+  }else{
+    $('turnInfo').innerHTML=`<div>Đang chờ...</div>`;
+    $('rollBtn').disabled=true;
   }
   const ev=state.globalEvent;
   const evt=ev?(ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu'):'';
@@ -593,8 +580,7 @@ function renderLog(){
     lastEv=ev.id;
     logs.push(ev.text);
     if(logs.length>30)logs=logs.slice(-30);
-    $('log').innerHTML=logs.map(t=>`<div>${t}</div>`).join('');
-    $('log').scrollTop=$('log').scrollHeight;
+    $('log').innerHTML=logs.slice(-2).map(t=>`<div>${t}</div>`).join('');
   }
 }
 
@@ -646,7 +632,6 @@ function startTimer(){
       $('timerBadge').textContent=`⏱ ${rem}s`;
       if(rem<=0){turnEnd=0;doRoll();}
     } else if(!cur.isBot && state.host===acc?.username && state.canRoll && !state.modal && !rolling){
-      // Host tự động skip người chơi AFK không phải bot sau 45s
       if(!skipEnd) skipEnd=Date.now()+45000;
       const rem=Math.max(0,Math.ceil((skipEnd-Date.now())/1000));
       $('timerBadge').textContent=`⏱ ${rem}s`;
@@ -672,13 +657,19 @@ async function botTurn(){
   if(botBusy||!state||state.gameOver||!db)return;
   botBusy=true;
   try{
-    await sleep(600);
+    await sleep(500);
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver||st.current!==state.current||!st.canRoll||st.modal)return;
     const bot=st.players[st.current];
     if(!bot||!bot.isBot||bot.bankrupt)return;
+
     const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
+
+    if(window.Board3D){
+      try{ await Board3D.rollDice(d1,d2,750); }catch(e){}
+    }
+
     let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
     if(inJail){
       if(d1===d2){inJail=false;jt=0;}
@@ -945,18 +936,16 @@ async function doRoll(){
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver||st.modal||st.current!==acc.username||!st.canRoll)return;
     rolling=true;renderInfo();
-    const box=$('diceBox');box.classList.add('rolling');
+
+    const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
+    const total=d1+d2;
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-    for(let i=0;i<8;i++){
-      $('dice1').textContent=faces[Math.random()*6|0];
-      $('dice2').textContent=faces[Math.random()*6|0];
-      await sleep(55);
-    }
-    const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0),total=d1+d2;
-    $('dice1').textContent=faces[d1-1];
-    $('dice2').textContent=faces[d2-1];
-    box.classList.remove('rolling');
     sfxRoll();
+
+    if(window.Board3D){
+      try{ await Board3D.rollDice(d1,d2,900); }catch(e){console.error(e);}
+    }
+
     const u=acc.username,me=st.players[u];
     let inJail=me.inJail,jt=me.jailTurns||0,paid=false;
     if(inJail){
@@ -982,11 +971,12 @@ async function doRoll(){
       canRoll:false,lastRoll:total,dice1:faces[d1-1],dice2:faces[d2-1],
       [`players/${u}/pos`]:np,[`players/${u}/money`]:money,
       [`players/${u}/inJail`]:inJail,[`players/${u}/jailTurns`]:jt,
-      lastEvent:{id:Date.now(),text:`🎲 ${me.name} tung ${total}${bonus?' • Qua GO +200$':''}${paid?' • Nộp phạt 50$':''}`}
+      lastEvent:{id:Date.now(),text:`🎲 ${me.name} tung ${d1}+${d2}=${total}${bonus?' • Qua GO +200$':''}${paid?' • Nộp phạt 50$':''}`}
     };
     await roomRef.update(upd);
+    floatText(`🎲 ${d1}+${d2}=${total}`,'#ffd166');
     rolling=false;renderInfo();
-    await sleep(1200);
+    await sleep(400);
     await resolveHuman(u,np);
   }catch(e){console.error(e);rolling=false;renderInfo();}
 }
@@ -1063,7 +1053,7 @@ async function restartSolo(){
   const bots=Math.max(1,Object.keys(state?.players||{}).length-1);
   leaveToLobby();
   $('botCount').value=bots;
-  setTimeout(()=>$('soloBtn').click(),100);
+  setTimeout(()=>$('soloBtn').click(),120);
 }
 
 /* PWA */
