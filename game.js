@@ -96,7 +96,7 @@ function confetti(){const cs=['#ff512f','#ffd166','#22c55e','#3b82f6','#ec4899']
 async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+'_ctp'));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return btoa(s);}}
 
 function makePlayer(id,name,idx,isBot){return{id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],money:1500,pos:0,bankrupt:false,ghost:false,inJail:false,jailTurns:0,isBot,joinedAt:Date.now()+idx};}
-function showErr(t){const b=$('errorBox');b.textContent='⚠️ '+t;b.style.display='block';}
+function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
 function authErr(t){const b=$('authError');b.textContent='⚠️ '+t;b.style.display='block';setTimeout(()=>b.style.display='none',3000);}
 
 /* AUTH */
@@ -420,10 +420,10 @@ function renderLog(){
 function renderModal(){
  if(!state)return;
  const m=state.modal,md=$('modal');
- if(!m){md.classList.remove('show');lastModalKey='';modalBusy=false;const ma=$('mascot');if(ma)ma.textContent='🤖';return;}
+ if(!m){md.classList.remove('show');lastModalKey='';const ma=$('mascot');if(ma)ma.textContent='🤖';return;}
  const key=JSON.stringify(m);
  if(key===lastModalKey&&md.classList.contains('show'))return;
- lastModalKey=key;modalBusy=false;
+ lastModalKey=key;
  const ma=$('mascot');if(ma)ma.textContent=m.title.includes('Tù')?'😱':(m.title.includes('Thuế')||m.title.includes('Thuê'))?'😭':m.title.includes('Cơ Hội')?'🤪':'🤖';
  $('modalTitle').textContent=m.title||'';
  $('modalText').textContent=m.text||'';
@@ -433,12 +433,16 @@ function renderModal(){
   const btn=document.createElement('button');
   btn.className=b.c||'ok';btn.textContent=b.t;btn.disabled=!mine;
   btn.onclick=async()=>{
-   if(modalBusy)return;modalBusy=true;
-   if(b.a==='buy')return doBuy();
-   if(b.a==='up')return doUpgrade();
+   if(modalBusy)return;
    if(b.a==='restart')return restartSolo();
    if(b.a==='lobby')return leaveGame();
-   return doOk();
+   modalBusy=true;
+   try{
+    if(b.a==='buy')await doBuy();
+    else if(b.a==='up')await doUpgrade();
+    else await doOk();
+   }catch(e){console.error(e);}
+   finally{modalBusy=false;}
   };
   box.appendChild(btn);
  });
@@ -457,7 +461,7 @@ function startTimer(){
    const rem=Math.max(0,Math.ceil((turnEnd-Date.now())/1000));
    $('timerBadge').textContent=`⏱ ${rem}s`;
    if(rem<=0){turnEnd=0;doRoll();}
-  }else{turnEnd=0;$('timerBadge').textContent=state.modal?'⏱ --':'⏱ --';}
+  }else{turnEnd=0;$('timerBadge').textContent='⏱ --';}
   if(cur&&cur.isBot&&state.canRoll&&!state.modal&&!botBusy&&state.host===acc.username)botTurn();
  },900);
 }
@@ -485,7 +489,7 @@ async function botTurn(){
    }
   }
   const old=bot.pos%40,np=(old+total)%40,bonus=(old+total>=40)?200:0,money=bot.money+bonus-(paid?50:0);
-  await roomRef.update({canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${bot.id}/pos`]:np,[`players/${bot.id}/money`]:money,[`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}});
+  await roomRef.update({canRoll:false,lastRoll:total,dice1:faces[d1-1],dice2:faces[d2-1],[`players/${bot.id}/pos`]:np,[`players/${bot.id}/money`]:money,[`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}});
   await sleep(250);
   await resolveBot(bot.id,np);
  }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{botBusy=false;}
@@ -613,21 +617,19 @@ function payOrBankrupt(st,pid,amount,ownerId){
 }
 
 async function doBuy(){
- if(modalBusy)return;modalBusy=true;
  try{
-  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver){modalBusy=false;return;}
+  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
   const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos];
   if(me.money>=tile.p){
    sfxBuy();floatText(`-$${tile.p}`,'#ef4444');
    await roomRef.update({[`properties/${pos}`]:{owner:pid,houses:0},[`players/${pid}/money`]:me.money-tile.p,modal:null,lastEvent:{id:Date.now(),text:`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`}});
   }else await roomRef.update({modal:null});
   await endTurn();
- }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{modalBusy=false;}
+ }catch(e){console.error(e);await endTurn().catch(()=>{});}
 }
 async function doUpgrade(){
- if(modalBusy)return;modalBusy=true;
  try{
-  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver){modalBusy=false;return;}
+  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
   const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
   if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<3){
    const cost=Math.floor(tile.p*.5);
@@ -635,11 +637,10 @@ async function doUpgrade(){
    else await roomRef.update({modal:null});
   }else await roomRef.update({modal:null});
   await endTurn();
- }catch(e){console.error(e);await endTurn().catch(()=>{});}finally{modalBusy=false;}
+ }catch(e){console.error(e);await endTurn().catch(()=>{});}
 }
 async function doOk(){
- if(modalBusy)return;modalBusy=true;
- try{await roomRef.update({modal:null});await endTurn();}catch(e){console.error(e);}finally{modalBusy=false;}
+ try{await roomRef.update({modal:null});await endTurn();}catch(e){console.error(e);}
 }
 
 /* ROLL */
