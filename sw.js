@@ -1,11 +1,10 @@
-const CACHE='ctp-3d-v3';
+const CACHE='ctp-3d-v5';
 const ASSETS=['./','./index.html','./style.css','./game.js','./board3d.js','./manifest.json','./icon.svg'];
 
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS).catch(()=>{})));
 });
-
 self.addEventListener('activate',e=>{
   e.waitUntil(
     caches.keys()
@@ -13,13 +12,11 @@ self.addEventListener('activate',e=>{
       .then(()=>self.clients.claim())
   );
 });
-
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(u.origin!==location.origin) return;
   if(e.request.method!=='GET') return;
   if(u.pathname.includes('/rooms')) return;
-
   e.respondWith(
     fetch(e.request).then(res=>{
       if(res && res.status===200){
