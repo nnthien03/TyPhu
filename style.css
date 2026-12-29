@@ -201,3 +201,5 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   body.in-game:not(.force-portrait) #rotateOverlay{display:flex}
   body.in-game:not(.force-portrait) #gameScreen{filter:blur(2px)}
 }
+#speedBtn{opacity:.6}
+#speedBtn.on{opacity:1;background:#f59e0b;color:#111}
