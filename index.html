@@ -16,7 +16,10 @@
     <div class="phone">📱</div>
     <h2>Xoay ngang điện thoại để chơi</h2>
     <p>Game được thiết kế cho màn hình ngang.</p>
-    <button id="forcePortraitBtn">Vẫn chơi dọc</button>
+    <div class="rot-actions">
+      <button id="forcePortraitBtn">Vẫn chơi dọc</button>
+      <button id="rotateExitBtn">🚪 Thoát về sảnh</button>
+    </div>
   </div>
 </div>
 
@@ -24,7 +27,7 @@
   <section id="authScreen" class="screen active">
     <div class="card">
       <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM</h1>
-      <p class="sub">40 ô • Tỉnh thành Việt Nam • Chơi Online & Máy</p>
+      <p class="sub">40 ô • Tỉnh thành Việt Nam • Online & Máy</p>
       <div class="tabs">
         <div class="tab active" id="tabLogin">Đăng nhập</div>
         <div class="tab" id="tabRegister">Đăng ký</div>
@@ -58,7 +61,7 @@
       <div id="setupBox">
         <div class="mode-box solo">
           <h3>🤖 CHƠI VỚI MÁY</h3>
-          <p class="desc">Không cần chờ bạn bè. Bot tự chơi cực hài!</p>
+          <p class="desc">Không cần chờ bạn bè. Bot tự chơi!</p>
           <label>Số Bot</label>
           <select id="botCount">
             <option value="1">1 Bot</option>
@@ -106,26 +109,32 @@
       <div id="board"></div>
     </div>
     <aside id="side">
-     <div id="topbar">
-  <span id="roomBadge">Phòng: ----</span>
-  <span id="eventBadge"></span>
-  <span id="timerBadge">⏱ --</span>
-  <button id="soundBtn" class="mini">🔊</button>
-  <button id="fsBtn" class="mini">⛶</button>
-  <button id="exitBtn" class="mini exit">🚪 Thoát</button>
-</div>
+      <div id="topbar">
+        <span id="roomBadge">Phòng: ----</span>
+        <span id="eventBadge"></span>
+        <span id="timerBadge">⏱ --</span>
+        <button id="soundBtn" class="mini">🔊</button>
+        <button id="zoomBtn" class="mini">🔍</button>
+        <button id="fsBtn" class="mini">⛶</button>
+        <button id="exitBtn" class="mini exit">🚪 Thoát</button>
       </div>
+
       <div id="turnBox">
         <div id="turnInfo">...</div>
-        <div id="diceBox"><span id="dice1">⚀</span><span id="dice2">⚀</span></div>
-        <button id="rollBtn">🎲 TUNG XÚC XẮC</button>
+        <div id="myPos">📍 Bạn: ...</div>
+        <div class="dice-line">
+          <div id="diceBox"><span id="dice1">⚀</span><span id="dice2">⚀</span></div>
+          <button id="rollBtn">🎲 TUNG XÚC XẮC</button>
+        </div>
       </div>
+
       <div id="quick">
         <button onclick="quickChat('Mua đi sợ gì!')">💬 Mua đi!</button>
         <button onclick="throwEmote('🍅')">🍅</button>
         <button onclick="throwEmote('🤣')">🤣</button>
         <button onclick="throwEmote('💩')">💩</button>
       </div>
+
       <div id="playersList"></div>
       <div id="log"></div>
     </aside>
@@ -135,6 +144,27 @@
         <h2 id="modalTitle"></h2>
         <p id="modalText"></p>
         <div id="modalButtons"></div>
+      </div>
+    </div>
+
+    <div id="tileModal" class="modal">
+      <div class="modal-content">
+        <h2 id="tileModalTitle"></h2>
+        <div id="tileModalBody" class="tile-info-body"></div>
+        <div class="modal-btns">
+          <button class="btn blue" id="tileModalClose">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="exitModal" class="modal">
+      <div class="modal-content">
+        <h2>🚪 Thoát ván chơi?</h2>
+        <p id="exitModalText">Thoát sẽ hủy lượt chơi hiện tại và quay về sảnh.</p>
+        <div class="modal-btns">
+          <button class="btn blue" id="exitStayBtn">Ở lại chơi</button>
+          <button class="btn red" id="exitYesBtn">Thoát về sảnh</button>
+        </div>
       </div>
     </div>
   </section>
