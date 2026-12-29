@@ -4,8 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1e90ff">
-  <title>🎲 Cờ Tỷ Phú Hài - VNG Style</title>
-  <link rel="manifest" href='data:application/manifest+json,{"name":"Co Ty Phu Hai","short_name":"TyPhu","display":"standalone","background_color":"%231e90ff","theme_color":"%231e90ff","start_url":"./"}'>
+  <title>🎲 Cờ Tỷ Phú Hài</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -13,11 +12,11 @@
 <body>
   <div id="app">
 
-    <!-- 1. MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+    <!-- AUTH -->
     <div id="authScreen" class="screen active">
       <div class="card">
         <h1 class="game-title">🎲 CỜ TỶ PHÚ HÀI 🤪</h1>
-        <p class="tagline">"Đăng nhập để lưu tiến trình - Lỡ load lại không mất!"</p>
+        <p class="tagline">"Đăng nhập để lưu xu & tiến trình!"</p>
         <div class="tabs">
           <div class="tab active" id="tabLogin">Đăng nhập</div>
           <div class="tab" id="tabRegister">Đăng ký</div>
@@ -34,7 +33,7 @@
           <input type="text" id="regUser" placeholder="Ít nhất 3 ký tự..." maxlength="15">
           <label>Mật khẩu:</label>
           <input type="password" id="regPass" placeholder="Ít nhất 4 ký tự..." maxlength="20">
-          <label>Tên hiển thị trong game:</label>
+          <label>Tên hiển thị:</label>
           <input type="text" id="regName" placeholder="VD: Nguyễn Văn A" maxlength="15">
           <button class="btn btn-green" id="registerBtn">📝 TẠO TÀI KHOẢN</button>
         </div>
@@ -42,7 +41,7 @@
       </div>
     </div>
 
-    <!-- 2. MÀN HÌNH SẢNH CHỜ / TẠO PHÒNG -->
+    <!-- LOBBY -->
     <div id="lobby" class="screen">
       <div class="card">
         <h1 class="game-title">🎲 CỜ TỶ PHÚ HÀI 🤪</h1>
@@ -50,68 +49,104 @@
         <div class="mini-stats" id="userStats"></div>
 
         <div id="setupBox">
-          <label>Chủ đề bàn cờ:</label>
-          <select id="themeSelect">
-            <option value="viet">🇻🇳 Phố Việt Hài Hước</option>
-            <option value="student">🎓 Sinh Viên Nghèo</option>
-            <option value="office">💼 Công Sở Drama</option>
-            <option value="tet">🧧 Tết Về Quê</option>
-          </select>
+          <div class="mode-box solo-box">
+            <h3>🤖 CHƠI VỚI MÁY (1 MÌNH)</h3>
+            <div class="row-2">
+              <div>
+                <label>Số Bot:</label>
+                <select id="botCount">
+                  <option value="1">1 Bot</option>
+                  <option value="2" selected>2 Bot</option>
+                  <option value="3">3 Bot</option>
+                </select>
+              </div>
+              <div>
+                <label>Chủ đề:</label>
+                <select id="soloTheme">
+                  <option value="viet">🇻🇳 Phố Việt</option>
+                  <option value="student">🎓 Sinh Viên</option>
+                  <option value="office">💼 Công Sở</option>
+                  <option value="tet">🧧 Tết Quê</option>
+                </select>
+              </div>
+            </div>
+            <label>Chế độ bàn:</label>
+            <select id="soloMode">
+              <option value="normal">Chuẩn (28 ô - 40 vòng)</option>
+              <option value="speed">⚡ Tốc Độ (16 ô - 20 vòng)</option>
+            </select>
+            <button class="btn btn-green" id="soloBtn">⚔️ VÀO TRẬN VỚI MÁY</button>
+          </div>
 
-          <label>Số người tối đa:</label>
-          <select id="playerCount">
-            <option value="2">2 người</option>
-            <option value="3">3 người</option>
-            <option value="4" selected>4 người</option>
-          </select>
+          <div class="divider">── HOẶC CHƠI ONLINE BẠN BÈ ──</div>
 
-          <label>Chế độ chơi:</label>
-          <select id="modeSelect">
-            <option value="normal">Chuẩn (28 ô - 40 vòng)</option>
-            <option value="speed">⚡ Tốc Độ (16 ô - 20 vòng)</option>
-          </select>
-
-          <button class="btn btn-primary" id="createBtn">🏠 TẠO PHÒNG MỚI</button>
-          <div class="divider">── HOẶC VÀO PHÒNG CÓ SẴN ──</div>
-          <label>Mã phòng (4 số):</label>
-          <input type="text" id="joinCode" placeholder="VD: 4821" maxlength="4" inputmode="numeric">
-          <button class="btn btn-secondary" id="joinBtn">🚪 VÀO PHÒNG</button>
+          <div class="mode-box online-box">
+            <h3>👥 ONLINE BẠN BÈ</h3>
+            <div class="row-2">
+              <div>
+                <label>Chủ đề:</label>
+                <select id="themeSelect">
+                  <option value="viet">🇻🇳 Phố Việt</option>
+                  <option value="student">🎓 Sinh Viên</option>
+                  <option value="office">💼 Công Sở</option>
+                  <option value="tet">🧧 Tết Quê</option>
+                </select>
+              </div>
+              <div>
+                <label>Tối đa:</label>
+                <select id="playerCount">
+                  <option value="2">2 người</option>
+                  <option value="3">3 người</option>
+                  <option value="4" selected>4 người</option>
+                </select>
+              </div>
+            </div>
+            <label>Chế độ bàn:</label>
+            <select id="modeSelect">
+              <option value="normal">Chuẩn (28 ô - 40 vòng)</option>
+              <option value="speed">⚡ Tốc Độ (16 ô - 20 vòng)</option>
+            </select>
+            <button class="btn btn-primary" id="createBtn">🏠 TẠO PHÒNG MỚI</button>
+            <label style="margin-top:8px;">Mã phòng:</label>
+            <input type="text" id="joinCode" placeholder="VD: 4821" maxlength="4" inputmode="numeric">
+            <button class="btn btn-secondary" id="joinBtn">🚪 VÀO PHÒNG</button>
+          </div>
 
           <div class="row-btns">
             <button class="btn btn-gold" id="shopBtn">🛒 Cửa Hàng</button>
             <button class="btn btn-secondary" id="questBtn">🎯 Nhiệm Vụ</button>
           </div>
           <button class="btn btn-gold" id="leaderboardBtn">🏆 Bảng Xếp Hạng</button>
-          <button class="btn btn-danger" id="logoutBtn" style="margin-top:14px;">🚪 ĐĂNG XUẤT</button>
+          <button class="btn btn-danger" id="logoutBtn" style="margin-top:10px;">🚪 ĐĂNG XUẤT</button>
           <div id="errorBox" class="error-box"></div>
         </div>
 
-        <div id="roomInfo" style="display:none; margin-top:12px; text-align:center;">
-          <p style="font-size:13px;color:#475569;">Chia sẻ mã hoặc quét QR cho bạn bè:</p>
+        <div id="roomInfo" style="display:none; margin-top:10px; text-align:center;">
           <div id="roomCode">----</div>
-          <img id="qrImg" alt="QR" style="width:130px;height:130px;border-radius:10px;border:2px solid #ffd166;margin:5px auto;display:block;">
-          <button class="btn btn-secondary" id="copyCodeBtn" style="padding:8px;">📋 Copy Mã Phòng</button>
-          <p id="waitingText" style="font-size:13px;color:#475569;margin:10px 0;"></p>
+          <img id="qrImg" alt="QR" style="width:120px;height:120px;border-radius:10px;border:2px solid #ffd166;margin:4px auto;display:block;">
+          <button class="btn btn-secondary" id="copyCodeBtn" style="padding:7px;">📋 Copy Mã Phòng</button>
+          <p id="waitingText" style="font-size:13px;color:#475569;margin:8px 0;"></p>
           <button class="btn btn-gold" id="startOnlineBtn">🚀 BẮT ĐẦU CHƠI</button>
-          <button class="btn btn-secondary" id="addBotBtn" style="margin-top:8px;">🤖 Thêm Bot Chơi Cùng</button>
-          <button class="btn btn-danger" id="leaveRoomBtn" style="margin-top:8px;">🚪 RỜI PHÒNG</button>
+          <button class="btn btn-green" id="addBotBtn" style="margin-top:6px;">🤖 Thêm Bot</button>
+          <button class="btn btn-danger" id="leaveRoomBtn" style="margin-top:6px;">🚪 RỜI PHÒNG</button>
           <div id="errorBox2" class="error-box"></div>
         </div>
       </div>
     </div>
 
-    <!-- 3. MÀN HÌNH CHƠI GAME -->
+    <!-- GAME -->
     <div id="gameScreen" class="screen">
       <header id="topBar">
         <span id="roomBadge">Phòng: ----</span>
-        <span id="eventBadge" style="color:#ffd166;font-weight:bold;"></span>
+        <span id="eventBadge"></span>
         <span id="turnInfo">...</span>
-        <span id="timerBadge">⏱ 35s</span>
+        <span id="timerBadge">⏱ --</span>
+        <button id="soundBtn" class="mini-btn">🔊</button>
       </header>
 
       <div id="boardWrap">
         <div id="board"></div>
-        <div id="mascot" title="Mascot">🤖</div>
+        <div id="mascot">🤖</div>
       </div>
 
       <div id="controls">
@@ -125,17 +160,17 @@
 
         <div class="quick-actions">
           <button class="qa-btn" onclick="sendQuickChat('Mua đi sợ gì!')">💬 Mua đi!</button>
-          <button class="qa-btn" onclick="throwEmote('🍅')">🍅 Ném cà chua</button>
+          <button class="qa-btn" onclick="throwEmote('🍅')">🍅 Cà chua</button>
           <button class="qa-btn" onclick="throwEmote('🤣')">🤣 Cười</button>
           <button class="qa-btn" onclick="throwEmote('💩')">💩 Phân</button>
-          <button class="qa-btn" id="magicDiceBtn">🎲 Xúc xắc ma thuật</button>
+          <button class="qa-btn" id="trapBtn">🍌 Đặt bẫy</button>
+          <button class="qa-btn" id="magicDiceBtn">🎲 Xúc xắc phép</button>
         </div>
 
         <div id="playersList"></div>
         <div id="log"></div>
       </div>
 
-      <!-- MODAL SỰ KIỆN -->
       <div id="modal" class="modal">
         <div class="modal-content">
           <h2 id="modalTitle"></h2>
@@ -145,17 +180,16 @@
       </div>
     </div>
 
-    <!-- MODAL PHỤ (SHOP / QUEST / LEADERBOARD) -->
+    <!-- SUB MODAL -->
     <div id="subModal" class="modal">
       <div class="modal-content">
         <h2 id="subTitle"></h2>
-        <div id="subBody" style="max-height:55vh;overflow-y:auto;text-align:left;font-size:14px;margin-bottom:14px;"></div>
-        <button class="btn btn-secondary" onclick="document.getElementById('subModal').classList.remove('show')">Đóng</button>
+        <div id="subBody" style="max-height:55vh;overflow-y:auto;text-align:left;font-size:14px;margin-bottom:12px;"></div>
+        <button class="btn btn-secondary" onclick="closeSubModal()">Đóng</button>
       </div>
     </div>
 
   </div>
-
   <script src="game.js"></script>
 </body>
 </html>
