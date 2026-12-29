@@ -8,6 +8,30 @@ window.Board3D = (function(){
   let raycaster, pointer;
   const CELL = 1.0;
 
+  const THREE_CDNS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://unpkg.com/three@0.128.0/build/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+  ];
+
+  function loadThree(){
+    if(window.THREE) return Promise.resolve(window.THREE);
+    if(loadThree._p) return loadThree._p;
+    loadThree._p = new Promise((resolve, reject)=>{
+      let idx=0;
+      function next(){
+        if(idx>=THREE_CDNS.length) return reject(new Error('Không tải được Three.js'));
+        const s=document.createElement('script');
+        s.src=THREE_CDNS[idx++];
+        s.onload=()=> window.THREE ? resolve(window.THREE) : next();
+        s.onerror=()=> next();
+        document.head.appendChild(s);
+      }
+      next();
+    });
+    return loadThree._p;
+  }
+
   function cellPos(i){
     const coords=[];
     for(let c=1;c<=11;c++) coords.push({r:11,c});
@@ -81,12 +105,16 @@ window.Board3D = (function(){
 
   function makeTree(x,z,s){
     const g=new THREE.Group();
-    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12*s,0.16*s,0.6*s,8),
-      new THREE.MeshStandardMaterial({color:0x5b3a1e, roughness:.9}));
+    const trunk=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.12*s,0.16*s,0.6*s,8),
+      new THREE.MeshStandardMaterial({color:0x5b3a1e, roughness:.9})
+    );
     trunk.position.y=0.3*s; g.add(trunk);
     for(let i=0;i<3;i++){
-      const cone=new THREE.Mesh(new THREE.ConeGeometry((0.8-i*0.18)*s, (1.1-i*0.15)*s, 10),
-        new THREE.MeshStandardMaterial({color:0x1f7a4d, roughness:.85}));
+      const cone=new THREE.Mesh(
+        new THREE.ConeGeometry((0.8-i*0.18)*s, (1.1-i*0.15)*s, 10),
+        new THREE.MeshStandardMaterial({color:0x1f7a4d, roughness:.85})
+      );
       cone.position.y=(0.85+i*0.55)*s;
       g.add(cone);
     }
@@ -94,17 +122,23 @@ window.Board3D = (function(){
     return g;
   }
 
-  function init(cv){
+  async function init(cv){
+    await loadThree();
     if(initialized){ resize(); return; }
     initialized=true;
     canvas=cv;
-    renderer=new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
+
+    try{
+      renderer=new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
+    }catch(e){
+      throw new Error('Trình duyệt không hỗ trợ WebGL');
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
-    renderer.outputEncoding=THREE.sRGBEncoding;
+    if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
     scene=new THREE.Scene();
     scene.background=new THREE.Color(0x0a2740);
-    scene.fog=new THREE.Fog(0x123a5a, 22, 42);
+    if(THREE.Fog) scene.fog=new THREE.Fog(0x123a5a, 22, 42);
 
     camera=new THREE.PerspectiveCamera(42, 1, 0.1, 120);
     camera.position.set(0, 14.5, 14.5);
@@ -118,7 +152,6 @@ window.Board3D = (function(){
     fill.position.set(-10, 10, -8);
     scene.add(fill);
 
-    // nền băng
     const ground=new THREE.Mesh(
       new THREE.CircleGeometry(34, 48),
       new THREE.MeshStandardMaterial({color:0x9ed8f0, roughness:.95})
@@ -127,7 +160,6 @@ window.Board3D = (function(){
     ground.position.y=-0.55;
     scene.add(ground);
 
-    // cây thông xung quanh
     const treePos=[
       [-11,-9,1.1],[-14,-4,1.2],[-13,3,1.0],[-10,9,1.15],
       [11,-10,1.1],[14,-4,1.2],[13,4,1.0],[10,10,1.15],
@@ -136,7 +168,6 @@ window.Board3D = (function(){
     ];
     treePos.forEach(p=>scene.add(makeTree(p[0],p[1],p[2])));
 
-    // tuyết rơi
     const snowGeo=new THREE.BufferGeometry();
     const snowCount=260, pos=new Float32Array(snowCount*3);
     for(let i=0;i<snowCount;i++){
@@ -146,7 +177,10 @@ window.Board3D = (function(){
       snowData.push({speed:0.8+Math.random()*1.4});
     }
     snowGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
-    snowPoints=new THREE.Points(snowGeo, new THREE.PointsMaterial({color:0xffffff, size:0.13, transparent:true, opacity:0.85}));
+    snowPoints=new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({color:0xffffff, size:0.13, transparent:true, opacity:0.85})
+    );
     scene.add(snowPoints);
 
     boardGroup=new THREE.Group();
@@ -164,7 +198,7 @@ window.Board3D = (function(){
 
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('resize', resize);
-
+    resize();
     animateLoop();
   }
 
@@ -173,7 +207,6 @@ window.Board3D = (function(){
     if(boardData) return;
     boardData=B;
 
-    // đế bàn gỗ
     const base=new THREE.Mesh(
       new THREE.BoxGeometry(12.0,0.45,12.0),
       new THREE.MeshStandardMaterial({color:0x7a3b1e, roughness:.8})
@@ -188,7 +221,6 @@ window.Board3D = (function(){
     rim.position.y=0.05;
     boardGroup.add(rim);
 
-    // sàn trung tâm xanh băng
     const centerFloor=new THREE.Mesh(
       new THREE.PlaneGeometry(9.0,9.0),
       new THREE.MeshStandardMaterial({color:0x3f83a8, roughness:.7})
@@ -220,7 +252,10 @@ window.Board3D = (function(){
       else if(t.t==='lux') sideCol='#be185d';
       else if(t.t==='s') sideCol='#334155';
       else if(t.t==='u') sideCol='#3730a3';
-      const sideMat=new THREE.MeshStandardMaterial({color:new THREE.Color(sideCol).multiplyScalar(0.65), roughness:.75});
+      const sideMat=new THREE.MeshStandardMaterial({
+        color:new THREE.Color(sideCol).multiplyScalar(0.65),
+        roughness:.75
+      });
 
       const geo=new THREE.BoxGeometry(CELL-0.08, 0.32, CELL-0.08);
       const mesh=new THREE.Mesh(geo, [sideMat,sideMat,topMat,sideMat,sideMat,sideMat]);
@@ -253,8 +288,10 @@ window.Board3D = (function(){
     g.add(ring);
     g.userData.ring=ring;
 
-    const bodyMat=new THREE.MeshStandardMaterial({color:col, roughness:.5, transparent:true});
-    const body=new THREE.Mesh(new THREE.CylinderGeometry(0.20,0.27,0.55,16), bodyMat);
+    const body=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.20,0.27,0.55,16),
+      new THREE.MeshStandardMaterial({color:col, roughness:.5, transparent:true})
+    );
     body.position.y=0.48;
     g.add(body);
 
@@ -296,6 +333,7 @@ window.Board3D = (function(){
   }
 
   function clearPlayers(){
+    if(!initialized) return;
     Object.values(playerObjs).forEach(o=>playersGroup.remove(o));
     playerObjs={};
     anims=[];
@@ -314,7 +352,6 @@ window.Board3D = (function(){
     if(!initialized) return;
     const list=Object.values(players || {});
 
-    // xóa người không còn
     Object.keys(playerObjs).forEach(id=>{
       if(!players[id]){ playersGroup.remove(playerObjs[id]); delete playerObjs[id]; }
     });
@@ -332,7 +369,6 @@ window.Board3D = (function(){
         playerObjs[p.id]=obj;
       }
 
-      // cập nhật vị trí nếu thay đổi
       const newPos=p.pos % 40;
       if(newPos !== obj.userData.logicalPos && !obj.userData.moving){
         const old=obj.userData.logicalPos;
@@ -347,10 +383,8 @@ window.Board3D = (function(){
         }
       }
 
-      // ghost
       setGhost(obj, !!p.bankrupt);
 
-      // vòng sáng người đang tới lượt
       const ring=obj.userData.ring;
       if(ring){
         ring.material.opacity = (p.id===currentId) ? 1 : 0.25;
@@ -409,7 +443,7 @@ window.Board3D = (function(){
           start=target.clone();
           target=cellPos(queue.shift());
           t0=performance.now();
-          return true; // tiếp tục
+          return true;
         }
         obj.userData.moving=false;
         return false;
@@ -464,12 +498,11 @@ window.Board3D = (function(){
 
   function animateLoop(){
     requestAnimationFrame(animateLoop);
-    const now=performance.now();
     const active=document.getElementById('gameScreen')?.classList.contains('active');
     if(!active) return;
+    const now=performance.now();
     updateAnims(now);
 
-    // tuyết rơi
     if(snowPoints){
       const arr=snowPoints.geometry.attributes.position.array;
       for(let i=0;i<snowData.length;i++){
@@ -483,7 +516,6 @@ window.Board3D = (function(){
       snowPoints.geometry.attributes.position.needsUpdate=true;
     }
 
-    // nhấp nháy vòng sáng ô active / người chơi
     renderer.render(scene, camera);
   }
 
