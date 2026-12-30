@@ -286,8 +286,67 @@ const CHEST = [
 ];
 
 // Tốc độ nhân vật đi từng ô (ms/ô) — chậm rõ rệt
-const STEP_MS=520;
-const DICE_MS=1350;
+let speedMult = localStorage.getItem("ctp_speed") === "2" ? 2 : 1;
+let STEP_MS = speedMult === 2 ? 240 : 520;
+let DICE_MS = speedMult === 2 ? 650 : 1350;
+let autoPlay = false, autoBusy = false;
+
+function applySpeedUI(){
+  STEP_MS = speedMult === 2 ? 240 : 520;
+  DICE_MS = speedMult === 2 ? 650 : 1350;
+  if(window.Board3D && Board3D.setSpeed) Board3D.setSpeed(speedMult);
+  const sb = $("speedBtn");
+  if(sb){
+    sb.textContent = speedMult === 2 ? "⏩ x2 ON" : "⏩ x2";
+    sb.style.background = speedMult === 2 ? "#f59e0b" : "";
+    sb.style.color = speedMult === 2 ? "#000" : "";
+  }
+}
+if($("speedBtn")){
+  applySpeedUI();
+  $("speedBtn").onclick = ()=>{
+    speedMult = speedMult === 2 ? 1 : 2;
+    localStorage.setItem("ctp_speed", String(speedMult));
+    applySpeedUI();
+  };
+}
+if($("autoBtn")){
+  $("autoBtn").onclick = ()=>{
+    autoPlay = !autoPlay;
+    const ab = $("autoBtn");
+    ab.textContent = autoPlay ? "🤖 Đang tự chơi" : "🤖 Tự chơi";
+    ab.style.background = autoPlay ? "#22c55e" : "";
+    ab.style.color = autoPlay ? "#000" : "";
+    if(autoPlay) checkAutoTurn();
+  };
+}
+
+async function checkAutoTurn(){
+  if(!autoPlay || autoBusy || !state || state.gameOver || !db || !acc) return;
+  const myId = acc.username;
+  if(state.current !== myId) return;
+  autoBusy = true;
+  try{
+    await sleep(speedMult === 2 ? 350 : 750);
+    if(!autoPlay || !state || state.current !== myId) return;
+    // Nếu đang hiện bảng chọn mua đất / nâng cấp / OK
+    if(state.modal && state.modal.owner === myId){
+      const btns = state.modal.buttons || [];
+      const me = state.players?.[myId];
+      const tile = B[me?.pos % 40];
+      const pr = state.properties?.[me?.pos % 40];
+      let pick = btns[btns.length - 1]?.a || "ok";
+      if(btns.some(x=>x.a==="buy") && me && tile && me.money >= tile.p + 150) pick = "buy";
+      else if(btns.some(x=>x.a==="upg") && me && tile && me.money >= Math.floor(tile.p*0.5) + 200) pick = "upg";
+      else if(btns.some(x=>x.a==="bail") && me && me.money >= 250) pick = "bail";
+      const modalEl = document.querySelector('#modalBtns button[data-act="' + pick + '"]') || document.querySelector('#modalBtns button');
+      if(modalEl) modalEl.click();
+    } else if(state.canRoll && !rolling && $("rollBtn") && !$("rollBtn").disabled){
+      $("rollBtn").click();
+    }
+  }catch(e){console.error(e);}
+  finally{ autoBusy = false; }
+}
 
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
 let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
@@ -666,6 +725,7 @@ function goGame(){
       if(Board3D.clearBuildings) Board3D.clearBuildings();
       if(Board3D.clearOwners) Board3D.clearOwners();
       Board3D.resetDice();
+      if(Board3D.setSpeed) Board3D.setSpeed(speedMult);
       Board3D.overview(0);
       Board3D.resize();
       schedule();
@@ -713,6 +773,7 @@ function schedule(){
       }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();renderModal();renderLog();
+    if(autoPlay) setTimeout(checkAutoTurn, 300);
   });
 }
 

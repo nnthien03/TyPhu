@@ -12,7 +12,8 @@ window.Board3D = (function(){
   let diceMeshes=[], diceShadows=[], diceGlow=null, diceAnim=null;
   let camMode='overview', overviewTimer=null;
   const CELL=1.0;
-  const STEP_DUR=520;
+  let STEP_DUR=520;
+  function setSpeed(mult){ STEP_DUR = mult > 1 ? 240 : 520; }
 
   let camState={px:0,py:16,pz:10,lx:0,ly:0,lz:0};
   let camFrom=null, camTo=null, camT0=0, camDur=0;
@@ -1340,5 +1341,5 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners };
+  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners, setSpeed };
 })();
