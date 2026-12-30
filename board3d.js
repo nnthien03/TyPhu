@@ -10,7 +10,7 @@ window.Board3D = (function(){
   let initialized=false, boardData=null, diceBuilt=false;
   let raycaster, pointer;
   let diceMeshes=[], diceShadows=[], diceGlow=null, diceAnim=null;
-  let camMode='overview', overviewTimer=null, userZoom=1.0, pinchDist=0;
+  let camMode='overview', overviewTimer=null, userZoom=1.0, pinchDist=0, camYaw=0, camLockOverview=false, isDragging=false, lastDragX=0;
   const CELL=1.0;
   let STEP_DUR=520;
   function setSpeed(mult){ STEP_DUR = mult > 1 ? 240 : 520; }
@@ -807,6 +807,18 @@ window.Board3D = (function(){
         }
       }, {passive:false});
       canvas.addEventListener('touchend', ()=>{ pinchDist=0; });
+      canvas.addEventListener('pointerdown', e=>{
+        if(e.isPrimary){ isDragging=true; lastDragX=e.clientX; }
+      });
+      window.addEventListener('pointermove', e=>{
+        if(isDragging && !pinchDist){
+          const d = e.clientX - lastDragX;
+          camYaw -= d * 0.008;
+          lastDragX = e.clientX;
+          applyCam();
+        }
+      });
+      window.addEventListener('pointerup', ()=>{ isDragging=false; });
       window.addEventListener('resize', resize);
       resize();
       animateLoop();
@@ -1197,6 +1209,13 @@ window.Board3D = (function(){
           if(body) body.scale.set(1,1,1);
           anims.splice(i,1);
         }
+      } else if(a.type==='emote'){
+        a.obj.position.y = 2.15 + Math.sin(Math.min(1, t * 2.5) * Math.PI * 0.5) * 0.45;
+        a.obj.material.opacity = t > 0.75 ? Math.max(0, (1 - t) / 0.25) : 1;
+        if(t >= 1){
+          if(a.parent) a.parent.remove(a.obj);
+          anims.splice(i, 1);
+        }
       } else if(a.type==='pop'){
         if (now < a.t0) continue;
         const pt = Math.min(1, (now - a.t0) / a.dur);
@@ -1212,8 +1231,11 @@ window.Board3D = (function(){
   
   function applyCam(){
     if(!camera) return;
-    const dx = camState.px - camState.lx, dy = camState.py - camState.ly, dz = camState.pz - camState.lz;
-    camera.position.set(camState.lx + dx * userZoom, camState.ly + dy * userZoom, camState.lz + dz * userZoom);
+    const dx = (camState.px - camState.lx) * userZoom;
+    const dy = (camState.py - camState.ly) * userZoom;
+    const dz = (camState.pz - camState.lz) * userZoom;
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+    camera.position.set(camState.lx + dx * cosY + dz * sinY, camState.ly + dy, camState.lz - dx * sinY + dz * cosY);
     camera.lookAt(camState.lx,camState.ly,camState.lz);
   }
   function tweenCamera(px,py,pz,lx,ly,lz,dur=650){
@@ -1270,7 +1292,7 @@ window.Board3D = (function(){
   }
 
   function focusOnTile(pos,dur=450){
-    if(!initialized) return;
+    if(!initialized || camLockOverview) return;
     camMode='focus';
     if(overviewTimer){clearTimeout(overviewTimer);overviewTimer=null;}
     const p=worldOf(pos);
@@ -1388,5 +1410,40 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners, setSpeed };
+  function showEmote(pid, emoji){
+    const obj = playerObjs[pid];
+    if(!obj || !emoji) return;
+    if(obj.userData.emoteSprite){
+      obj.remove(obj.userData.emoteSprite);
+      obj.userData.emoteSprite = null;
+    }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.arc(64, 60, 50, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#f59e0b'; ctx.stroke();
+    ctx.font = '76px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 64, 64);
+    const tex = new THREE.CanvasTexture(cv);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false}));
+    sp.scale.set(0.85, 0.85, 1);
+    sp.position.y = 2.25;
+    obj.add(sp);
+    obj.userData.emoteSprite = sp;
+    anims.push({ type:'emote', obj:sp, parent:obj, t0:performance.now(), dur:2400 });
+  }
+
+  function toggleCamMode(){
+    camLockOverview = !camLockOverview;
+    camYaw = 0; userZoom = 1.0;
+    overview(500);
+    return camLockOverview;
+  }
+
+  function resetCam(){
+    camYaw = 0; userZoom = 1.0;
+    overview(500);
+  }
+
+  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners, setSpeed, showEmote, toggleCamMode, resetCam };
 })();

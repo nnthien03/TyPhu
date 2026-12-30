@@ -736,6 +736,25 @@ $('forcePortraitBtn').onclick=()=>{
 if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portrait');
 
 let lastHouses={}, lastOwners={};
+let lastEmoteId = 0, lastEmoteSent = 0;
+if($("camBtn")){
+  $("camBtn").onclick = ()=>{
+    if(window.Board3D && Board3D.toggleCamMode){
+      const locked = Board3D.toggleCamMode();
+      $("camBtn").textContent = locked ? "🎥 Toàn cảnh" : "🎥 Bám theo";
+      tone(620, 0.06, "sine", 0.1);
+    }
+  };
+}
+document.querySelectorAll("#emoteBar button").forEach(btn=>{
+  btn.onclick = async()=>{
+    if(!roomRef || !acc || Date.now() - lastEmoteSent < 1000) return;
+    lastEmoteSent = Date.now();
+    const em = btn.getAttribute("data-em");
+    try{ await roomRef.update({ emote: { id: Date.now(), pid: acc.username, emoji: em } }); }catch(e){}
+  };
+});
+
 function schedule(){
   if(rendPend)return;rendPend=true;
   requestAnimationFrame(()=>{
@@ -745,6 +764,11 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
+        if(state.emote && state.emote.id && state.emote.id !== lastEmoteId){
+          lastEmoteId = state.emote.id;
+          if(Board3D.showEmote) Board3D.showEmote(state.emote.pid, state.emote.emoji);
+          tone(740, 0.07, "sine", 0.09, 0, 1040);
+        }
         const props = state.properties || {};
         for(let i=0; i<40; i++){
           const h = props[i]?.houses || 0;
