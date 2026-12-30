@@ -767,6 +767,7 @@ window.Board3D = (function(){
         const g = new THREE.Group();
         buildingsGroup.add(g);
         buildingGroups.push(g);
+      }
 
       raycaster=new THREE.Raycaster();
       pointer=new THREE.Vector2();
@@ -1328,3 +1329,4 @@ window.Board3D = (function(){
   }
 
   return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners };
+})();
