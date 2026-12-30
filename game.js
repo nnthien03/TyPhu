@@ -85,23 +85,9 @@ const CHEST=[
  {x:'👮 Chạy quá tốc độ! Vào tù',f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}}
 ];
 
-const STEP_MS=600;
-const DICE_MS=1400;
-
-// Chế độ x2: bật thì mọi chuyển động nhanh gấp đôi, lưu riêng trên từng máy
-window.gameSpeed=localStorage.getItem('ctp_speed')==='2'?2:1;
-const spd=ms=>ms/window.gameSpeed;
-function showSpeed(){
-  const on=window.gameSpeed===2;
-  $('speedBtn').classList.toggle('on',on);
-  $('speedBtn').setAttribute('aria-pressed',on);
-}
-showSpeed();
-$('speedBtn').onclick=()=>{
-  window.gameSpeed=window.gameSpeed===2?1:2;
-  localStorage.setItem('ctp_speed',window.gameSpeed);
-  showSpeed();
-};
+// Tốc độ nhân vật đi từng ô (ms/ô) — chậm rõ rệt
+const STEP_MS=520;
+const DICE_MS=1000;
 
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
 let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
@@ -164,7 +150,6 @@ function makePlayer(id,name,idx,isBot){
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
 function authErr(t){const b=$('authError');b.textContent='⚠️ '+t;b.style.display='block';}
 
-/* AUTH */
 $('tabLogin').onclick=()=>{
   $('tabLogin').classList.add('active');$('tabRegister').classList.remove('active');
   $('loginForm').classList.remove('hide');$('registerForm').classList.add('hide');
@@ -254,7 +239,6 @@ async function goLobby(){
   }catch(e){}
 }
 
-/* ROOM */
 function code4(){return String(Math.floor(1000+Math.random()*9000));}
 function attach(){
   if(!db) return;
@@ -406,7 +390,6 @@ $('startOnlineBtn').onclick=async()=>{
 };
 $('leaveRoomBtn').onclick=()=>{leaveToLobby();};
 
-/* THOÁT NGAY LẬP TỨC */
 function leaveToLobby(){
   const code=roomCode,host=isHost,u=acc?.username,refR=roomRef;
   const wasMyTurn=state&&state.current===u;
@@ -510,7 +493,6 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
-        Board3D.setHouses(state.properties||{},state.players||{});
       }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();renderModal();renderLog();
@@ -541,7 +523,7 @@ function showTileInfo(i){
   if(t.a)rows.push(`<div class="row2"><span class="k">Tiền phạt</span><span class="v">$${t.a}</span></div>`);
   if(pr&&owner){
     rows.push(`<div class="row2"><span class="k">Chủ sở hữu</span><span class="v">${owner.emoji} ${owner.name}</span></div>`);
-    if(t.t==='p')rows.push(`<div class="row2"><span class="k">Nhà</span><span class="v">${LV[pr.houses||0]}</span></div>`);
+    if(t.t==='p')rows.push(`<div class="row2"><span class="k">Nhà</span><span class="v">Cấp ${pr.houses||0}</span></div>`);
   }else if(t.p||t.t==='s'||t.t==='u'){
     rows.push(`<div class="row2"><span class="k">Chủ sở hữu</span><span class="v">Chưa có</span></div>`);
   }
@@ -554,6 +536,19 @@ window.onDiceClick=()=>{
   if(!state||state.gameOver||rolling||state.modal) return;
   if(state.current!==acc?.username || !state.canRoll) return;
   doRoll();
+};
+
+// Âm thanh khi nhân vật đáp xuống từng ô (bước thường nhẹ, bước cuối "ting")
+window.onStepLand = (idx, isLast) => {
+  if(!soundOn) return;
+  if(isLast){
+    beep(660, 0.09, 'triangle', 0.16);
+    setTimeout(()=>beep(990, 0.12, 'triangle', 0.16), 80);
+    vib(30);
+  } else {
+    beep(350 + (idx||0)*3, 0.03, 'square', 0.05);
+    vib(8);
+  }
 };
 
 function renderPlayers(){
@@ -627,7 +622,6 @@ function renderModal(){
       try{
         if(b.a==='buy')await doBuy();
         else if(b.a==='up')await doUpgrade();
-        else if(b.a==='back')await doBuyBack();
         else await doOk();
       }catch(e){console.error(e);}
       finally{modalBusy=false;}
@@ -637,7 +631,6 @@ function renderModal(){
   md.classList.add('show');
 }
 
-/* TIMER + BOT */
 function startTimer(){
   if(timer)clearInterval(timer);
   timer=setInterval(async()=>{
@@ -677,7 +670,7 @@ async function botTurn(){
   if(botBusy||!state||state.gameOver||!db)return;
   botBusy=true;
   try{
-    await sleep(spd(700));
+    await sleep(500);
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver||st.current!==state.current||!st.canRoll||st.modal)return;
     const bot=st.players[st.current];
@@ -687,7 +680,7 @@ async function botTurn(){
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,spd(DICE_MS)); }catch(e){}
+      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
     }
 
     let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
@@ -714,8 +707,8 @@ async function botTurn(){
       [`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,
       lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}
     });
-    // Chờ nhân vật nhảy xong từng ô rồi mới xử lý ô
-    await sleep(spd(total*STEP_MS + 650));
+    // Chờ nhân vật nhảy xong từng ô (520ms/ô) + landing rồi mới xử lý ô
+    await sleep(total*STEP_MS + 950);
     await resolveBot(bot.id,np);
   }catch(e){console.error(e);await endTurn().catch(()=>{});}
   finally{botBusy=false;}
@@ -734,7 +727,7 @@ async function resolveBot(pid,pos){
         text=`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`;
       }else text=`🤖 ${me.name} bỏ qua "${tile.n}"`;
     }else if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<MAX_LV){
+      if(tile.t==='p'&&(pr.houses||0)<3){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost+100){
           upd[`properties/${pos}/houses`]=(pr.houses||0)+1;
@@ -748,13 +741,6 @@ async function resolveBot(pid,pos){
         const rent=calcRent(st,pr,tile);
         Object.assign(upd,payOrBankrupt(st,pid,rent,pr.owner));
         text=`💸 ${me.name} trả $${rent} cho ${owner.name}`;
-        const left=upd[`players/${pid}/money`],price=buyBackPrice(pr,tile);
-        if(!upd[`players/${pid}/bankrupt`]&&canBuyBack(pr,tile)&&left>=price+300&&Math.random()<.5){
-          upd[`players/${pid}/money`]=left-price;
-          upd[`players/${pr.owner}/money`]+=price;
-          upd[`properties/${pos}/owner`]=pid;
-          text+=` rồi mua lại đất với $${price}`;
-        }
       }
     }
   }else if(tile.t==='tax'||tile.t==='lux'){
@@ -778,7 +764,6 @@ async function resolveBot(pid,pos){
   await endTurn();
 }
 
-/* HUMAN TILE */
 async function resolveHuman(pid,pos){
   const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
   const me=st.players[pid];if(!me)return;
@@ -802,14 +787,14 @@ async function resolveHuman(pid,pos){
       return;
     }
     if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<MAX_LV){
+      if(tile.t==='p'&&(pr.houses||0)<3){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost){
           await roomRef.update({
             modal:{
               owner:pid,
               title:`🏗️ Nâng cấp ${tile.n}`,
-              text:`${LV[pr.houses||0]} → ${LV[(pr.houses||0)+1]} giá $${cost}?`,
+              text:`Cấp ${pr.houses||0} → ${(pr.houses||0)+1} giá $${cost}?`,
               buttons:[{t:`Nâng -$${cost}`,a:'up',c:'up'},{t:'Để sau',a:'no',c:'no'}]
             }
           });
@@ -822,12 +807,9 @@ async function resolveHuman(pid,pos){
     if(!owner||owner.bankrupt){await endTurn();return;}
     const rent=calcRent(st,pr,tile);
     const pu=payOrBankrupt(st,pid,rent,pr.owner);
-    const left=pu[`players/${pid}/money`],price=buyBackPrice(pr,tile);
-    const offer=!pu[`players/${pid}/bankrupt`]&&canBuyBack(pr,tile)&&left>=price;
     await roomRef.update({
       ...pu,
-      modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`+(offer?`\nMua lại đất này với $${price}?`:''),
-        buttons:offer?[{t:`Mua lại -$${price}`,a:'back',c:'up'},{t:'Thôi',a:'ok',c:'ok'}]:[{t:'OK',a:'ok',c:'ok'}]},
+      modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`,buttons:[{t:'OK',a:'ok',c:'ok'}]},
       lastEvent:{id:Date.now(),text:`💸 ${name} trả $${rent} cho ${owner.name}`}
     });
     return;
@@ -862,45 +844,6 @@ async function resolveHuman(pid,pos){
     return;
   }
   await endTurn();
-}
-
-/* LUẬT MỚI: 4 cấp nhà, mua lại đất, thắng độc quyền */
-const MAX_LV=4;
-const LV=['Đất trống','Nhà cấp 1','Nhà cấp 2','Nhà cấp 3','Khách sạn'];
-const buyBackPrice=(pr,tile)=>Math.round(tile.p*(1+(pr.houses||0)*.5)*2);
-const canBuyBack=(pr,tile)=>tile.t==='p'&&(pr.houses||0)<MAX_LV;
-
-function monopolyWin(st,id){
-  const mine=i=>st.properties?.[i]?.owner===id;
-  const groups={},sides={};let ga=0;
-  B.forEach((t,i)=>{
-    if(t.t==='s'&&mine(i))ga++;
-    if(t.t!=='p')return;
-    const s=Math.floor(i/10);
-    groups[t.g]=(groups[t.g]??true)&&mine(i);
-    sides[s]=(sides[s]??true)&&mine(i);
-  });
-  if(ga===4)return 'Sở hữu cả 4 nhà ga';
-  if(Object.values(sides).some(Boolean))return 'Độc chiếm một cạnh bàn cờ';
-  if(Object.values(groups).filter(Boolean).length>=3)return 'Gom đủ 3 nhóm màu';
-  return '';
-}
-
-async function doBuyBack(){
-  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
-  const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
-  const upd={modal:null};
-  if(pr&&pr.owner!==pid&&canBuyBack(pr,tile)){
-    const cost=buyBackPrice(pr,tile);
-    if(me.money>=cost){
-      sfxBuy();
-      upd[`players/${pid}/money`]=me.money-cost;
-      upd[`players/${pr.owner}/money`]=st.players[pr.owner].money+cost;
-      upd[`properties/${pos}/owner`]=pid;
-      upd.lastEvent={id:Date.now(),text:`🤝 ${me.name} mua lại "${tile.n}" giá $${cost}`};
-    }
-  }
-  await roomRef.update(upd);await endTurn();
 }
 
 function calcRent(st,pr,tile){
@@ -980,7 +923,7 @@ async function doUpgrade(){
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver)return;
     const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
-    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<MAX_LV){
+    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<3){
       const cost=Math.floor(tile.p*.5);
       if(me.money>=cost){
         sfxBuy();
@@ -999,7 +942,6 @@ async function doOk(){
   try{await roomRef.update({modal:null});await endTurn();}catch(e){console.error(e);}
 }
 
-/* ROLL */
 async function doRoll(){
   if(!state||rolling)return;
   try{
@@ -1013,7 +955,7 @@ async function doRoll(){
     sfxRoll();
 
     if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,spd(DICE_MS)); }catch(e){console.error(e);}
+      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
     }
 
     const u=acc.username,me=st.players[u];
@@ -1047,8 +989,8 @@ async function doRoll(){
     floatText(`🎲 ${d1}+${d2}=${total}`,'#ffd166');
     rolling=false;renderInfo();
 
-    // Chờ nhân vật nhảy xong từng ô rồi mới mở modal xử lý ô
-    await sleep(spd(total*STEP_MS + 550));
+    // Chờ nhân vật nhảy xong từng ô (520ms/ô) + landing + rồi mới mở modal xử lý ô
+    await sleep(total*STEP_MS + 850);
     await resolveHuman(u,np);
   }catch(e){console.error(e);rolling=false;renderInfo();}
 }
@@ -1061,10 +1003,9 @@ async function endTurn(){
     const arr=Object.values(st.players||{});
     const alive=arr.filter(p=>!p.bankrupt);
     const maxR=st.maxRounds||40,rounds=st.rounds||1;
-    const mono=alive.find(p=>monopolyWin(st,p.id));
-    if(mono||alive.length<=1||rounds>maxR){
+    if(alive.length<=1||rounds>maxR){
       let best=null,bestScore=-1;
-      (mono?[mono]:alive).forEach(p=>{
+      alive.forEach(p=>{
         let pv=0;
         Object.entries(st.properties||{}).forEach(([i,pr])=>{
           if(pr.owner===p.id)pv+=(B[+i]?.p||0)*(1+(pr.houses||0)*.5);
@@ -1084,7 +1025,7 @@ async function endTurn(){
         modal:{
           owner:'__ALL__',
           title:'🏆 GAME OVER!',
-          text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}${mono?'\\n'+monopolyWin(st,mono.id):''}`:'Tất cả phá sản!',
+          text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}`:'Tất cả phá sản!',
           buttons:btns
         }
       });
@@ -1129,7 +1070,6 @@ async function restartSolo(){
   setTimeout(()=>$('soloBtn').click(),120);
 }
 
-/* PWA */
 if('serviceWorker' in navigator){
   addEventListener('load',()=>{
     navigator.serviceWorker.register('sw.js').then(reg=>{
@@ -1152,7 +1092,6 @@ if($('installBtn')){
   };
 }
 
-/* INIT */
 (function init(){
   const saved=localStorage.getItem('ctp_acc');
   if(saved){
