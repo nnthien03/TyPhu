@@ -1,4 +1,4 @@
-const CACHE='ctp-3d-v12';
+const CACHE='ctp-3d-v11';
 const ASSETS=['./','./index.html','./style.css','./game.js','./board3d.js','./manifest.json','./icon.svg'];
 
 self.addEventListener('install',e=>{
@@ -24,7 +24,6 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET') return;
   if(u.pathname.includes('/rooms')) return;
 
-  // Ưu tiên mạng để luôn lấy bản mới, fallback cache khi offline
   e.respondWith(
     fetch(e.request, {cache:'no-store'}).then(res=>{
       if(res && res.status===200){
