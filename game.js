@@ -856,17 +856,76 @@ window.onDiceLand = (d1,d2) => {
     setTimeout(()=>beep(1080, 0.10, 'triangle', 0.13), 70);
   }, 180);
 };
+function showPlayerAssets(pid){
+  if(!state || !state.players?.[pid]) return;
+  if(state.modal) return; // Không đè lên bảng thông báo lượt chơi quan trọng
+  const p = state.players[pid];
+  let propVal = 0;
+  const owned = [];
+  Object.entries(state.properties || {}).forEach(([idx, pr]) => {
+    if(pr.owner === pid){
+      const tile = B[+idx];
+      if(!tile) return;
+      const h = pr.houses || 0;
+      const val = Math.floor(tile.p * (1 + h * 0.5));
+      const rent = calcRent(state, pr, tile);
+      propVal += val;
+      owned.push({ tile, h, val, rent });
+    }
+  });
+  const cash = p.bankrupt ? 0 : (p.money || 0);
+  const total = p.bankrupt ? 0 : (cash + propVal);
+
+  const listHtml = owned.length ? owned.map(item => {
+    const dotCol = item.tile.c || (item.tile.t === 's' ? '#3b82f6' : '#eab308');
+    const lvlStr = item.tile.t !== 'p' ? (item.tile.t === 's' ? '🚆 Ga tàu' : '⚡ Tiện ích')
+      : (item.h >= 4 ? '🏙️ Cao tầng' : item.h > 0 ? `🏠 Cấp ${item.h}` : 'Đất trống');
+    return `<div class="deed-item">
+      <div><span class="deed-dot" style="background:${dotCol}"></span><b>${item.tile.n}</b> <span style="color:#64748b;font-size:11.5px;">(${lvlStr})</span></div>
+      <div style="text-align:right;"><b style="color:#16a34a;">Thuê: ${item.rent}</b><span style="display:block;font-size:11px;color:#64748b;">Giá: ${item.val}</span></div>
+    </div>`;
+  }).join('') : '<div style="padding:16px;text-align:center;color:#64748b;">Chưa sở hữu mảnh đất nào</div>';
+
+  const html = `
+    <div class="deed-summary">
+      <div class="deed-box"><span>💵 Tiền mặt</span><b>${cash}</b></div>
+      <div class="deed-box"><span>🏞️ Giá trị đất</span><b>${propVal}</b></div>
+      <div class="deed-box" style="background:#fef3c7;border-radius:8px;"><span>💰 Tổng TS</span><b style="color:#b45309;">${total}</b></div>
+    </div>
+    <div style="text-align:left;font-size:12.5px;font-weight:800;color:#334155;margin-bottom:4px;">📜 Danh sách Sổ Đỏ (${owned.length} lô):</div>
+    <div class="deed-list">${listHtml}</div>
+  `;
+
+  $('modalTitle').textContent = `${p.emoji} Tài sản của ${p.name}`;
+  $('modalText').innerHTML = html;
+  const box = $('modalButtons'); box.innerHTML = '';
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'ok';
+  closeBtn.textContent = 'Đóng';
+  closeBtn.onclick = () => { $('modal').classList.remove('show'); };
+  box.appendChild(closeBtn);
+  $('modal').classList.add('show');
+  tone(580, 0.06, 'sine', 0.09);
+}
+window.showPlayerAssets = showPlayerAssets;
+
 function renderPlayers(){
   if(!state)return;
   const arr=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
   $('playersList').innerHTML=arr.map(p=>{
-    let lands=0;
-    Object.values(state.properties||{}).forEach(pr=>{if(pr.owner===p.id)lands++;});
+    let lands=0, propVal=0;
+    Object.entries(state.properties||{}).forEach(([idx,pr])=>{
+      if(pr.owner===p.id){
+        lands++;
+        propVal += Math.floor((B[+idx]?.p||0) * (1 + (pr.houses||0)*0.5));
+      }
+    });
+    const netWorth = p.bankrupt ? 0 : ((p.money||0) + propVal);
     let st='';
     if(p.inJail)st+='🚔';
     if(p.bankrupt)st+='👻';
     const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc?.username?' me':'')+(p.bankrupt?' dead':'');
-    return `<div class="${cls}"><span class="pdot" style="background:${p.color}"></span><b>${p.emoji} ${p.name}${p.id===acc?.username?' ★':''}</b><span class="money">$${p.money}</span><span class="lands">🏠${lands}</span>${p.isBot?'<span>🤖</span>':''}${st}</div>`;
+    return `<div class="${cls}" onclick="showPlayerAssets('${p.id}')" title="Bấm xem Sổ đỏ & Tổng tài sản"><span class="pdot" style="background:${p.color}"></span><b>${p.emoji} ${p.name}${p.id===acc?.username?' ★':''}</b><span class="money">${p.money}</span><span class="networth">(TS: ${netWorth})</span><span class="lands">🏠${lands}</span>${p.isBot?'<span>🤖</span>':''}${st}</div>`;
   }).join('');
 }
 
