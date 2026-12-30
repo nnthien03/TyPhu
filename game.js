@@ -213,21 +213,86 @@ $('soundBtn').onclick=()=>{
 };
 
 let audioCtx=null;
-function beep(f,d=.07,t='sine',v=.12){
-  if(!soundOn)return;
+function ensureAudio(){
+  if(!soundOn)return null;
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+function tone(f,dur=0.1,type='sine',vol=0.14,delay=0,slideTo=null){
+  const ctx=ensureAudio(); if(!ctx)return;
   try{
-    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
-    o.type=t;o.frequency.value=f;g.gain.value=v;
-    o.connect(g);g.connect(audioCtx.destination);
-    o.start();o.stop(audioCtx.currentTime+d);
+    const t0=ctx.currentTime+delay;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type; o.frequency.setValueAtTime(f,t0);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t0+dur);
+    g.gain.setValueAtTime(0.001,t0);
+    g.gain.linearRampToValueAtTime(vol,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0+dur+0.02);
   }catch(e){}
 }
 function vib(ms=25){if(navigator.vibrate)navigator.vibrate(ms);}
-function sfxRoll(){vib(15);beep(450,.04,'square',.06);}
-function sfxCoin(){vib(25);beep(880,.07);setTimeout(()=>beep(1320,.1),70);}
-function sfxBuy(){vib(30);beep(523,.08,'triangle');}
-function sfxBad(){vib([40,25,40]);beep(200,.12,'sawtooth',.12);}
+
+// 1. Tiếng xúc xắc lách cách nảy liên hồi
+function sfxRoll(){
+  vib(20);
+  [0,0.06,0.12,0.19,0.27,0.36,0.46,0.58].forEach((d,i)=>{
+    tone(320+(i%3)*110,0.045,'triangle',0.12,d,180);
+  });
+}
+// 2. Tiếng đồng xu leng keng
+function sfxCoin(){
+  vib(25);
+  tone(987.77,0.09,'sine',0.15,0);
+  tone(1318.51,0.18,'sine',0.16,0.08);
+  tone(1567.98,0.22,'triangle',0.10,0.15);
+}
+// 3. Tiếng mua đất & xây nhà rộn ràng
+function sfxBuy(){
+  vib(30);
+  tone(523.25,0.09,'triangle',0.15,0);
+  tone(659.25,0.09,'triangle',0.15,0.08);
+  tone(783.99,0.18,'triangle',0.16,0.16);
+}
+function sfxBuild(){
+  vib([20,30,40]);
+  tone(220,0.06,'square',0.10,0,120);
+  tone(260,0.06,'square',0.10,0.09,140);
+  tone(523.25,0.10,'triangle',0.15,0.18);
+  tone(783.99,0.12,'triangle',0.15,0.26);
+  tone(1046.50,0.24,'sine',0.16,0.34);
+}
+// 4. Tiếng kèn trầm buồn hài hước (tè-te-tè-teeee)
+function sfxBad(){
+  vib([40,25,40]);
+  tone(311.13,0.18,'sawtooth',0.11,0);
+  tone(293.66,0.18,'sawtooth',0.11,0.20);
+  tone(277.18,0.18,'sawtooth',0.11,0.40);
+  tone(261.63,0.45,'sawtooth',0.12,0.60,210);
+}
+// 5. Tiếng còi cảnh sát tí-to-tí-to khi vào tù
+function sfxJail(){
+  vib([60,40,60,40,80]);
+  tone(780,0.16,'square',0.10,0);
+  tone(580,0.16,'square',0.10,0.17);
+  tone(780,0.16,'square',0.10,0.34);
+  tone(580,0.22,'square',0.10,0.51);
+}
+// 6. Khúc nhạc khải hoàn chiến thắng
+function sfxWin(){
+  vib([50,30,50,30,100]);
+  [523.25,659.25,783.99,1046.50,783.99,1046.50].forEach((n,i)=>{
+    tone(n,i===5?0.45:0.13,'triangle',0.16,i*0.13);
+  });
+}
+// 7. Tiếng bước nhảy từng ô của nhân vật 3D
+window.onStepLand=function(idx,isLast){
+  if(isLast) tone(660,0.11,'sine',0.12,0,880);
+  else tone(340+(idx%8)*25,0.055,'sine',0.09,0,460);
+};
+
 function floatText(t,c='#059669'){
   const d=document.createElement('div');d.className='float';d.style.color=c;
   d.style.left=(35+Math.random()*30)+'%';d.style.top='45%';d.textContent=t;
@@ -744,6 +809,9 @@ function renderLog(){
   if(ev&&ev.id&&ev.id!==lastEv){
     lastEv=ev.id;
     logs.push(ev.text);
+    if(ev.text.includes("Vào tù") || ev.text.includes("vào tù")) sfxJail();
+    else if(ev.text.includes("nâng") || ev.text.includes("Nâng")) sfxBuild();
+    else if(ev.text.includes("PHÁ SẢN") || ev.text.includes("SIẾT NỢ")) sfxBad();
     if(logs.length>30)logs=logs.slice(-30);
     $('log').innerHTML=logs.slice(-2).map(t=>`<div>${t}</div>`).join('');
   }
@@ -1214,7 +1282,7 @@ async function endTurn(){
       if(best&&!best.isBot){
         try{await db.ref('users/'+best.id+'/wins').transaction(v=>(v||0)+1);}catch(e){}
       }
-      sfxCoin();confetti();
+      sfxWin();confetti();
       const btns=st.solo
         ?[{t:'🔄 Chơi lại',a:'restart',c:'yes'},{t:'🏠 Về sảnh',a:'lobby',c:'ok'}]
         :[{t:'🏠 Về sảnh',a:'lobby',c:'ok'}];
