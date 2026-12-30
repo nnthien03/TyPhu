@@ -70,72 +70,84 @@ window.Board3D = (function(){
   }
 
   // Tạo mô hình 1 ngôi nhà (xanh lá) hoặc 1 khách sạn (đỏ, có mái nhọn)
-  function createBuildingMesh(isHotel){
+  function createBuildingMesh(isSkyscraper, ownerColor){
     const g = new THREE.Group();
-    const w = isHotel ? 0.34 : 0.17;
-    const h = isHotel ? 0.28 : 0.16;
-    const d = isHotel ? 0.24 : 0.17;
-    const wallCol = isHotel ? 0xef4444 : 0x22c55e;
-    const roofCol = isHotel ? 0x991b1b : 0x15803d;
+    const themeCol = new THREE.Color(ownerColor || "#22c55e");
+    const roofMat = new THREE.MeshStandardMaterial({ color: themeCol, roughness: 0.35 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
 
-    // Thân nhà
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.4 })
-    );
-    body.position.y = h / 2;
-    g.add(body);
+    if (isSkyscraper) {
+      // Cấp 4: Tòa nhà cao tầng hiện đại tường trắng + cửa sổ + nóc màu nhân vật
+      const w = 0.34, h = 0.62, d = 0.28;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.y = h / 2;
+      g.add(body);
 
-    // Mái chóp
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(w * 0.78, h * 0.65, 4),
-      new THREE.MeshStandardMaterial({ color: roofCol, roughness: 0.5 })
-    );
-    roof.position.y = h + (h * 0.32);
-    roof.rotation.y = Math.PI / 4;
-    g.add(roof);
+      // Các tầng cửa sổ kính xanh đậm
+      const winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.2 });
+      for (let floor = 0; floor < 3; floor++) {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, 0.08, d * 1.03), winMat);
+        win.position.y = 0.14 + floor * 0.15;
+        g.add(win);
+      }
 
+      // Mái tầng thượng & chóp màu nhân vật
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, 0.07, d * 1.08), roofMat);
+      cap.position.y = h + 0.035;
+      g.add(cap);
+
+      const spire = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.09, d * 0.5), roofMat);
+      spire.position.y = h + 0.11;
+      g.add(spire);
+    } else {
+      // Cấp 1-3: Nhà phố tường trắng + mái chóp màu nhân vật
+      const w = 0.21, h = 0.18, d = 0.21;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.y = h / 2;
+      g.add(body);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.8, h * 0.72, 4), roofMat);
+      roof.position.y = h + (h * 0.36);
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+    }
     return g;
   }
 
-  // Cập nhật số lượng nhà trên ô `pos` (level: 0 = xóa, 1-4 = số nhà, 5 = khách sạn)
-  function setBuilding(pos, level){
+  // Cập nhật số lượng nhà trên ô pos (level: 0 = xóa, 1-3 = số nhà, 4 = cao tầng)
+  function setBuilding(pos, level, ownerColor){
     if (!initialized || !buildingsGroup) return;
     pos = ((pos % 40) + 40) % 40;
     const grp = buildingGroups[pos];
     if (!grp) return;
 
-    // Xóa nhà cũ trước khi vẽ lại
     while (grp.children.length > 0) {
       grp.remove(grp.children[0]);
     }
     if (!level || level <= 0) return;
 
     const p = worldOf(pos);
-    grp.position.set(p.x, 0.306, p.z); // Đặt ngay trên mặt ô đất (y = 0.305)
+    grp.position.set(p.x, 0.306, p.z);
     grp.rotation.y = rotationOf(pos);
 
-    if (level >= 3) {
-      // Khách sạn nằm ở mép trong ô đất (z = -0.32) để nhường chỗ cho nhân vật
-      const hotel = createBuildingMesh(true);
-      hotel.position.set(0, 0, -0.32);
-      grp.add(hotel);
-      anims.push({ type: 'pop', obj: hotel, t0: performance.now(), dur: 360 });
+    if (level >= 4) {
+      const tower = createBuildingMesh(true, ownerColor);
+      tower.position.set(0, 0, -0.31);
+      grp.add(tower);
+      anims.push({ type: "pop", obj: tower, t0: performance.now(), dur: 380 });
     } else {
-      // Xếp 1 -> 4 ngôi nhà thành hàng ngang ở mép trong ô đất
-      const count = Math.min(4, level);
-      const spacing = 0.21;
+      const count = Math.min(3, level);
+      const spacing = 0.25;
       const startX = -((count - 1) * spacing) / 2;
       for (let k = 0; k < count; k++) {
-        const house = createBuildingMesh(false);
-        house.position.set(startX + k * spacing, 0, -0.34);
+        const house = createBuildingMesh(false, ownerColor);
+        house.position.set(startX + k * spacing, 0, -0.33);
         grp.add(house);
-        anims.push({ type: 'pop', obj: house, t0: performance.now() + k * 60, dur: 340 });
+        anims.push({ type: "pop", obj: house, t0: performance.now() + k * 60, dur: 340 });
       }
     }
   }
 
-  // Xóa toàn bộ nhà khi bắt đầu ván mới
   function clearBuildings(){
     if (!buildingGroups.length) return;
     buildingGroups.forEach(grp => {

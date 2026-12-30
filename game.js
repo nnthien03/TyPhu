@@ -704,9 +704,10 @@ function schedule(){
         const props = state.properties || {};
         for(let i=0; i<40; i++){
           const h = props[i]?.houses || 0;
-          if(lastHouses[i] !== h){ lastHouses[i] = h; if(Board3D.setBuilding) Board3D.setBuilding(i, h); }
           const oid = props[i]?.owner || null;
-          const col = oid ? (state.players?.[oid]?.color || null) : null;
+          const col = oid ? (state.players?.[oid]?.color || "#22c55e") : null;
+          const key = h + "_" + (col || "");
+          if(lastHouses[i] !== key){ lastHouses[i] = key; if(Board3D.setBuilding) Board3D.setBuilding(i, h, col); }
           if(lastOwners[i] !== col){ lastOwners[i] = col; if(Board3D.setOwner) Board3D.setOwner(i, col); }
         }
       }catch(e){console.error(e);}
@@ -962,7 +963,7 @@ async function resolveBot(pid,pos){
         text=`🏠 ${me.name} mua "${tile.n}" giá $${tile.p}`;
       }else text=`🤖 ${me.name} bỏ qua "${tile.n}"`;
     }else if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<3){
+      if(tile.t==='p'&&(pr.houses||0)<4){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost+100){
           upd[`properties/${pos}/houses`]=(pr.houses||0)+1;
@@ -1022,7 +1023,7 @@ async function resolveHuman(pid,pos){
       return;
     }
     if(pr.owner===pid){
-      if(tile.t==='p'&&(pr.houses||0)<3){
+      if(tile.t==='p'&&(pr.houses||0)<4){
         const cost=Math.floor(tile.p*.5);
         if(me.money>=cost){
           await roomRef.update({
@@ -1158,7 +1159,7 @@ async function doUpgrade(){
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver)return;
     const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
-    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<3){
+    if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<4){
       const cost=Math.floor(tile.p*.5);
       if(me.money>=cost){
         sfxBuy();
