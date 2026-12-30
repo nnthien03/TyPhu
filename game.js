@@ -1056,6 +1056,7 @@ async function resolveBot(pid,pos){
     upd[`players/${pid}/jailTurns`]=0;
     text=`👮 ${me.name} vào tù!`;
   }
+  if(upd._debtLog){ text = upd._debtLog; } delete upd._debtTitle; delete upd._debtNote; delete upd._debtLog;
   if(text)upd.lastEvent={id:Date.now(),text};
   if(Object.keys(upd).length)await roomRef.update(upd);
   await endTurn();
@@ -1104,19 +1105,27 @@ async function resolveHuman(pid,pos){
     if(!owner||owner.bankrupt){await endTurn();return;}
     const rent=calcRent(st,pr,tile);
     const pu=payOrBankrupt(st,pid,rent,pr.owner);
+    const dTitle = pu._debtTitle || '💸 Trả Tiền Thuê!';
+    const dText = pu._debtNote ? `${name} phải trả ${rent} cho ${owner.name} (${tile.n})\n\n${pu._debtNote}` : `${name} trả ${rent} cho ${owner.name} (${tile.n})`;
+    const dLog = pu._debtLog || `💸 ${name} trả ${rent} cho ${owner.name}`;
+    delete pu._debtTitle; delete pu._debtNote; delete pu._debtLog;
     await roomRef.update({
       ...pu,
-      modal:{owner:pid,title:'💸 Trả Tiền Thuê!',text:`${name} trả $${rent} cho ${owner.name} (${tile.n})`,buttons:[{t:'OK',a:'ok',c:'ok'}]},
-      lastEvent:{id:Date.now(),text:`💸 ${name} trả $${rent} cho ${owner.name}`}
+      modal:{owner:pid,title:dTitle,text:dText,buttons:[{t:dTitle.includes('PHÁ SẢN')?'Chấp nhận 💀':'OK',a:'ok',c:'ok'}]},
+      lastEvent:{id:Date.now(),text:dLog}
     });
     return;
   }
   if(tile.t==='tax'||tile.t==='lux'){
     const pu=payOrBankrupt(st,pid,tile.a,null);
+    const dTitle = pu._debtTitle || `💸 ${tile.n}`;
+    const dText = pu._debtNote ? `${name} phải đóng ${tile.a}\n\n${pu._debtNote}` : `${name} phải đóng ${tile.a}`;
+    const dLog = pu._debtLog || `💸 ${name} đóng ${tile.n} ${tile.a}`;
+    delete pu._debtTitle; delete pu._debtNote; delete pu._debtLog;
     await roomRef.update({
       ...pu,
-      modal:{owner:pid,title:`💸 ${tile.n}`,text:`${name} phải đóng $${tile.a}`,buttons:[{t:'Khóc thôi',a:'ok',c:'ok'}]},
-      lastEvent:{id:Date.now(),text:`💸 ${name} đóng ${tile.n} $${tile.a}`}
+      modal:{owner:pid,title:dTitle,text:dText,buttons:[{t:'Khóc thôi',a:'ok',c:'ok'}]},
+      lastEvent:{id:Date.now(),text:dLog}
     });
     return;
   }
@@ -1175,13 +1184,35 @@ function payOrBankrupt(st,pid,amount,ownerId){
     if(ownerId&&st.players[ownerId])upd[`players/${ownerId}/money`]=st.players[ownerId].money+amount;
     return upd;
   }
-  const props=st.properties||{};
+
+  const shortage = amount - money;
+  const soldItems = [];
+  const props = st.properties || {};
+
+  // Bước 1: Ưu tiên bán nhà/cao tầng trước (thu hồi 50% phí nâng cấp)
   for(const [i,pr] of Object.entries(props)){
-    if(pr.owner===pid&&money<amount){
-      money+=Math.floor((B[+i]?.p||100)*.5);
-      upd[`properties/${i}`]=null;
+    if(pr.owner===pid && (pr.houses||0)>0 && money<amount){
+      let h = pr.houses;
+      const refundPerHouse = Math.floor((B[+i]?.p||100)*0.25);
+      let soldH = 0;
+      while(h>0 && money<amount){
+        h--; soldH++; money += refundPerHouse;
+      }
+      upd[`properties/${i}/houses`] = h;
+      soldItems.push(`🏠 Bán ${soldH} cấp nhà tại ${B[+i]?.n} (+${soldH*refundPerHouse}$)`);
     }
   }
+
+  // Bước 2: Nếu vẫn thiếu, bán tiếp đất (thu hồi 50% giá gốc)
+  for(const [i,pr] of Object.entries(props)){
+    if(pr.owner===pid && money<amount){
+      const refund = Math.floor((B[+i]?.p||100)*0.5);
+      money += refund;
+      upd[`properties/${i}`] = null;
+      soldItems.push(`🏞️ Thanh lý đất ${B[+i]?.n} (+${refund}$)`);
+    }
+  }
+
   if(money>=amount){
     money-=amount;
     upd[`players/${pid}/money`]=money;
@@ -1189,12 +1220,25 @@ function payOrBankrupt(st,pid,amount,ownerId){
       const cur=upd[`players/${ownerId}/money`]??st.players[ownerId].money;
       upd[`players/${ownerId}/money`]=cur+amount;
     }
+    upd._debtTitle = "⚠️ SIẾT NỢ TRẢ TIỀN!";
+    upd._debtNote = `⚠️ Không đủ tiền mặt (thiếu ${shortage})!\nHệ thống đã tự động thanh lý tài sản:\n• ${soldItems.join("\n• ")}\n💵 Tiền mặt còn lại: ${money}`;
+    upd._debtLog = `⚠️ ${me.name} bị siết nợ bán ${soldItems.length} tài sản để trả ${amount}!`;
     return upd;
+  }
+
+  // Bước 3: Bán sạch tài sản vẫn không đủ -> Phá sản chính thức
+  const paidToOwner = Math.max(0, money);
+  if(ownerId&&st.players[ownerId]&&paidToOwner>0){
+    const cur=upd[`players/${ownerId}/money`]??st.players[ownerId].money;
+    upd[`players/${ownerId}/money`]=cur+paidToOwner;
   }
   upd[`players/${pid}/bankrupt`]=true;
   upd[`players/${pid}/ghost`]=true;
   upd[`players/${pid}/money`]=0;
   for(const [i,pr] of Object.entries(props)){if(pr.owner===pid)upd[`properties/${i}`]=null;}
+  upd._debtTitle = "💀 PHÁ SẢN!";
+  upd._debtNote = `💀 ${me.name} nợ ${amount} nhưng bán hết tài sản chỉ gom được ${paidToOwner}!\nChính thức tuyên bố PHÁ SẢN và rời cuộc chơi!`;
+  upd._debtLog = `💀 ${me.name} không đủ ${amount} trả nợ — PHÁ SẢN!`;
   return upd;
 }
 
