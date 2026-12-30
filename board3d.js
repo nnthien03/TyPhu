@@ -1119,10 +1119,19 @@ window.Board3D = (function(){
           if(body) body.scale.set(1,1,1);
           anims.splice(i,1);
         }
+      } else if(a.type==='pop'){
+        if (now < a.t0) continue;
+        const pt = Math.min(1, (now - a.t0) / a.dur);
+        const s = pt < 0.7 ? (pt / 0.7) * 1.25 : 1.25 - ((pt - 0.7) / 0.3) * 0.25;
+        a.obj.scale.setScalar(Math.max(0.01, s));
+        if (pt >= 1) {
+          a.obj.scale.setScalar(1);
+          anims.splice(i, 1);
+        }
       }
     }
   }
-
+  
   function applyCam(){
     if(!camera) return;
     camera.position.set(camState.px,camState.py,camState.pz);
@@ -1281,5 +1290,6 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice };
+    return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings };
 })();
+
