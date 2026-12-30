@@ -659,6 +659,26 @@ function goGame(){
     Board3D.init($('scene3d')).then(()=>{
       Board3D.setBoard(B);
       Board3D.clearPlayers();
+      if(window.Board3D){
+      Board3D.init($('scene3d')).then(()=>{
+      Board3D.setBoard(B);
+      Board3D.clearPlayers();
+      lastHouses = {};
+      lastOwners = {};
+      if(Board3D.clearBuildings) Board3D.clearBuildings();
+      if(Board3D.clearOwners) Board3D.clearOwners();
+      Board3D.resetDice();
+      Board3D.overview(0);
+      Board3D.resize();
+      schedule();
+    }).catch(e=>{
+
+      Board3D.setBoard(B);
+      Board3D.clearPlayers();
+      lastHouses = {};
+      lastOwners = {};
+      if(Board3D.clearBuildings) Board3D.clearBuildings();
+      if(Board3D.clearOwners) Board3D.clearOwners();
       Board3D.resetDice();
       Board3D.overview(0);
       Board3D.resize();
