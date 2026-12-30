@@ -210,7 +210,72 @@ $('soundBtn').onclick=()=>{
   soundOn=!soundOn;
   localStorage.setItem('ctp_sound',soundOn?'1':'0');
   $('soundBtn').textContent=soundOn?'🔊':'🔇';
+  if(typeof updateBgmBtn==='function') updateBgmBtn();
 };
+let bgmOn = localStorage.getItem('ctp_bgm') !== '0';
+let bgmTimer = null, bgmStep = 0;
+
+// Giai điệu nhẹ nhàng, ấm áp theo vòng hợp âm C - Am - F - G (ngũ cung vui tươi)
+const BGM_MELODY = [
+  523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 523.25,
+  440.00, 523.25, 659.25, 523.25, 783.99, 659.25, 523.25, 440.00,
+  349.23, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 349.23,
+  392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00, 493.88
+];
+const BGM_BASS = [
+  130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+  110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
+  87.31,  0, 130.81, 0, 87.31,  0, 130.81, 0,
+  98.00,  0, 146.83, 0, 98.00,  0, 146.83, 0
+];
+
+function playBgmNote(freq, dur, vol){
+  const ctx = ensureAudio();
+  if(!ctx || !bgmOn || !soundOn || !freq) return;
+  try{
+    const t0 = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0005, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }catch(e){}
+}
+
+function startBgm(){
+  if(bgmTimer) return;
+  bgmTimer = setInterval(()=>{
+    if(!bgmOn || !soundOn) return;
+    if(document.hidden) return;
+    if(!$('gameScreen')?.classList.contains('active')) return;
+    const idx = bgmStep % BGM_MELODY.length;
+    playBgmNote(BGM_MELODY[idx], 0.42, 0.032); // Giai điệu chính êm dịu (âm lượng nhỏ)
+    if(BGM_BASS[idx]) playBgmNote(BGM_BASS[idx], 0.55, 0.042); // Nốt trầm đệm nhẹ
+    bgmStep++;
+  }, 430);
+}
+
+function updateBgmBtn(){
+  const btn = $('bgmBtn');
+  if(!btn) return;
+  btn.textContent = (bgmOn && soundOn) ? '🎵' : '🎶';
+  btn.style.opacity = (bgmOn && soundOn) ? '1' : '0.45';
+}
+
+if($('bgmBtn')){
+  updateBgmBtn();
+  $('bgmBtn').onclick = ()=>{
+    bgmOn = !bgmOn;
+    localStorage.setItem('ctp_bgm', bgmOn ? '1' : '0');
+    updateBgmBtn();
+    if(bgmOn && soundOn){ ensureAudio(); startBgm(); }
+  };
+}
+document.addEventListener('pointerdown', ()=>{ if(bgmOn && soundOn) startBgm(); }, { once: true });
+
 
 let audioCtx=null;
 function ensureAudio(){
