@@ -3,13 +3,13 @@ window.Board3D = (function(){
   let renderer, scene, camera, canvas;
   let boardGroup, tilesGroup, playersGroup, snowPoints, diceGroup;
   let tilePlanes=[], activeTilePlane=null;
-  let playerObjs={}, anims=[], snowData=[];
+  let playerObjs={}, anims=[], snowData=[], landingRings=[];
   let initialized=false, boardData=null, diceBuilt=false;
   let raycaster, pointer;
   let diceMeshes=[], diceAnim=null;
   let camMode='overview', overviewTimer=null;
   const CELL=1.0;
-  const STEP_DUR=600;
+  const STEP_DUR=520;
 
   let camState={px:0,py:16,pz:10,lx:0,ly:0,lz:0};
   let camFrom=null, camTo=null, camT0=0, camDur=0;
@@ -39,25 +39,17 @@ window.Board3D = (function(){
     return loadThree._p;
   }
 
-  // ===== BÀN CỜ 40 Ô: GO (0) Ở GÓC DƯỚI BÊN PHẢI, ĐI THEO CHIỀU KIM ĐỒNG HỒ =====
+  // GO ở góc dưới bên phải, đi theo chiều kim đồng hồ
   function coordOf(i){
     i=((i%40)+40)%40;
     const cells=[];
-    // 0: góc dưới bên phải (Xuất Phát GO)
     cells.push({r:11, c:11});
-    // 1..9: cạnh dưới đi sang trái
     for(let c=10; c>=2; c--) cells.push({r:11, c});
-    // 10: góc dưới bên trái (Nhà Tù / Thăm Tù)
     cells.push({r:11, c:1});
-    // 11..19: cạnh trái đi lên
     for(let r=10; r>=2; r--) cells.push({r, c:1});
-    // 20: góc trên bên trái (Bãi Đậu Xe Miễn Phí)
     cells.push({r:1, c:1});
-    // 21..29: cạnh trên đi sang phải
     for(let c=2; c<=10; c++) cells.push({r:1, c});
-    // 30: góc trên bên phải (Vào Tù)
     cells.push({r:1, c:11});
-    // 31..39: cạnh phải đi xuống
     for(let r=2; r<=10; r++) cells.push({r, c:11});
     return cells[i];
   }
@@ -516,33 +508,38 @@ window.Board3D = (function(){
     g.add(ring);
     g.userData.ring=ring;
 
+    // Group chứa thân để squash khi landing (không squash bóng và vòng sáng)
+    const bodyGroup=new THREE.Group();
+    g.add(bodyGroup);
+    g.userData.bodyGroup=bodyGroup;
+
     const body=new THREE.Mesh(
       new THREE.CylinderGeometry(0.18,0.25,0.56,16),
       new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
     );
     body.position.y=0.28;
-    g.add(body);
+    bodyGroup.add(body);
 
     const armMat=new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true});
     const armGeo=new THREE.CylinderGeometry(0.05,0.05,0.34,8);
     const la=new THREE.Mesh(armGeo,armMat);
-    la.position.set(-0.25,0.40,0); la.rotation.z=0.52; g.add(la);
+    la.position.set(-0.25,0.40,0); la.rotation.z=0.52; bodyGroup.add(la);
     const ra=new THREE.Mesh(armGeo,armMat);
-    ra.position.set(0.25,0.40,0); ra.rotation.z=-0.52; g.add(ra);
+    ra.position.set(0.25,0.40,0); ra.rotation.z=-0.52; bodyGroup.add(ra);
 
     const head=new THREE.Mesh(
       new THREE.SphereGeometry(0.22,18,18),
       new THREE.MeshStandardMaterial({color:0xffd7b0,roughness:.5,transparent:true})
     );
     head.position.y=0.80;
-    g.add(head);
+    bodyGroup.add(head);
 
     const hat=new THREE.Mesh(
       new THREE.ConeGeometry(0.24,0.20,16),
       new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
     );
     hat.position.y=1.00;
-    g.add(hat);
+    bodyGroup.add(hat);
 
     const cv=document.createElement('canvas'); cv.width=cv.height=128;
     const ctx=cv.getContext('2d');
@@ -552,7 +549,7 @@ window.Board3D = (function(){
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
     sp.scale.set(0.70,0.70,1);
     sp.position.y=1.40;
-    g.add(sp);
+    bodyGroup.add(sp);
 
     const ncv=document.createElement('canvas'); ncv.width=512; ncv.height=128;
     const nctx=ncv.getContext('2d');
@@ -565,7 +562,7 @@ window.Board3D = (function(){
     const nsp=new THREE.Sprite(new THREE.SpriteMaterial({map:ntex,transparent:true,depthTest:false}));
     nsp.scale.set(1.45,0.36,1);
     nsp.position.y=1.86;
-    g.add(nsp);
+    bodyGroup.add(nsp);
 
     return g;
   }
@@ -575,6 +572,12 @@ window.Board3D = (function(){
     Object.values(playerObjs).forEach(o=>playersGroup.remove(o));
     playerObjs={};
     anims=[];
+    landingRings.forEach(r=>{
+      boardGroup.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      r.mesh.material.dispose();
+    });
+    landingRings=[];
   }
 
   function setGhost(obj,ghost){
@@ -594,7 +597,6 @@ window.Board3D = (function(){
       if(!players[id]){ playersGroup.remove(playerObjs[id]); delete playerObjs[id]; }
     });
 
-    // Gom người chơi theo cùng ô để tách vị trí
     const byPos={};
     list.forEach(p=>{
       const k=((p.pos||0)%40+40)%40;
@@ -632,8 +634,8 @@ window.Board3D = (function(){
             for(let k=1;k<=diff;k++) steps.push((oldPos+k)%40);
             animatePath(obj,steps,off);
           } else {
-            focusOnTile(pos,700/(window.gameSpeed||1));
-            animateJump(obj,desired,700/(window.gameSpeed||1));
+            focusOnTile(pos,500);
+            animateJump(obj,desired,500,pos);
             scheduleOverview(2400);
           }
         } else if(!obj.userData.moving){
@@ -669,7 +671,42 @@ window.Board3D = (function(){
     plane.scale.set(1.04,1.04,1);
   }
 
-  function animateJump(obj,target,dur){
+  // Vòng sóng vàng lan ra khi landing
+  function spawnLandingRing(tileIdx){
+    if(!initialized) return;
+    const p=worldOf(tileIdx);
+    const geo=new THREE.RingGeometry(0.18,0.34,32);
+    const mat=new THREE.MeshBasicMaterial({
+      color:0xffd166, side:THREE.DoubleSide, transparent:true, opacity:1
+    });
+    const ring=new THREE.Mesh(geo,mat);
+    ring.rotation.x=-Math.PI/2;
+    ring.position.set(p.x,0.33,p.z);
+    boardGroup.add(ring);
+    landingRings.push({mesh:ring,t0:performance.now(),dur:650});
+  }
+
+  function updateLandingRings(now){
+    for(let i=landingRings.length-1;i>=0;i--){
+      const r=landingRings[i];
+      const t=Math.min(1,(now-r.t0)/r.dur);
+      const s=0.6+t*2.4;
+      r.mesh.scale.setScalar(s);
+      r.mesh.material.opacity=1-t;
+      if(t>=1){
+        boardGroup.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mesh.material.dispose();
+        landingRings.splice(i,1);
+      }
+    }
+  }
+
+  function spawnSquash(obj){
+    anims.push({type:'squash',obj,t0:performance.now(),dur:320});
+  }
+
+  function animateJump(obj,target,dur,tileIdx){
     obj.userData.moving=true;
     const start=obj.position.clone();
     const t0=performance.now();
@@ -679,6 +716,13 @@ window.Board3D = (function(){
         obj.position.copy(target);
         obj.position.y=0.31;
         obj.userData.moving=false;
+        if(tileIdx!==undefined){
+          spawnLandingRing(tileIdx);
+          spawnSquash(obj);
+        }
+        if(typeof window.onStepLand==='function'){
+          window.onStepLand(tileIdx||0, true);
+        }
         scheduleOverview(2400);
       }
     });
@@ -698,35 +742,62 @@ window.Board3D = (function(){
 
   function animatePath(obj,steps,finalOff){
     obj.userData.moving=true;
-    const queue=steps.map((idx,i)=>{
-      const isLast=(i===steps.length-1);
-      return {idx, off: isLast?finalOff:{x:0,z:0}};
-    });
-    const sp=window.gameSpeed||1;
-    const stepDur=STEP_DUR/sp;
-    let start=obj.position.clone();
-    let cur=queue.shift();
-    let target=posWithOffset(cur.idx,cur.off);
-    let t0=performance.now();
-    focusOnTile(cur.idx,420/sp);
-    anims.push({
-      type:'path',obj,start,target,t0,dur:stepDur,
+    const queue=steps.map((idx,i)=>({
+      idx,
+      off: i===steps.length-1 ? finalOff : {x:0,z:0},
+      isLast: i===steps.length-1
+    }));
+
+    function makeStep(cur){
+      return {
+        start: obj.position.clone(),
+        target: posWithOffset(cur.idx, cur.off),
+        t0: performance.now(),
+        isLast: cur.isLast,
+        idx: cur.idx
+      };
+    }
+
+    let curStep=makeStep(queue.shift());
+    focusOnTile(curStep.idx,420);
+
+    const anim={
+      type:'path',
+      obj,
+      start: curStep.start,
+      target: curStep.target,
+      t0: curStep.t0,
+      dur: STEP_DUR,
+      isLastStep: curStep.isLast,
+      stepIdx: curStep.idx,
       onDone(){
-        obj.position.copy(target);
+        obj.position.copy(this.target);
         obj.position.y=0.31;
+
+        if(typeof window.onStepLand==='function'){
+          window.onStepLand(this.stepIdx, this.isLastStep);
+        }
+        if(this.isLastStep){
+          spawnLandingRing(this.stepIdx);
+          spawnSquash(obj);
+        }
+
         if(queue.length){
-          start=target.clone();
-          cur=queue.shift();
-          target=posWithOffset(cur.idx,cur.off);
-          t0=performance.now();
-          focusOnTile(cur.idx,300/sp);
+          curStep=makeStep(queue.shift());
+          this.start=curStep.start;
+          this.target=curStep.target;
+          this.t0=curStep.t0;
+          this.isLastStep=curStep.isLast;
+          this.stepIdx=curStep.idx;
+          focusOnTile(curStep.idx,300);
           return true;
         }
         obj.userData.moving=false;
         scheduleOverview(2400);
         return false;
       }
-    });
+    };
+    anims.push(anim);
   }
 
   function updateAnims(now){
@@ -735,7 +806,7 @@ window.Board3D = (function(){
       const t=Math.min(1,(now-a.t0)/a.dur);
       if(a.type==='jump'){
         a.obj.position.lerpVectors(a.start,a.target,t);
-        a.obj.position.y=0.31+Math.sin(t*Math.PI)*0.68;
+        a.obj.position.y=0.31+Math.sin(t*Math.PI)*0.72;
         if(t>=1){ a.done(); anims.splice(i,1); }
       } else if(a.type==='slide'){
         a.obj.position.lerpVectors(a.start,a.target,t);
@@ -743,10 +814,21 @@ window.Board3D = (function(){
         if(t>=1){ a.done(); anims.splice(i,1); }
       } else if(a.type==='path'){
         a.obj.position.lerpVectors(a.start,a.target,t);
-        a.obj.position.y=0.31+Math.sin(t*Math.PI)*0.46;
+        const hopH=a.isLastStep ? 0.92 : 0.46;
+        a.obj.position.y=0.31+Math.sin(t*Math.PI)*hopH;
         if(t>=1){
           const cont=a.onDone();
           if(!cont) anims.splice(i,1);
+        }
+      } else if(a.type==='squash'){
+        const s=Math.sin(t*Math.PI);
+        const body=a.obj.userData.bodyGroup;
+        if(body){
+          body.scale.set(1+s*0.28, 1-s*0.38, 1+s*0.28);
+        }
+        if(t>=1){
+          if(body) body.scale.set(1,1,1);
+          anims.splice(i,1);
         }
       }
     }
@@ -783,12 +865,10 @@ window.Board3D = (function(){
     const fov=camera.fov*Math.PI/180;
     let dist, elev, lookZ;
     if(aspect>=1){
-      // Ngang: bàn cờ vừa màn hình
       dist=(13.0*0.5)/Math.tan(fov/2)/0.85;
       elev=50*Math.PI/180;
       lookZ=0.15;
     } else {
-      // Dọc: nghiêng hơn + sát hơn để bàn cờ to rõ chữ
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
       dist=(11.4*0.5)/Math.tan(hfov/2)/0.985;
       elev=63*Math.PI/180;
@@ -886,6 +966,7 @@ window.Board3D = (function(){
     updateCam(now);
     updateAnims(now);
     updateDice(now);
+    updateLandingRings(now);
 
     const pulse=1+Math.sin(now/320)*0.08;
     Object.values(playerObjs).forEach(obj=>{
@@ -911,35 +992,5 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-  // Cờ màu chủ đất + số khối nhà theo cấp; khách sạn là tháp mái vàng
-  let houseGroup=null,houseKey='';
-  function setHouses(props,players){
-    if(!initialized) return;
-    const key=JSON.stringify(Object.entries(props).map(([i,p])=>[i,p.owner,p.houses||0]));
-    if(key===houseKey) return;
-    houseKey=key;
-    if(houseGroup){
-      scene.remove(houseGroup);
-      houseGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
-    }
-    houseGroup=new THREE.Group();scene.add(houseGroup);
-    const add=(geo,color,x,y,z)=>{
-      const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color}));
-      m.position.set(x,y,z);houseGroup.add(m);
-    };
-    for(const [i,pr] of Object.entries(props)){
-      const color=players[pr.owner]?.color||'#888888', lv=pr.houses||0;
-      const c=posWithOffset(+i,{x:0,z:-0.28});
-      if(lv>=4){
-        add(new THREE.BoxGeometry(0.26,0.5,0.26),color,c.x,0.5,c.z);
-        add(new THREE.ConeGeometry(0.24,0.22,4),'#fbbf24',c.x,0.86,c.z);
-      }else if(lv===0){
-        add(new THREE.BoxGeometry(0.34,0.06,0.14),color,c.x,0.29,c.z);
-      }else{
-        for(let k=0;k<lv;k++) add(new THREE.BoxGeometry(0.15,0.2,0.15),color,c.x+(k-(lv-1)/2)*0.2,0.36,c.z);
-      }
-    }
-  }
-
-  return { setHouses, init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice };
+  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice };
 })();
