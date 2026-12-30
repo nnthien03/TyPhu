@@ -1077,21 +1077,49 @@ if('serviceWorker' in navigator){
     }).catch(()=>{});
   });
 }
+/* ===== PWA: CÀI ỨNG DỤNG ===== */
 let deferredPrompt=null;
-addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();deferredPrompt=e;
-  const b=$('installBtn');if(b)b.style.display='block';
-});
-if($('installBtn')){
-  $('installBtn').onclick=async()=>{
-    if(!deferredPrompt)return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt=null;
-    $('installBtn').style.display='none';
-  };
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+function showInstallBtn(){
+  const b=$('installBtn');
+  if(!b) return;
+  if(isStandalone){ b.style.display='none'; return; }
+  b.style.display='block';
 }
 
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  showInstallBtn();
+});
+
+addEventListener('appinstalled',()=>{
+  deferredPrompt=null;
+  const b=$('installBtn');
+  if(b) b.style.display='none';
+});
+
+if($('installBtn')){
+  $('installBtn').onclick=async()=>{
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      const choice=await deferredPrompt.userChoice;
+      deferredPrompt=null;
+      if(choice && choice.outcome==='accepted'){
+        $('installBtn').style.display='none';
+      }
+      return;
+    }
+    if(isIOS){
+      alert('Trên iPhone/iPad (Safari):\n1. Bấm nút Chia sẻ (□↑) ở thanh dưới\n2. Chọn "Thêm vào MH chính"\n3. Bấm "Thêm" để cài ứng dụng.');
+    }else{
+      alert('Trình duyệt chưa sẵn sàng cài tự động.\n\nCách cài thủ công trên Chrome:\n1. Bấm menu ⋮ góc phải\n2. Chọn "Thêm vào màn hình chính" / "Cài đặt ứng dụng"\n\nLưu ý: cần mở trang ít nhất 2 lần và chờ vài giây để trình duyệt nhận diện PWA.');
+    }
+  };
+  showInstallBtn();
+}
 (function init(){
   const saved=localStorage.getItem('ctp_acc');
   if(saved){
