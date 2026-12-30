@@ -1116,9 +1116,15 @@ window.Board3D = (function(){
     }));
 
     function makeStep(cur){
+      const st = obj.position.clone();
+      const tg = posWithOffset(cur.idx, cur.off);
+      const dx = tg.x - st.x, dz = tg.z - st.z;
+      if (Math.hypot(dx, dz) > 0.05) {
+        obj.userData.targetRotY = Math.atan2(dx, dz);
+      }
       return {
-        start: obj.position.clone(),
-        target: posWithOffset(cur.idx, cur.off),
+        start: st,
+        target: tg,
         t0: performance.now(),
         isLast: cur.isLast,
         idx: cur.idx
@@ -1344,6 +1350,13 @@ window.Board3D = (function(){
         const ring=obj.userData.ring;
         if(ring && obj.userData.id===currentActiveId){
           ring.scale.setScalar(1.18*pulse);
+        }
+        const bg = obj.userData.bodyGroup;
+        if (bg) {
+          const wantRot = obj.userData.moving ? (obj.userData.targetRotY ?? 0) : 0;
+          let curRot = bg.rotation.y;
+          let diff = Math.atan2(Math.sin(wantRot - curRot), Math.cos(wantRot - curRot));
+          bg.rotation.y += diff * 0.22;
         }
         const la=obj.userData.leftArm, ra=obj.userData.rightArm, ll=obj.userData.leftLeg, rl=obj.userData.rightLeg;
         if(la && ra && ll && rl){
