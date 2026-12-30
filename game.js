@@ -87,7 +87,7 @@ const CHEST=[
 
 // Tốc độ nhân vật đi từng ô (ms/ô) — chậm rõ rệt
 const STEP_MS=520;
-const DICE_MS=1000;
+const DICE_MS=1450;
 
 let acc=null,roomCode=null,roomRef=null,state=null,isHost=false,listener=null;
 let logs=[],lastEv=0,timer=null,turnEnd=0,skipEnd=0,botBusy=false,rendPend=false,rolling=false,modalBusy=false,lastModalKey='';
@@ -550,7 +550,26 @@ window.onStepLand = (idx, isLast) => {
     vib(8);
   }
 };
-
+// Âm thanh khi lắc xúc xắc và khi xúc xắc đáp xuống
+window.onDiceShake = () => {
+  if(!soundOn) return;
+  for(let i=0;i<6;i++){
+    setTimeout(()=>{
+      beep(240 + Math.random()*140, 0.025, 'square', 0.05);
+      vib(4);
+    }, i*55);
+  }
+};
+window.onDiceLand = (d1,d2) => {
+  if(!soundOn) return;
+  beep(320, 0.04, 'square', 0.08);
+  setTimeout(()=>beep(460, 0.05, 'square', 0.08), 70);
+  vib(25);
+  setTimeout(()=>{
+    beep(720, 0.07, 'triangle', 0.13);
+    setTimeout(()=>beep(1080, 0.10, 'triangle', 0.13), 70);
+  }, 180);
+};
 function renderPlayers(){
   if(!state)return;
   const arr=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
@@ -952,11 +971,14 @@ async function doRoll(){
     const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
     const total=d1+d2;
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
-    sfxRoll();
+    
 
-    if(window.Board3D){
-      try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
-    }
+    sfxRoll();
+if(window.onDiceShake) window.onDiceShake();
+
+if(window.Board3D){
+  try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
+}
 
     const u=acc.username,me=st.players[u];
     let inJail=me.inJail,jt=me.jailTurns||0,paid=false;
