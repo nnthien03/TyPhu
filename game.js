@@ -903,7 +903,7 @@ function renderModal(){
   if(key===lastModalKey&&md.classList.contains('show'))return;
   lastModalKey=key;
   $('modalTitle').textContent=m.title||'';
-  $('modalText').textContent=m.text||'';
+  if(m.html){ $('modalText').innerHTML=m.html; } else { $('modalText').textContent=m.text||''; }
   const box=$('modalButtons');box.innerHTML='';
   const mine=m.owner===acc?.username||m.owner==='__ALL__';
   (m.buttons||[]).forEach(b=>{

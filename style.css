@@ -211,3 +211,11 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 /* FORCE CENTER MODAL */
 .modal.show{display:flex !important;align-items:center !important;justify-content:center !important;padding:16px !important;}
 .modal-content{margin:auto !important;transform:none !important;}
+
+/* ENDGAME STATS TABLE */
+.stats-table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:13px;text-align:left;}
+.stats-table th{background:#1e293b;color:#f8fafc;padding:6px 5px;font-weight:800;font-size:12px;}
+.stats-table td{padding:7px 5px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;vertical-align:middle;}
+.stats-table tr.winner{background:#fef3c7;}
+.stats-table tr.bankrupt{opacity:0.55;text-decoration:line-through;}
+.stats-sub{display:block;font-size:11px;color:#64748b;font-weight:600;}
