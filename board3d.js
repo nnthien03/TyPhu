@@ -3,6 +3,8 @@ window.Board3D = (function(){
   let renderer, scene, camera, canvas;
   let boardGroup, tilesGroup, playersGroup, snowPoints, diceGroup;
   let tilePlanes=[], activeTilePlane=null;
+  let buildingsGroup = null;
+  let buildingGroups = []; // Lưu nhóm nhà của 40 ô
   let playerObjs={}, anims=[], snowData=[], landingRings=[];
   let initialized=false, boardData=null, diceBuilt=false;
   let raycaster, pointer;
@@ -20,6 +22,89 @@ window.Board3D = (function(){
     'https://unpkg.com/three@0.128.0/build/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
   ];
+   // Tính góc xoay để nhà luôn hướng mặt vào tâm bàn cờ
+  function rotationOf(i){
+    i = ((i % 40) + 40) % 40;
+    if (i > 0 && i < 10) return 0;               // Cạnh dưới (hướng lên trên)
+    if (i > 10 && i < 20) return Math.PI / 2;    // Cạnh trái (hướng sang phải)
+    if (i > 20 && i < 30) return Math.PI;        // Cạnh trên (hướng xuống dưới)
+    if (i > 30 && i < 40) return -Math.PI / 2;   // Cạnh phải (hướng sang trái)
+    return 0;
+  }
+
+  // Tạo mô hình 1 ngôi nhà (xanh lá) hoặc 1 khách sạn (đỏ, có mái nhọn)
+  function createBuildingMesh(isHotel){
+    const g = new THREE.Group();
+    const w = isHotel ? 0.34 : 0.17;
+    const h = isHotel ? 0.28 : 0.16;
+    const d = isHotel ? 0.24 : 0.17;
+    const wallCol = isHotel ? 0xef4444 : 0x22c55e;
+    const roofCol = isHotel ? 0x991b1b : 0x15803d;
+
+    // Thân nhà
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: wallCol, roughness: 0.4 })
+    );
+    body.position.y = h / 2;
+    g.add(body);
+
+    // Mái chóp
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(w * 0.78, h * 0.65, 4),
+      new THREE.MeshStandardMaterial({ color: roofCol, roughness: 0.5 })
+    );
+    roof.position.y = h + (h * 0.32);
+    roof.rotation.y = Math.PI / 4;
+    g.add(roof);
+
+    return g;
+  }
+
+  // Cập nhật số lượng nhà trên ô `pos` (level: 0 = xóa, 1-4 = số nhà, 5 = khách sạn)
+  function setBuilding(pos, level){
+    if (!initialized || !buildingsGroup) return;
+    pos = ((pos % 40) + 40) % 40;
+    const grp = buildingGroups[pos];
+    if (!grp) return;
+
+    // Xóa nhà cũ trước khi vẽ lại
+    while (grp.children.length > 0) {
+      grp.remove(grp.children[0]);
+    }
+    if (!level || level <= 0) return;
+
+    const p = worldOf(pos);
+    grp.position.set(p.x, 0.306, p.z); // Đặt ngay trên mặt ô đất (y = 0.305)
+    grp.rotation.y = rotationOf(pos);
+
+    if (level >= 5) {
+      // Khách sạn nằm ở mép trong ô đất (z = -0.32) để nhường chỗ cho nhân vật
+      const hotel = createBuildingMesh(true);
+      hotel.position.set(0, 0, -0.32);
+      grp.add(hotel);
+      anims.push({ type: 'pop', obj: hotel, t0: performance.now(), dur: 360 });
+    } else {
+      // Xếp 1 -> 4 ngôi nhà thành hàng ngang ở mép trong ô đất
+      const count = Math.min(4, level);
+      const spacing = 0.21;
+      const startX = -((count - 1) * spacing) / 2;
+      for (let k = 0; k < count; k++) {
+        const house = createBuildingMesh(false);
+        house.position.set(startX + k * spacing, 0, -0.34);
+        grp.add(house);
+        anims.push({ type: 'pop', obj: house, t0: performance.now() + k * 60, dur: 340 });
+      }
+    }
+  }
+
+  // Xóa toàn bộ nhà khi bắt đầu ván mới
+  function clearBuildings(){
+    if (!buildingGroups.length) return;
+    buildingGroups.forEach(grp => {
+      while (grp.children.length > 0) grp.remove(grp.children[0]);
+    });
+  }
 
   function loadThree(){
     if(window.THREE) return Promise.resolve(window.THREE);
