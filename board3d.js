@@ -1339,13 +1339,25 @@ window.Board3D = (function(){
     updateDice(now);
     updateLandingRings(now);
 
-    const pulse=1+Math.sin(now/320)*0.08;
-    Object.values(playerObjs).forEach(obj=>{
-      const ring=obj.userData.ring;
-      if(ring && obj.userData.id===currentActiveId){
-        ring.scale.setScalar(1.18*pulse);
-      }
-    });
+          const pulse=1+Math.sin(now/320)*0.08;
+      Object.values(playerObjs).forEach(obj=>{
+        const ring=obj.userData.ring;
+        if(ring && obj.userData.id===currentActiveId){
+          ring.scale.setScalar(1.18*pulse);
+        }
+        const la=obj.userData.leftArm, ra=obj.userData.rightArm, ll=obj.userData.leftLeg, rl=obj.userData.rightLeg;
+        if(la && ra && ll && rl){
+          if(obj.userData.moving){
+            const sw=Math.sin(now/75)*0.65;
+            la.rotation.x=sw; ra.rotation.x=-sw;
+            ll.rotation.x=-sw*0.8; rl.rotation.x=sw*0.8;
+          } else {
+            const idle=Math.sin(now/450)*0.08;
+            la.rotation.x=idle; ra.rotation.x=-idle;
+            ll.rotation.x=0; rl.rotation.x=0;
+          }
+        }
+      });
 
     if(snowPoints){
       const arr=snowPoints.geometry.attributes.position.array;
