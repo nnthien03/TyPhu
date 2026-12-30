@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo icon PNG cho PWA</title>
+<style>
+body{font-family:sans-serif;background:#0b2a4a;color:#fff;text-align:center;padding:24px}
+button{padding:14px 22px;font-size:16px;font-weight:bold;border:none;border-radius:12px;background:#f59e0b;color:#fff;margin:8px;cursor:pointer}
+img{background:#fff;border-radius:12px;margin:6px;border:2px solid #ffd166}
+</style>
+</head>
+<body>
+<h1>🎲 Tạo Icon PWA</h1>
+<p>Bấm nút bên dưới để tải về 2 file <b>icon-192.png</b> và <b>icon-512.png</b>, sau đó upload cả 2 lên cùng thư mục với index.html trên GitHub.</p>
+<button id="gen">📥 Tạo & tải 2 icon PNG</button>
+<div id="preview"></div>
+<script>
+const svgText = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0" stop-color="#0b2a4a"/>
+   <stop offset="1" stop-color="#1e90ff"/>
+  </linearGradient>
+ </defs>
+ <rect width="512" height="512" rx="96" fill="url(#g)"/>
+ <rect x="126" y="116" width="260" height="260" rx="40" fill="#fff" stroke="#ffd166" stroke-width="18"/>
+ <circle cx="206" cy="196" r="24" fill="#ee0979"/>
+ <circle cx="256" cy="246" r="24" fill="#0072ff"/>
+ <circle cx="306" cy="296" r="24" fill="#16a34a"/>
+ <text x="256" y="462" font-size="62" text-anchor="middle" fill="#ffd166" font-family="Arial" font-weight="bold">TỶ PHÚ 3D</text>
+</svg>`;
+
+async function makeIcon(size, filename){
+  const img = new Image();
+  const blob = new Blob([svgText], {type:'image/svg+xml'});
+  const url = URL.createObjectURL(blob);
+  img.src = url;
+  await new Promise((res, rej)=>{ img.onload=res; img.onerror=rej; });
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.drawImage(img, 0, 0, size, size);
+  URL.revokeObjectURL(url);
+  const pngBlob = await new Promise(r=>cv.toBlob(r,'image/png'));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(pngBlob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return a.href;
+}
+
+document.getElementById('gen').onclick = async () => {
+  const p = document.getElementById('preview');
+  p.innerHTML = '';
+  const u1 = await makeIcon(192, 'icon-192.png');
+  const u2 = await makeIcon(512, 'icon-512.png');
+  p.innerHTML = `<div><img src="${u1}" width="120" height="120"> <img src="${u2}" width="200" height="200"></div>`;
+  alert('Đã tải icon-192.png và icon-512.png. Hãy upload 2 file này lên GitHub cùng thư mục index.html!');
+};
+</script>
+</body>
+</html>
