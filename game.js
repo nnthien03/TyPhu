@@ -387,7 +387,7 @@ function makePlayer(id,name,idx,isBot){
   return{
     id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],
     money:1500,pos:0,bankrupt:false,ghost:false,
-    inJail:false,jailTurns:0,isBot,joinedAt:Date.now()+idx
+    inJail:false,jailTurns:0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
@@ -922,6 +922,7 @@ function renderPlayers(){
     });
     const netWorth = p.bankrupt ? 0 : ((p.money||0) + propVal);
     let st='';
+    if(p.shieldActive)st+='🛡️';
     if(p.inJail)st+='🚔';
     if(p.bankrupt)st+='👻';
     const cls='pcard'+(p.id===state.current?' active':'')+(p.id===acc?.username?' me':'')+(p.bankrupt?' dead':'');
@@ -947,6 +948,21 @@ function renderInfo(){
     $('rollBtn').disabled=true;
   }
   const ev=state.globalEvent;
+  const sk = my?.skills || {shield:true,dice:true,cash:true};
+  const isMyTurn = state.current === acc?.username && !state.gameOver;
+  if($('skShield')){
+    $('skShield').disabled = !sk.shield || !!my?.shieldActive || state.gameOver;
+    $('skShield').classList.toggle('armed', !!my?.shieldActive);
+    $('skShield').textContent = my?.shieldActive ? '🛡️ Đang bật' : (sk.shield ? '🛡️ Khiên' : '🛡️ Đã dùng');
+  }
+  if($('skDice')){
+    $('skDice').disabled = !sk.dice || !isMyTurn || !state.canRoll || !!state.modal || rolling;
+    $('skDice').textContent = sk.dice ? '🎯 Chọn bước' : '🎯 Đã dùng';
+  }
+  if($('skCash')){
+    $('skCash').disabled = !sk.cash || !isMyTurn || state.gameOver;
+    $('skCash').textContent = sk.cash ? '⚡ +$250' : '⚡ Đã dùng';
+  }
   const evt=ev?(ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu'):'';
   $('eventBadge').textContent=evt;
 }
@@ -1247,7 +1263,15 @@ function calcRent(st,pr,tile){
 }
 
 function payOrBankrupt(st,pid,amount,ownerId){
-  const me=st.players[pid],upd={};let money=me.money;
+  const me=st.players[pid],upd={};
+  if(me && me.shieldActive && amount > 0){
+    upd[`players/${pid}/shieldActive`] = false;
+    upd._debtTitle = "🛡️ KHIÊN BẢO VỆ!";
+    upd._debtNote = `🛡️ Khiên Miễn Phí đã kích hoạt!\nChặn đứng khoản thanh toán ${amount} giúp ${me.name} không mất một xu nào!`;
+    upd._debtLog = `🛡️ ${me.name} dùng Khiên Miễn Phí chặn ${amount}!`;
+    return upd;
+  }
+  let money=me.money;
   if(money>=amount){
     money-=amount;
     upd[`players/${pid}/money`]=money;
@@ -1353,14 +1377,18 @@ async function doOk(){
   try{await roomRef.update({modal:null});await endTurn();}catch(e){console.error(e);}
 }
 
-async function doRoll(){
+async function doRoll(forcedTotal){
   if(!state||rolling)return;
   try{
     const s=await roomRef.get(),st=s.val();
     if(!st||st.gameOver||st.modal||st.current!==acc.username||!st.canRoll)return;
     rolling=true;renderInfo();
 
-    const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
+    let d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
+    if(typeof forcedTotal==='number' && forcedTotal>=2 && forcedTotal<=12){
+      d1 = Math.min(6, Math.max(1, Math.floor(forcedTotal/2)));
+      d2 = forcedTotal - d1;
+    }
     const total=d1+d2;
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
     
@@ -1408,7 +1436,7 @@ if(window.Board3D){
     await resolveHuman(u,np);
   }catch(e){console.error(e);rolling=false;renderInfo();}
 }
-$('rollBtn').onclick=doRoll;
+$('rollBtn').onclick=()=>doRoll();
 
 async function endTurn(){
   try{
@@ -1543,3 +1571,66 @@ if($('installBtn')){
   const p=new URLSearchParams(location.search);
   if(p.get('room'))$('joinCode').value=p.get('room');
 })();
+
+if($('skShield')){
+  $('skShield').onclick = async()=>{
+    if(!roomRef || !acc || !state || state.gameOver) return;
+    const u = acc.username, me = state.players?.[u];
+    const sk = me?.skills || {shield:true};
+    if(!sk.shield || me?.shieldActive) return;
+    sfxBuild();
+    await roomRef.update({
+      [`players/${u}/skills/shield`]: false,
+      [`players/${u}/shieldActive`]: true,
+      lastEvent: { id: Date.now(), text: `🛡️ ${me.name} kích hoạt Khiên Miễn Phí!` }
+    });
+  };
+}
+if($('skCash')){
+  $('skCash').onclick = async()=>{
+    if(!roomRef || !acc || !state || state.gameOver || state.current !== acc.username) return;
+    const u = acc.username, me = state.players?.[u];
+    const sk = me?.skills || {cash:true};
+    if(!sk.cash) return;
+    sfxCoin(); floatText('+$250', '#16a34a');
+    await roomRef.update({
+      [`players/${u}/skills/cash`]: false,
+      [`players/${u}/money`]: (me.money || 0) + 250,
+      lastEvent: { id: Date.now(), text: `⚡ ${me.name} dùng thẻ Bơm Vốn nhận +$250!` }
+    });
+  };
+}
+if($('skDice')){
+  $('skDice').onclick = ()=>{
+    if(!roomRef || !acc || !state || state.gameOver || state.current !== acc.username || !state.canRoll || state.modal || rolling) return;
+    const u = acc.username, me = state.players?.[u];
+    const sk = me?.skills || {dice:true};
+    if(!sk.dice) return;
+    const curPos = me.pos % 40;
+    let btnsHtml = '<div class="dice-pick-grid">';
+    for(let step=2; step<=12; step++){
+      const targetTile = B[(curPos + step) % 40];
+      btnsHtml += `<button onclick="useMagicDice(${step})">${step} ô<span style="display:block;font-size:10px;font-weight:600;opacity:.9;">${targetTile?.s || ''}</span></button>`;
+    }
+    btnsHtml += '</div>';
+    $('modalTitle').textContent = '🎯 Xúc Xắc Thần (Dùng 1 lần)';
+    $('modalText').innerHTML = 'Chọn chính xác số bước bạn muốn tiến tới:' + btnsHtml;
+    const box = $('modalButtons'); box.innerHTML = '';
+    const cancel = document.createElement('button');
+    cancel.className = 'no'; cancel.textContent = 'Hủy';
+    cancel.onclick = () => $('modal').classList.remove('show');
+    box.appendChild(cancel);
+    $('modal').classList.add('show');
+  };
+}
+window.useMagicDice = async function(step){
+  $('modal').classList.remove('show');
+  if(!roomRef || !acc || !state || state.current !== acc.username || !state.canRoll) return;
+  const u = acc.username, me = state.players?.[u];
+  if(me?.skills && me.skills.dice === false) return;
+  await roomRef.update({
+    [`players/${u}/skills/dice`]: false,
+    lastEvent: { id: Date.now(), text: `🎯 ${me.name} dùng Xúc Xắc Thần đi thẳng ${step} ô!` }
+  });
+  doRoll(step);
+};

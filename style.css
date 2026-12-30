@@ -236,3 +236,14 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .deed-list{max-height:230px;overflow-y:auto;text-align:left;border-top:1px solid #e2e8f0;}
 .deed-item{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px dashed #e2e8f0;font-size:13px;}
 .deed-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+
+/* SINGLE-USE SKILL CARDS */
+#skillBar{position:absolute;right:8px;bottom:98px;display:flex;flex-direction:column;gap:5px;z-index:45;}
+.sk-btn{background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.45);transition:transform .15s,opacity .2s;text-align:left;}
+.sk-btn:active{transform:scale(0.93);}
+.sk-btn:disabled{opacity:0.35;cursor:not-allowed;filter:grayscale(1);border-color:#64748b;}
+.sk-btn.armed{background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#38bdf8;animation:pulseSk 1.2s infinite;}
+@keyframes pulseSk{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+.dice-pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;}
+.dice-pick-grid button{padding:10px 0;font-size:16px;font-weight:900;border:none;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;}
+.dice-pick-grid button:active{transform:scale(0.94);}
