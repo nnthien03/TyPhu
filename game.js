@@ -691,6 +691,7 @@ $('forcePortraitBtn').onclick=()=>{
 };
 if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portrait');
 
+let lastHouses={}, lastOwners={};
 function schedule(){
   if(rendPend)return;rendPend=true;
   requestAnimationFrame(()=>{
@@ -700,6 +701,14 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
+        const props = state.properties || {};
+        for(let i=0; i<40; i++){
+          const h = props[i]?.houses || 0;
+          if(lastHouses[i] !== h){ lastHouses[i] = h; if(Board3D.setBuilding) Board3D.setBuilding(i, h); }
+          const oid = props[i]?.owner || null;
+          const col = oid ? (state.players?.[oid]?.color || null) : null;
+          if(lastOwners[i] !== col){ lastOwners[i] = col; if(Board3D.setOwner) Board3D.setOwner(i, col); }
+        }
       }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();renderModal();renderLog();

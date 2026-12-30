@@ -115,7 +115,7 @@ window.Board3D = (function(){
     grp.position.set(p.x, 0.306, p.z); // Đặt ngay trên mặt ô đất (y = 0.305)
     grp.rotation.y = rotationOf(pos);
 
-    if (level >= 5) {
+    if (level >= 3) {
       // Khách sạn nằm ở mép trong ô đất (z = -0.32) để nhường chỗ cho nhân vật
       const hotel = createBuildingMesh(true);
       hotel.position.set(0, 0, -0.32);
