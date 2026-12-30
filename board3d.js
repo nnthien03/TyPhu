@@ -10,7 +10,7 @@ window.Board3D = (function(){
   let initialized=false, boardData=null, diceBuilt=false;
   let raycaster, pointer;
   let diceMeshes=[], diceShadows=[], diceGlow=null, diceAnim=null;
-  let camMode='overview', overviewTimer=null;
+  let camMode='overview', overviewTimer=null, userZoom=1.0, pinchDist=0;
   const CELL=1.0;
   let STEP_DUR=520;
   function setSpeed(mult){ STEP_DUR = mult > 1 ? 240 : 520; }
@@ -786,6 +786,27 @@ window.Board3D = (function(){
       pointer=new THREE.Vector2();
 
       canvas.addEventListener('pointerdown', onPointerDown);
+      canvas.addEventListener('wheel', e=>{
+        e.preventDefault();
+        userZoom = Math.max(0.65, Math.min(1.45, userZoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+        applyCam();
+      }, {passive:false});
+      canvas.addEventListener('touchstart', e=>{
+        if(e.touches.length===2){
+          pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+        }
+      }, {passive:true});
+      canvas.addEventListener('touchmove', e=>{
+        if(e.touches.length===2 && pinchDist>0){
+          e.preventDefault();
+          const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+          const ratio = pinchDist / Math.max(10, d);
+          userZoom = Math.max(0.65, Math.min(1.45, userZoom * ratio));
+          pinchDist = d;
+          applyCam();
+        }
+      }, {passive:false});
+      canvas.addEventListener('touchend', ()=>{ pinchDist=0; });
       window.addEventListener('resize', resize);
       resize();
       animateLoop();
@@ -1185,7 +1206,8 @@ window.Board3D = (function(){
   
   function applyCam(){
     if(!camera) return;
-    camera.position.set(camState.px,camState.py,camState.pz);
+    const dx = camState.px - camState.lx, dy = camState.py - camState.ly, dz = camState.pz - camState.lz;
+    camera.position.set(camState.lx + dx * userZoom, camState.ly + dy * userZoom, camState.lz + dz * userZoom);
     camera.lookAt(camState.lx,camState.ly,camState.lz);
   }
   function tweenCamera(px,py,pz,lx,ly,lz,dur=650){
@@ -1247,7 +1269,7 @@ window.Board3D = (function(){
     if(overviewTimer){clearTimeout(overviewTimer);overviewTimer=null;}
     const p=worldOf(pos);
     const cx=p.x, cz=p.z;
-    const offY=8.8, offZ=7.8;
+    const offY=12.5, offZ=10.2;
     tweenCamera(cx,offY,cz+offZ,cx,0.1,cz,dur);
   }
 
@@ -1255,7 +1277,7 @@ window.Board3D = (function(){
     if(!initialized) return;
     camMode='dice';
     if(overviewTimer){clearTimeout(overviewTimer);overviewTimer=null;}
-    tweenCamera(0,6.2,5.4,0,0.75,0,dur);
+    tweenCamera(0,9.5,8.2,0,0.6,0,dur);
   }
 
   function scheduleOverview(delay=2200){
