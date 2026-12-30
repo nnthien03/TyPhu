@@ -724,6 +724,13 @@ window.Board3D = (function(){
       playersGroup=new THREE.Group();
       boardGroup.add(playersGroup);
 
+      buildingsGroup = new THREE.Group();
+      boardGroup.add(buildingsGroup);
+      for (let i = 0; i < 40; i++) {
+        const g = new THREE.Group();
+        buildingsGroup.add(g);
+        buildingGroups.push(g);
+
       raycaster=new THREE.Raycaster();
       pointer=new THREE.Vector2();
 
