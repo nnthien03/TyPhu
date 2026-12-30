@@ -5,6 +5,7 @@ window.Board3D = (function(){
   let tilePlanes=[], activeTilePlane=null;
   let buildingsGroup = null;
   let buildingGroups = []; // Lưu nhóm nhà của 40 ô
+  let ownerFlags = [];
   let playerObjs={}, anims=[], snowData=[], landingRings=[];
   let initialized=false, boardData=null, diceBuilt=false;
   let raycaster, pointer;
@@ -22,6 +23,42 @@ window.Board3D = (function(){
     'https://unpkg.com/three@0.128.0/build/three.min.js',
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
   ];
+  // Tạo biển hiệu tròn/cột mốc phát sáng theo màu người chơi
+  function setOwner(pos, colorHex){
+    if (!initialized || !buildingsGroup) return;
+    pos = ((pos % 40) + 40) % 40;
+
+    // Xóa biển cũ nếu có
+    if (ownerFlags[pos]) {
+      buildingsGroup.remove(ownerFlags[pos]);
+      ownerFlags[pos] = null;
+    }
+    if (!colorHex) return;
+
+    const p = worldOf(pos);
+    const flag = new THREE.Group();
+    flag.position.set(p.x, 0.306, p.z);
+    flag.rotation.y = rotationOf(pos);
+
+    // Dải viền màu nổi ở mép ngoài ô đất (z = 0.41)
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.86, 0.045, 0.08),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex), roughness: 0.3 })
+    );
+    bar.position.set(0, 0.022, 0.41);
+    flag.add(bar);
+
+    buildingsGroup.add(flag);
+    ownerFlags[pos] = flag;
+    anims.push({ type: 'pop', obj: flag, t0: performance.now(), dur: 300 });
+  }
+
+  function clearOwners(){
+    if (!buildingsGroup) return;
+    ownerFlags.forEach((f, i) => {
+      if (f) { buildingsGroup.remove(f); ownerFlags[i] = null; }
+    });
+  }
    // Tính góc xoay để nhà luôn hướng mặt vào tâm bàn cờ
   function rotationOf(i){
     i = ((i % 40) + 40) % 40;
@@ -1290,6 +1327,4 @@ window.Board3D = (function(){
     renderer.render(scene,camera);
   }
 
-    return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings };
-})();
-
+  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners };
