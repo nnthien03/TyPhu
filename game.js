@@ -339,7 +339,7 @@ async function checkAutoTurn(){
       if(btns.some(x=>x.a==="buy") && me && tile && me.money >= tile.p + 150) pick = "buy";
       else if(btns.some(x=>x.a==="upg") && me && tile && me.money >= Math.floor(tile.p*0.5) + 200) pick = "upg";
       else if(btns.some(x=>x.a==="bail") && me && me.money >= 250) pick = "bail";
-      const modalEl = document.querySelector('#modalBtns button[data-act="' + pick + '"]') || document.querySelector('#modalBtns button');
+      const modalEl = document.querySelector('#modalButtons button[data-act="' + pick + '"]') || document.querySelector('#modalButtons button');
       if(modalEl) modalEl.click();
     } else if(state.canRoll && !rolling && $("rollBtn") && !$("rollBtn").disabled){
       $("rollBtn").click();

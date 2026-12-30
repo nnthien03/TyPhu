@@ -207,3 +207,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 #modal{align-items:flex-end;background:rgba(2,12,27,.35)}
 #modal .modal-content{border-top:6px solid #f59e0b;margin-bottom:12px;max-height:80vh;overflow:auto}
 #modalButtons button{flex:1;min-height:46px}
+
+/* FORCE CENTER MODAL */
+.modal.show{display:flex !important;align-items:center !important;justify-content:center !important;padding:16px !important;}
+.modal-content{margin:auto !important;transform:none !important;}
