@@ -1777,13 +1777,12 @@ if($("shareRoomBtn")){
   };
 }
 
-let micOn = false, localStream = null, myPeer = null, peerCalls = {}, remoteAudios = {};
+let micOn = false, localStream = null, myPeer = null, peerCalls = {}, remoteAudios = {}, lastPeerReadyMap = {};
 
 function getPeerId(uid){
-  return "ctp_" + String(roomCode) + "_" + String(uid).replace(/[^a-zA-Z0-9]/g, "");
+  return "ctp3d_" + String(roomCode) + "_" + String(uid).replace(/[^a-zA-Z0-9]/g, "");
 }
 
-// Tự động mở khóa âm thanh trên điện thoại khi người dùng chạm màn hình
 document.addEventListener("pointerdown", () => {
   Object.values(remoteAudios).forEach(a => {
     if(a && a.srcObject && a.paused) a.play().catch(()=>{});
@@ -1812,17 +1811,25 @@ function attachRemoteStream(peerId, stream){
     document.body.appendChild(audio);
     remoteAudios[peerId] = audio;
   }
-  audio.srcObject = stream;
+  if(audio.srcObject !== stream){
+    audio.srcObject = stream;
+    floatText("🔊 Đã kết nối giọng nói!", "#22c55e");
+  }
   audio.play().catch(() => {
-    floatText("🔊 Chạm màn hình để nghe mic!", "#38bdf8");
+    floatText("🔊 Chạm màn hình để nghe loa!", "#38bdf8");
   });
 }
 
 function initPeerNode(){
-  if(!roomCode || !acc || typeof Peer === "undefined") return;
+  if(!roomCode || !acc) return;
+  if(typeof Peer === "undefined"){
+    setTimeout(initPeerNode, 600);
+    return;
+  }
   if(myPeer && !myPeer.destroyed) return;
   const pid = getPeerId(acc.username);
   myPeer = new Peer(pid, {
+    debug: 0,
     config: {
       iceServers: [
         { urls: "stun:https://google.com" },
@@ -1832,28 +1839,35 @@ function initPeerNode(){
     }
   });
   myPeer.on("open", () => {
+    // Báo danh lên Firebase là máy mình đã sẵn sàng nghe/gọi
+    if(roomRef) roomRef.child("players/" + acc.username + "/peerReady").set(Date.now()).catch(()=>{});
     if(micOn && localStream) callAllPeers();
   });
-  // Tự động bắt máy khi người khác bật mic gọi tới mình (kể cả mình chưa bật mic vẫn nghe được)
   myPeer.on("call", call => {
     call.answer(micOn && localStream ? localStream : undefined);
     call.on("stream", remoteStream => attachRemoteStream(call.peer, remoteStream));
     peerCalls[call.peer] = call;
   });
+  myPeer.on("disconnected", () => {
+    try{ myPeer.reconnect(); }catch(e){}
+  });
+}
+
+function callSinglePeer(targetUid){
+  if(!myPeer || !myPeer.open || !localStream) return;
+  const targetPid = getPeerId(targetUid);
+  if(peerCalls[targetPid]){ try{ peerCalls[targetPid].close(); }catch(e){} }
+  const call = myPeer.call(targetPid, localStream);
+  if(call){
+    call.on("stream", remoteStream => attachRemoteStream(targetPid, remoteStream));
+    peerCalls[targetPid] = call;
+  }
 }
 
 function callAllPeers(){
-  if(!myPeer || !myPeer.open || !localStream || !state) return;
+  if(!state || !acc) return;
   const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== acc.username);
-  humans.forEach(p => {
-    const targetPid = getPeerId(p.id);
-    if(peerCalls[targetPid]){ try{ peerCalls[targetPid].close(); }catch(e){} }
-    const call = myPeer.call(targetPid, localStream);
-    if(call){
-      call.on("stream", remoteStream => attachRemoteStream(targetPid, remoteStream));
-      peerCalls[targetPid] = call;
-    }
-  });
+  humans.forEach(p => callSinglePeer(p.id));
 }
 
 async function toggleMic(){
@@ -1871,7 +1885,7 @@ async function toggleMic(){
       if(myPeer && myPeer.open) callAllPeers();
       floatText("🎙️ Đã bật Mic!", "#22c55e");
     }catch(e){
-      alert("Không bật được Mic: Hãy cấp quyền Micro trong cài đặt trình duyệt!");
+      alert("Không bật được Mic: Hãy mở game bằng Chrome/Safari và cấp quyền Micro!");
     }
   } else {
     micOn = false;
@@ -1896,6 +1910,7 @@ function cleanupVoice(){
   peerCalls = {};
   Object.values(remoteAudios).forEach(a => a.remove());
   remoteAudios = {};
+  lastPeerReadyMap = {};
   if(myPeer){ try{ myPeer.destroy(); }catch(e){} myPeer = null; }
   updateMicUI();
 }
@@ -1903,71 +1918,14 @@ function cleanupVoice(){
 function syncVoiceMesh(){
   if(!roomCode || !acc || !state || state.solo) return;
   initPeerNode();
-  if(micOn && localStream && myPeer && myPeer.open){
-    callAllPeers();
-  }
-}
-
-/* ===== QUÉT MÃ QR TRỰC TIẾP TRONG GAME ===== */
-let qrStream = null, qrRaf = null;
-
-function stopQrScanner(){
-  if(qrRaf){ cancelAnimationFrame(qrRaf); qrRaf = null; }
-  if(qrStream){ qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
-  const v = $("qrVideo");
-  if(v) v.srcObject = null;
-  if($("qrScanModal")) $("qrScanModal").classList.remove("show");
-}
-
-if($("closeQrScanBtn")) $("closeQrScanBtn").onclick = stopQrScanner;
-
-if($("scanQrBtn")){
-  $("scanQrBtn").onclick = async()=>{
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      return alert("Trình duyệt không hỗ trợ mở Camera trực tiếp!");
+  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== acc.username);
+  humans.forEach(p => {
+    const readyTs = p.peerReady || 0;
+    if(readyTs && readyTs !== lastPeerReadyMap[p.id]){
+      lastPeerReadyMap[p.id] = readyTs;
+      if(micOn && localStream && myPeer && myPeer.open){
+        callSinglePeer(p.id);
+      }
     }
-    try{
-      qrStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false
-      });
-      const video = $("qrVideo");
-      video.srcObject = qrStream;
-      await video.play();
-      $("qrScanModal").classList.add("show");
-
-      const cv = document.createElement("canvas");
-      const ctx = cv.getContext("2d", { willReadFrequently: true });
-
-      const scanLoop = ()=>{
-        if(!qrStream) return;
-        if(video.readyState === video.HAVE_ENOUGH_DATA){
-          cv.width = video.videoWidth;
-          cv.height = video.videoHeight;
-          ctx.drawImage(video, 0, 0, cv.width, cv.height);
-          const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
-          if(typeof jsQR === "function"){
-            const codeObj = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
-            if(codeObj && codeObj.data){
-              const raw = String(codeObj.data);
-              const m = raw.match(/[?&]room=(\d{4})/) || raw.match(/\b(\d{4})\b/);
-              if(m && m[1]){
-                const foundCode = m[1];
-                stopQrScanner();
-                tone(880, 0.1, "sine", 0.15);
-                if($("joinCode")) $("joinCode").value = foundCode;
-                joinRoom(foundCode).catch(e => showErr(e.message || "Lỗi vào phòng"));
-                return;
-              }
-            }
-          }
-        }
-        qrRaf = requestAnimationFrame(scanLoop);
-      };
-      qrRaf = requestAnimationFrame(scanLoop);
-    }catch(e){
-      stopQrScanner();
-      alert("Không mở được Camera: Hãy cấp quyền Camera cho trình duyệt!");
-    }
-  };
+  });
 }
