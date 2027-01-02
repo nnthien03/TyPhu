@@ -2152,3 +2152,14 @@ window.addEventListener("beforeunload", () => {
   try{ if(typeof cleanupVoice==="function") cleanupVoice(); }catch(e){}
   try{ if(db) db.goOffline(); }catch(e){}
 });
+
+document.querySelectorAll('.ig-qbtn').forEach(btn => {
+  btn.onclick = async () => {
+    if(!roomRef || !acc || !state) return;
+    const qTxt = btn.dataset.q;
+    if(!qTxt) return;
+    tone(760, 0.05, 'sine', 0.1);
+    await roomRef.child('chat').push({ uid: acc.username, name: acc.displayName || acc.username, text: qTxt, t: Date.now() }).catch(()=>{});
+    openInGameChatTemp(10000);
+  };
+});
