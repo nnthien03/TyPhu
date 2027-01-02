@@ -1,4 +1,12 @@
 
+function calcWinRate(w, l){
+  const total = (w || 0) + (l || 0);
+  if(total <= 0) return '0%';
+  const pct = ((w || 0) / total) * 100;
+  return (Number.isInteger(pct) ? pct : pct.toFixed(1)) + '%';
+}
+
+
 const ACHIEVEMENTS = (() => {
   const list = [];
   const winM = [
@@ -2213,8 +2221,7 @@ if($('saveNameBtn')){
 function refreshProfileUI(){
   if(!acc) return;
   const w = acc.wins || 0, l = acc.losses || 0, maxW = acc.maxWealth || 0;
-  const total = w + l;
-  const rate = total > 0 ? Math.round((w / total) * 100) + '%' : '0%';
+  const rate = calcWinRate(w, l);
   const rank = (typeof getRankTitle === 'function') ? getRankTitle(acc) : '🌱 Tân Binh';
 
   document.querySelectorAll('#lobbyUser').forEach(el => {
