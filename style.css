@@ -373,3 +373,17 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .lobby-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#e2e8f0;padding:5px;border-radius:12px;margin:8px 0 12px;}
 .lnav-btn{border:none;border-radius:9px;padding:9px 8px;font-size:14.5px;font-weight:900;cursor:pointer;background:transparent;color:#475569;transition:all .15s;}
 .lnav-btn.active{background:#fff;color:#0f172a;box-shadow:0 3px 8px rgba(0,0,0,.1);}
+
+/* ACHIEVEMENTS & PLAYER INSPECT */
+.ach-title{font-size:12.5px;font-weight:900;color:#1e3a8a;margin:10px 0 6px;text-align:left;}
+.ach-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;padding-right:2px;}
+.ach-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 9px;opacity:.62;}
+.ach-item.done{opacity:1;border-color:#22c55e;background:linear-gradient(135deg,#f0fdf4,#dcfce7);}
+.ach-info{text-align:left;}
+.ach-info b{display:block;font-size:12.5px;color:#0f172a;}
+.ach-info small{display:block;font-size:11px;color:#475569;margin-top:1px;}
+.ach-prog{font-size:11.5px;font-weight:900;color:#0369a1;white-space:nowrap;background:#e0f2fe;padding:3px 7px;border-radius:99px;}
+.ach-item.done .ach-prog{background:#16a34a;color:#fff;}
+.pi-badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:36px;padding:6px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;}
+.pi-badge{background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;}
+.pcard{cursor:pointer;}

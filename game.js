@@ -1,3 +1,25 @@
+
+const ACHIEVEMENTS = [
+  { id:'w1', icon:'🌱', name:'Khởi Nghiệp Thành Công', desc:'Thắng 1 trận đầu tiên', cur:a=>(a.wins||0), max:1 },
+  { id:'w5', icon:'🏆', name:'Chiến Thần Bất Bại', desc:'Đạt mốc 5 trận thắng', cur:a=>(a.wins||0), max:5 },
+  { id:'w15', icon:'👑', name:'Huyền Thoại Tỷ Phú', desc:'Đạt mốc 15 trận thắng', cur:a=>(a.wins||0), max:15 },
+  { id:'m3k', icon:'💰', name:'Triệu Phú Đô La', desc:'Tổng tài sản đạt $3,000', cur:a=>(a.maxWealth||0), max:3000 },
+  { id:'m6k', icon:'💎', name:'Đại Gia Khét Tiếng', desc:'Tổng tài sản đạt $6,000', cur:a=>(a.maxWealth||0), max:6000 },
+  { id:'g10', icon:'🔥', name:'Bất Khuất Kiên Cường', desc:'Hoàn thành 10 ván đấu', cur:a=>((a.wins||0)+(a.losses||0)), max:10 }
+];
+
+function getRankTitle(a){
+  const w = a?.wins || 0, maxW = a?.maxWealth || 0;
+  if(w >= 15 || maxW >= 6000) return '👑 Đại Tỷ Phú Huyền Thoại';
+  if(w >= 5 || maxW >= 3000) return '💎 Ông Trùm Bất Động Sản';
+  if(w >= 1) return '🏢 Chủ Đất Mát Tay';
+  return '🌱 Tân Binh Khởi Nghiệp';
+}
+
+function getUnlockedBadges(a){
+  return ACHIEVEMENTS.filter(m => m.cur(a || {}) >= m.max).map(m => m.icon + ' ' + m.name);
+}
+
 // @ts-nocheck
 const firebaseConfig={
   apiKey:"AIzaSyBsI4yEQPQDuKd4iFVBzgX5iPmE1CuilpI",
@@ -427,7 +449,7 @@ function makePlayer(id,name,idx,isBot){
   return{
     id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],
     money:1500,pos:0,bankrupt:false,ghost:false,
-    inJail:false,jailTurns:0,doublesCount:0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
+    inJail:false,jailTurns:0,doublesCount:0,wins:acc.wins||0,losses:acc.losses||0,maxWealth:acc.maxWealth||0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
@@ -2088,3 +2110,30 @@ function switchLobbyPage(page){
 }
 if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');
 if($('navProfileTab')) $('navProfileTab').onclick = () => switchLobbyPage('profile');
+
+/* ===== XEM THÀNH TÍCH NGƯỜI CHƠI TRONG TRẬN ===== */
+window.inspectPlayer = function(uid){
+  if(!state || !state.players || !state.players[uid]) return;
+  const p = state.players[uid];
+  let curW = p.money || 0;
+  TILES.forEach((t, i) => {
+    if(state.owners?.[i] === uid) curW += (t.p || 0) + (state.houses?.[i] || 0) * (t.h || 0);
+  });
+  const statsObj = { wins: p.wins || 0, losses: p.losses || 0, maxWealth: Math.max(p.maxWealth || 0, curW) };
+  if($('piName')) $('piName').textContent = `${p.emoji} ${p.name}`;
+  if($('piRank')) $('piRank').textContent = getRankTitle(statsObj);
+  if($('piWins')) $('piWins').textContent = statsObj.wins;
+  if($('piLosses')) $('piLosses').textContent = statsObj.losses;
+  if($('piWealth')) $('piWealth').textContent = '$' + statsObj.maxWealth;
+  if($('piCurWealth')) $('piCurWealth').textContent = '$' + curW;
+
+  const badges = getUnlockedBadges(statsObj);
+  if($('piBadges')){
+    $('piBadges').innerHTML = badges.length
+      ? badges.map(b => `<span class="pi-badge">${b}</span>`).join('')
+      : `<span style="font-size:12px;color:#64748b;margin:auto">Chưa mở khóa huy hiệu nào</span>`;
+  }
+  $('playerInspectModal')?.classList.add('show');
+  tone(740, 0.06, 'sine', 0.1);
+};
+if($('closePiBtn')) $('closePiBtn').onclick = () => $('playerInspectModal')?.classList.remove('show');
