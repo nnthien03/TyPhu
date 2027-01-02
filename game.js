@@ -2086,29 +2086,56 @@ function syncVoiceMesh(){
 }
 
 /* ===== CHAT TRONG TRẬN ===== */
-let lastIgChatCount = 0;
+let lastIgChatId = null, igChatHideTimer = null;
+
+function openInGameChatTemp(autoCloseMs){
+  const pop = $('inGameChatPop');
+  if(!pop) return;
+  pop.classList.remove('hide');
+  if(igChatHideTimer){ clearTimeout(igChatHideTimer); igChatHideTimer = null; }
+  if(autoCloseMs){
+    igChatHideTimer = setTimeout(() => {
+      if(document.activeElement !== $('igChatInput')) pop.classList.add('hide');
+    }, autoCloseMs);
+  }
+}
+
 function renderInGameChat(){
   if(!state || !$('igChatList')) return;
-  const msgs = Object.values(state.chat || {}).sort((a,b) => a.t - b.t).slice(-25);
+  const entries = Object.entries(state.chat || {}).map(([k, v]) => ({ id: k, ...v })).sort((a,b) => a.t - b.t);
+  const msgs = entries.slice(-25);
   $('igChatList').innerHTML = msgs.length
     ? msgs.map(m => `<div class="ig-chat-item"><b>${m.name}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('')
     : `<div style="color:#94a3b8;text-align:center;margin:auto;">Chưa có tin nhắn...</div>`;
   $('igChatList').scrollTop = $('igChatList').scrollHeight;
-  if(msgs.length > lastIgChatCount && lastIgChatCount > 0){
-    const newest = msgs[msgs.length - 1];
-    if(newest && newest.uid !== acc?.username){
-      addLog(`💬 ${newest.name}: ${newest.text}`);
-      if($('inGameChatPop')?.classList.contains('hide')) floatText(`💬 ${newest.name}: ${newest.text}`, '#38bdf8');
+
+  const newest = msgs[msgs.length - 1];
+  if(newest && newest.id !== lastIgChatId){
+    const isFirstLoad = (lastIgChatId === null);
+    lastIgChatId = newest.id;
+    // Chỉ tự bật khi có tin nhắn mới phát sinh trong lúc đang chơi (không bật lúc vừa mới vào trận)
+    if(!isFirstLoad && $('gameScreen')?.classList.contains('active')){
+      openInGameChatTemp(10000);
+      if(newest.uid !== acc?.username) tone(720, 0.06, 'sine', 0.1);
     }
   }
-  lastIgChatCount = msgs.length;
 }
+
 if($('inGameChatBtn')){
   $('inGameChatBtn').onclick = () => {
-    $('inGameChatPop')?.classList.toggle('hide');
-    if(!$('inGameChatPop')?.classList.contains('hide')) $('igChatInput')?.focus();
+    const pop = $('inGameChatPop');
+    if(!pop) return;
+    const willOpen = pop.classList.contains('hide');
+    if(willOpen){
+      openInGameChatTemp(0); // Bấm tay thì giữ mở cho tới khi bấm tắt
+      $('igChatInput')?.focus();
+    } else {
+      if(igChatHideTimer){ clearTimeout(igChatHideTimer); igChatHideTimer = null; }
+      pop.classList.add('hide');
+    }
   };
 }
+
 async function sendInGameChat(){
   if(!roomRef || !acc || !state) return;
   const inp = $('igChatInput');
@@ -2116,81 +2143,12 @@ async function sendInGameChat(){
   if(!txt) return;
   inp.value = '';
   await roomRef.child('chat').push({ uid: acc.username, name: acc.displayName || acc.username, text: txt, t: Date.now() }).catch(()=>{});
+  openInGameChatTemp(10000);
 }
 if($('igChatSend')) $('igChatSend').onclick = sendInGameChat;
 if($('igChatInput')) $('igChatInput').onkeydown = e => { if(e.key === 'Enter') sendInGameChat(); };
 
-/* ===== CHỈNH SỬA TÊN HIỂN THỊ ===== */
-if($('editNameBtn')){
-  $('editNameBtn').onclick = () => {
-    if(!acc) return;
-    $('editNameBox')?.classList.remove('hide');
-    if($('newDisplayNameInput')){
-      $('newDisplayNameInput').value = acc.displayName || '';
-      $('newDisplayNameInput').focus();
-    }
-  };
-}
-if($('cancelNameBtn')){
-  $('cancelNameBtn').onclick = () => $('editNameBox')?.classList.add('hide');
-}
-if($('saveNameBtn')){
-  $('saveNameBtn').onclick = async () => {
-    if(!acc || !db) return;
-    const raw = ($('newDisplayNameInput')?.value || '').trim();
-    if(raw.length < 2) return alert('Tên hiển thị phải có ít nhất 2 ký tự!');
-    const cleanName = raw.slice(0, 18);
-    try{
-      await db.ref('accounts/' + acc.username + '/displayName').set(cleanName);
-      acc.displayName = cleanName;
-      localStorage.setItem('ctp_acc', JSON.stringify(acc));
-      refreshProfileUI();
-      $('editNameBox')?.classList.add('hide');
-      tone(880, 0.08, 'sine', 0.12);
-    }catch(e){
-      alert('Lỗi cập nhật tên: ' + (e.message || 'Thử lại sau!'));
-    }
-  };
-}
-
-/* ===== CHUYỂN TRANG SẢNH CHƠI / CÁ NHÂN ===== */
-function switchLobbyPage(page){
-  const isPlay = page === 'play';
-  $('lobbyPlayPage')?.classList.toggle('hide', !isPlay);
-  $('lobbyProfilePage')?.classList.toggle('hide', isPlay);
-  $('navPlayTab')?.classList.toggle('active', isPlay);
-  $('navProfileTab')?.classList.toggle('active', !isPlay);
-  if(!isPlay && typeof refreshProfileUI==='function') refreshProfileUI();
-  tone(isPlay ? 580 : 720, 0.05, 'sine', 0.08);
-}
-if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');
-if($('navProfileTab')) $('navProfileTab').onclick = () => switchLobbyPage('profile');
-
-/* ===== XEM THÀNH TÍCH NGƯỜI CHƠI TRONG TRẬN ===== */
-window.inspectPlayer = function(uid){
-  if(!state || !state.players || !state.players[uid]) return;
-  const p = state.players[uid];
-  let curW = p.money || 0;
-  TILES.forEach((t, i) => {
-    if(state.owners?.[i] === uid) curW += (t.p || 0) + (state.houses?.[i] || 0) * (t.h || 0);
-  });
-  const statsObj = { wins: p.wins || 0, losses: p.losses || 0, maxWealth: Math.max(p.maxWealth || 0, curW), totalLands: p.totalLands || 0, totalHouses: p.totalHouses || 0 };
-  if($('piName')) $('piName').textContent = `${p.emoji} ${p.name}`;
-  if($('piRank')) $('piRank').textContent = getRankTitle(statsObj);
-  if($('piWins')) $('piWins').textContent = statsObj.wins;
-  if($('piLosses')) $('piLosses').textContent = statsObj.losses;
-  if($('piWealth')) $('piWealth').textContent = '$' + statsObj.maxWealth;
-  if($('piCurWealth')) $('piCurWealth').textContent = '$' + curW;
-
-  const badges = getUnlockedBadges(statsObj);
-  if($('piBadges')){
-    $('piBadges').innerHTML = badges.length
-      ? badges.map(b => `<span class="pi-badge">${b}</span>`).join('')
-      : `<span style="font-size:12px;color:#64748b;margin:auto">Chưa mở khóa huy hiệu nào</span>`;
-  }
-  $('playerInspectModal')?.classList.add('show');
-  tone(740, 0.06, 'sine', 0.1);
-};
-if($('closePiBtn')) $('closePiBtn').onclick = () => $('playerInspectModal')?.classList.remove('show');
-
-document.querySelectorAll('.af-btn').forEach(btn=>{btn.onclick=()=>{document.querySelectorAll('.af-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');window._achFilter=btn.dataset.af||'all';refreshProfileUI();};});
+window.addEventListener("beforeunload", () => {
+  try{ if(typeof cleanupVoice==="function") cleanupVoice(); }catch(e){}
+  try{ if(db) db.goOffline(); }catch(e){}
+});
