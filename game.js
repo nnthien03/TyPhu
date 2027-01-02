@@ -2160,6 +2160,7 @@ function switchLobbyPage(page){
   $('lobbyProfilePage')?.classList.toggle('hide', isPlay);
   $('navPlayTab')?.classList.toggle('active', isPlay);
   $('navProfileTab')?.classList.toggle('active', !isPlay);
+  if(!isPlay && typeof refreshProfileUI==='function') refreshProfileUI();
   tone(isPlay ? 580 : 720, 0.05, 'sine', 0.08);
 }
 if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');

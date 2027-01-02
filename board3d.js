@@ -300,7 +300,7 @@ window.Board3D = (function(){
     ctx.lineWidth=8; ctx.strokeStyle=border; ctx.strokeRect(4,4,S-8,S-8);
 
     const textColor = dark ? '#ffffff' : '#0f172a';
-    const strokeCol = dark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.65)';
+    const strokeCol = dark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.65)';
 
     if(t.i){
       ctx.font='110px serif';
@@ -367,7 +367,7 @@ window.Board3D = (function(){
         new THREE.ConeGeometry((0.85-i*0.18)*s,(1.15-i*0.14)*s,10),
         new THREE.MeshStandardMaterial({color:leafCols[i], roughness:.75})
       );
-      cone.position.y=(0.88+i*0.55)*s; g.add(cone);
+      cone.position.y=(0.88+i*0.45)*s; g.add(cone);
     }
     g.position.set(x,-0.32,z);
     return g;
@@ -456,7 +456,7 @@ window.Board3D = (function(){
     const cv=document.createElement('canvas'); cv.width=cv.height=S;
     const ctx=cv.getContext('2d');
     const g=ctx.createRadialGradient(S/2,S/2,S*0.06,S/2,S/2,S*0.5);
-    g.addColorStop(0,'rgba(0,0,0,0.62)');
+    g.addColorStop(0,'rgba(0,0,0,0.45)');
     g.addColorStop(0.55,'rgba(0,0,0,0.28)');
     g.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
@@ -694,7 +694,7 @@ window.Board3D = (function(){
     });
     updateDiceShadows();
 
-    if(!diceAnim.landed && r>=0.55){
+    if(!diceAnim.landed && r>=0.45){
       diceAnim.landed=true;
       spawnDiceLandRing(-0.56,0);
       spawnDiceLandRing(0.56,0);
@@ -735,10 +735,10 @@ window.Board3D = (function(){
       camera.position.set(0,18,12);
       camera.lookAt(0,0,0);
 
-      scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 0.55));
-      const dir=new THREE.DirectionalLight(0xfef3c7, 0.62);
+      scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 0.45));
+      const dir=new THREE.DirectionalLight(0xfef3c7, 0.45);
       dir.position.set(9,20,12); scene.add(dir);
-      const fill=new THREE.DirectionalLight(0xfef3c7, 0.62);
+      const fill=new THREE.DirectionalLight(0xfef3c7, 0.45);
       fill.position.set(-12,12,-9); scene.add(fill);
 
       // Mặt biển xanh thẳm rộng lớn
@@ -902,7 +902,7 @@ window.Board3D = (function(){
 
     const floor=new THREE.Mesh(
       new THREE.PlaneGeometry(9.0,9.0),
-      new THREE.MeshBasicMaterial({map:makeFloorTexture()})
+      new THREE.MeshBasicMaterial({map:makeFloorTexture(), color:0xffffff})
     );
     floor.rotation.x=-Math.PI/2;
     floor.position.y=0.012;

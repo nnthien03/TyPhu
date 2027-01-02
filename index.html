@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <meta name="theme-color" content="#0b2a4a">
 <title>🎲 Cờ Tỷ Phú Việt Nam 3D</title>
-<link rel="manifest" href="manifest.json?v=71">
-<link rel="stylesheet" href="style.css?v=71?v=71">
+<link rel="manifest" href="manifest.json?v=75">
+<link rel="stylesheet" href="style.css?v=75?v=75">
 </head>
 <body>
 <div id="rotateOverlay">
@@ -59,6 +59,11 @@
       <div class="stats" id="userStats"></div>
 
       <div id="setupBox">
+        <div class="lobby-nav">
+          <button id="navPlayTab" class="lnav-btn active">🎮 Sảnh chơi</button>
+          <button id="navProfileTab" class="lnav-btn">👤 Cá nhân</button>
+        </div>
+        <div id="lobbyPlayPage">
         <div class="mode-box solo">
           <h3>🤖 CHƠI VỚI MÁY</h3>
           <p class="desc">Bàn cờ 3D, bot tự chơi!</p>
@@ -86,9 +91,41 @@
             <button class="btn gold" id="scanQrBtn">📷 QUÉT QR</button>
           </div>
         </div>
-        <div class="row">
-          <button class="btn gold" id="installBtn" style="display:none">📲 Cài ứng dụng</button>
-          <button class="btn red" id="logoutBtn">🚪 Đăng xuất</button>
+        <button class="btn gold" id="installBtn" style="display:none;margin-top:8px">📲 Cài ứng dụng</button>
+        </div>
+
+        <div id="lobbyProfilePage" class="hide">
+          <div class="profile-card">
+            <div class="pf-top">
+              <div class="pf-name-wrap">
+                <span id="lobbyUser" class="pf-name"></span>
+                <span id="lobbyRank" class="pf-rank">🌱 Tân Binh</span>
+              </div>
+              <button id="editNameBtn" class="pf-edit-btn">✏️ Đổi tên</button>
+            </div>
+            <div id="editNameBox" class="pf-edit-box hide">
+              <input id="newDisplayNameInput" maxlength="18" placeholder="Nhập tên hiển thị mới...">
+              <button id="saveNameBtn" class="btn green">Lưu</button>
+              <button id="cancelNameBtn" class="btn red">Hủy</button>
+            </div>
+            <div class="pf-stats">
+              <div class="pf-stat"><b id="stWins">0</b><span>🏆 Thắng</span></div>
+              <div class="pf-stat"><b id="stLosses">0</b><span>💀 Thua</span></div>
+              <div class="pf-stat"><b id="stRate">0%</b><span>📈 Tỷ lệ</span></div>
+              <div class="pf-stat"><b id="stWealth">$0</b><span>💰 Kỷ lục TS</span></div>
+            </div>
+            <div id="lobbyWins" style="display:none"></div>
+            <div class="ach-head">
+              <span class="ach-title" id="achCounter">🎯 Thành tích (0/105)</span>
+              <div class="ach-filters">
+                <button class="af-btn active" data-af="all">Tất cả</button>
+                <button class="af-btn" data-af="done">✅ Đạt</button>
+                <button class="af-btn" data-af="todo">🔒 Chưa</button>
+              </div>
+            </div>
+            <div id="achList" class="ach-list"></div>
+          </div>
+          <button class="btn red" id="logoutBtn">🚪 Đăng xuất tài khoản</button>
         </div>
         <div id="errorBox" class="error"></div>
       </div>
@@ -205,7 +242,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="board3d.js?v=71"></script>
-<script src="game.js?v=71"></script>
+<script src="board3d.js?v=75"></script>
+<script src="game.js?v=75"></script>
 </body>
 </html>
