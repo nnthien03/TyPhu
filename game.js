@@ -622,11 +622,9 @@ function attach(){
   if(!db) return;
   if(roomRef&&listener){try{roomRef.off('value',listener);}catch(e){}}
   listener=roomRef.on('value',snap=>{
-    if(!snap.exists()){
-      if($('gameScreen').classList.contains('active')) leaveToLobby();
-      return;
-    }
+    if(!snap.exists()){ if(!isHost && roomCode){ alert('🚫 Phòng đã hủy do chủ phòng rời đi!'); leaveToLobby(); } else if($('gameScreen').classList.contains('active')) leaveToLobby(); return; }
     state=snap.val();
+    if(state && state.roomCancelled && !isHost){ alert('🚫 Phòng đã hủy do chủ phòng rời đi!'); leaveToLobby(); return; }
     if(state && state.diceRoll && state.diceRoll.id && state.diceRoll.id !== lastDiceRollId){
       lastDiceRollId = state.diceRoll.id;
       const isMe = (state.diceRoll.roller === acc?.username);
@@ -717,7 +715,7 @@ if($('soloBtn')) $('soloBtn').onclick =async()=>{
       players[id]=makePlayer(id,BOT_NAMES[(i-1)%4],i,true);
     }
     const st={
-      status:'playing',solo:true,max:bots+1,host:u,
+      status:'playing',solo:true,theme:selectedBoardTheme,max:bots+1,host:u,
       rounds:1,maxRounds:40,globalEvent:null,modal:null,
       current:u,canRoll:true,gameOver:false,dice1:'⚀',dice2:'⚀',
       players,properties:{},
@@ -741,7 +739,7 @@ if($('createBtn')) $('createBtn').onclick =async()=>{
     if(!db) throw new Error('Firebase chưa sẵn sàng');
     const max=+$('playerCount').value,code=code4(),u=acc.username;
     const st={
-      status:'waiting',solo:false,max,host:u,
+      status:'waiting',solo:false,theme:selectedBoardTheme,max,host:u,
       rounds:1,maxRounds:40,globalEvent:null,modal:null,
       current:null,canRoll:false,gameOver:false,dice1:'⚀',dice2:'⚀',
       players:{[u]:makePlayer(u,acc.displayName,0,false)},
@@ -854,23 +852,14 @@ function leaveToLobby(){
     $('roomInfo').classList.add('hide');
   }else showAuth();
   if(code&&db){
-    if(host&&refR){ if(state && state.status==='playing' && !state.gameOver){ refR.update({gameOver:true,hostLeft:true,lastEvent:{id:Date.now(),text:'👑 Chủ phòng đã thoát — Ván đấu kết thúc!'}}).catch(()=>{}); } else { refR.remove().catch(()=>{}); } }
+    if(host&&refR){ if(state && state.status==='playing' && !state.gameOver){ refR.update({gameOver:true,hostLeft:true,lastEvent:{id:Date.now(),text:'👑 Chủ phòng đã thoát — Ván đấu kết thúc!'}}).catch(()=>{}); } else { refR.update({roomCancelled:true}).then(()=>setTimeout(()=>refR.remove().catch(()=>{}),350)).catch(()=>refR.remove().catch(()=>{})); } }
     else if(u){
       if(wasPlaying){
-        const quotes = [
-          `🏳️ ${myName} thấy mùi phá sản nên đã sủi kèo bỏ cuộc!`,
-          `🐔 ${myName} đã bấm nút 'Biến Hình' chạy trốn khỏi bàn cờ!`,
-          `🏃💨 ${myName} vừa bắt GrabBike tẩu thoát vì sợ trả tiền thuê đất!`,
-          `😭 ${myName} khóc thét: 'Game khó quá, em xin phép rút lui trước!'`,
-          `🛸 Người ngoài hành tinh vừa bắt cóc ${myName} (Tính là BỎ CUỘC)!`
-        ];
-        const funnyMsg = quotes[Math.floor(Math.random() * quotes.length)];
-        db.ref('rooms/'+code).update({
-          [`players/${u}/bankrupt`]: true,
-          [`players/${u}/forfeit`]: true,
-          forfeitAlert: { id: Date.now(), name: myName, text: funnyMsg },
-          lastEvent: { id: Date.now(), text: funnyMsg }
-        }).catch(()=>{});
+        const remList = Object.values(state.players || {}).filter(p => !p.bankrupt && p.id !== u);
+        const rem = remList.length;
+        const baseQ = [`🏳️ ${myName} thấy mùi phá sản nên đã sủi kèo bỏ cuộc!`,`🐔 ${myName} đã bấm nút 'Biến Hình' chạy trốn!`,`🏃💨 ${myName} vừa bắt GrabBike tẩu thoát!`][Math.floor(Math.random()*3)];
+        const tag = rem===3 ? ' 🔥 TAM QUỐC TRANH BÁ: Còn 3 đại gia!' : (rem===2 ? ' ⚔️ CHUNG KẾT SOLO 1vs1: Còn 2 người cuối cùng!' : (rem===1 ? ` 👑 ${remList[0].name} sống sót cuối cùng!` : ''));
+        db.ref('rooms/'+code).update({ [`players/${u}/bankrupt`]:true, forfeitAlert:{id:Date.now(),uid:u,remain:rem,text:baseQ+tag}, lastEvent:{id:Date.now(),text:baseQ+tag} }).catch(()=>{});
       } else {
         db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
       }
@@ -918,6 +907,7 @@ function goGame(){
 
   if(window.Board3D){
     Board3D.init($('scene3d')).then(()=>{
+      if(Board3D.setTheme) Board3D.setTheme(state?.theme || selectedBoardTheme);
       Board3D.setBoard(B);
       Board3D.clearPlayers();
       Board3D.setBoard(B);
@@ -989,7 +979,7 @@ function schedule(){
           lastForfeitId = state.forfeitAlert.id;
           sfxBad();
           floatText(state.forfeitAlert.text, '#f59e0b');
-          if(isHost && typeof endTurn === 'function') setTimeout(()=> endTurn().catch(()=>{}), 800);
+          const rem = state.forfeitAlert.remain || 0; if(rem===1) sfxWin(); if(isHost && typeof endTurn === 'function' && (rem<=1 || state.current===state.forfeitAlert.uid || state.players?.[state.current]?.bankrupt)) setTimeout(()=> endTurn().catch(()=>{}), rem<=1 ? 2200 : 1200);
         }
         if(state.emote && state.emote.id && state.emote.id !== lastEmoteId){
           lastEmoteId = state.emote.id;
@@ -1775,7 +1765,7 @@ async function endTurn(){
         modal:{
           owner:'__ALL__',
           title:'🏆 GAME OVER!',
-          text:best?`👑 Vô địch: ${best.emoji} ${best.name}\nTổng tài sản: $${bestScore}`:'Tất cả phá sản!',
+          text:best?`👑 Vô địch: ${best.emoji} ${best.name}${st.forfeitAlert ? ' (Đối thủ đã bỏ cuộc!)' : ''}\nTổng tài sản: ${bestScore}`:'Tất cả phá sản!',
           buttons:btns
         }
       });
@@ -2457,3 +2447,54 @@ if($('inGameRulesBtn')){
     }
   };
 })();
+
+let selectedBoardTheme = localStorage.getItem('ctp_theme') || 'emerald';
+document.querySelectorAll('.board-theme-sel').forEach(sel => {
+  sel.value = selectedBoardTheme;
+  sel.onchange = () => { selectedBoardTheme = sel.value; localStorage.setItem('ctp_theme', selectedBoardTheme); document.querySelectorAll('.board-theme-sel').forEach(s => s.value = selectedBoardTheme); };
+});
+
+let qrStream = null, qrScanTimer = null;
+function stopQrScanner(){
+  if(qrScanTimer){ clearInterval(qrScanTimer); qrScanTimer = null; }
+  if(qrStream){ qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  if($('qrVideo')) $('qrVideo').srcObject = null;
+  $('qrScanModal')?.classList.remove('show');
+}
+function handleDecodedQr(raw){
+  const m = String(raw || '').match(/(?:room=|\b)(\d{4})(?:\b|$)/);
+  if(m && m[1]){ stopQrScanner(); if($('joinCode')) $('joinCode').value = m[1]; joinRoom(m[1]).catch(e => showErr(e.message || 'Lỗi vào phòng')); return true; }
+  return false;
+}
+if($('scanQrBtn')) $('scanQrBtn').onclick = async () => {
+  $('qrScanModal')?.classList.add('show');
+  try{
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const vid = $('qrVideo'); vid.srcObject = qrStream; await vid.play();
+    const cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
+    qrScanTimer = setInterval(() => {
+      if(!vid.videoWidth || typeof jsQR !== 'function') return;
+      cv.width = vid.videoWidth; cv.height = vid.videoHeight; ctx.drawImage(vid, 0, 0);
+      const code = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+      if(code && code.data) handleDecodedQr(code.data);
+    }, 300);
+  }catch(e){ alert('Không mở được Camera. Bạn hãy bấm "Chọn ảnh QR" để quét từ ảnh!'); }
+};
+if($('closeQrScanBtn')) $('closeQrScanBtn').onclick = stopQrScanner;
+if($('pickQrImgBtn') && $('qrFileInput')){
+  $('pickQrImgBtn').onclick = () => $('qrFileInput').click();
+  $('qrFileInput').onchange = e => {
+    const f = e.target.files?.[0]; if(!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+      if(typeof jsQR === 'function'){
+        const res = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        if(!res || !handleDecodedQr(res.data)) alert('Không tìm thấy mã QR hợp lệ trong ảnh!');
+      }
+      URL.revokeObjectURL(img.src); $('qrFileInput').value = '';
+    };
+    img.src = URL.createObjectURL(f);
+  };
+}
