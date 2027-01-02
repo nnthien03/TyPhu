@@ -327,30 +327,70 @@ window.Board3D = (function(){
 
   function makeFloorTexture(){
     const S=1024;
-    const cv=document.createElement('canvas'); cv.width=cv.height=S;
-    const ctx=cv.getContext('2d');
-    const g=ctx.createLinearGradient(0,0,S,S);
-    g.addColorStop(0,'#1e4f78'); g.addColorStop(0.5,'#2a6f97'); g.addColorStop(1,'#163b5c');
+    const cv=document.createElement("canvas"); cv.width=cv.height=S;
+    const ctx=cv.getContext("2d");
+
+    // Nền đỏ son hoàng gia chuyển sắc
+    const g=ctx.createRadialGradient(S/2,S/2,40,S/2,S/2,S*0.72);
+    g.addColorStop(0,"#991b1b");
+    g.addColorStop(0.55,"#7f1d1d");
+    g.addColorStop(1,"#450a0a");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=2;
-    for(let i=64;i<S;i+=64){
-      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,S); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(S,i); ctx.stroke();
+    // Viền hoa văn vàng kim loại 4 cạnh
+    ctx.strokeStyle="rgba(251,191,36,0.45)";
+    ctx.lineWidth=14;
+    ctx.strokeRect(26,26,S-52,S-52);
+    ctx.lineWidth=4;
+    ctx.strokeRect(42,42,S-84,S-84);
+
+    // Các vòng đồng tâm Trống Đồng Đông Sơn
+    const cx=S/2, cy=S/2;
+    [0.42, 0.36, 0.30, 0.22, 0.14].forEach((r, idx)=>{
+      ctx.beginPath();
+      ctx.arc(cx, cy, S*r, 0, Math.PI*2);
+      ctx.lineWidth = idx%2===0 ? 6 : 3;
+      ctx.strokeStyle = "rgba(253,224,71," + (0.22 + idx*0.05) + ")";
+      ctx.stroke();
+    });
+
+    // Họa tiết tia mặt trời 16 cánh đặc trưng Trống Đồng
+    for(let i=0; i<16; i++){
+      const ang = (i * Math.PI * 2) / 16;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang)*S*0.14, cy + Math.sin(ang)*S*0.14);
+      ctx.lineTo(cx + Math.cos(ang+0.08)*S*0.29, cy + Math.sin(ang+0.08)*S*0.29);
+      ctx.lineTo(cx + Math.cos(ang-0.08)*S*0.29, cy + Math.sin(ang-0.08)*S*0.29);
+      ctx.closePath();
+      ctx.fillStyle="rgba(251,191,36,0.22)";
+      ctx.fill();
     }
-    ctx.beginPath(); ctx.arc(S/2,S/2,S*0.34,0,Math.PI*2);
-    ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fill();
-    ctx.lineWidth=8; ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.stroke();
 
-    ctx.beginPath(); ctx.arc(S/2,S/2,S*0.26,0,Math.PI*2);
-    ctx.lineWidth=4; ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.stroke();
+    // Họa tiết chim Lạc bay vòng quanh
+    ctx.fillStyle="rgba(253,224,71,0.28)";
+    for(let i=0; i<12; i++){
+      const a = (i * Math.PI * 2) / 12;
+      const rx = cx + Math.cos(a)*S*0.33, ry = cy + Math.sin(a)*S*0.33;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(a + Math.PI/2);
+      ctx.beginPath();
+      ctx.moveTo(0,-14); ctx.lineTo(24,6); ctx.lineTo(0,0); ctx.lineTo(-24,6);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
 
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(255,255,255,0.24)';
-    ctx.font='900 96px Arial';
-    ctx.fillText('CỜ TỶ PHÚ', S/2, S/2-28);
-    ctx.font='900 58px Arial';
-    ctx.fillText('VIỆT NAM 3D', S/2, S/2+62);
+    // Tên game mạ vàng nổi bật ở tâm
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4;
+    ctx.fillStyle="#fde047";
+    ctx.font="900 86px Arial";
+    ctx.fillText("CỜ TỶ PHÚ", cx, cy-30);
+    ctx.fillStyle="#fef08a";
+    ctx.font="900 52px Arial";
+    ctx.fillText("VIỆT NAM 3D", cx, cy+54);
+    ctx.shadowBlur=0;
+
     const tex=new THREE.CanvasTexture(cv);
     tex.anisotropy=8;
     return tex;
@@ -776,17 +816,22 @@ window.Board3D = (function(){
       treePos.forEach(p=>scene.add(makeTree(p[0],p[1],p[2])));
 
       const snowGeo=new THREE.BufferGeometry();
-      const snowCount=200, pos=new Float32Array(snowCount*3);
+      const snowCount=160, pos=new Float32Array(snowCount*3), cols=new Float32Array(snowCount*3);
       for(let i=0;i<snowCount;i++){
         pos[i*3]=(Math.random()-0.5)*40;
         pos[i*3+1]=Math.random()*20;
         pos[i*3+2]=(Math.random()-0.5)*40;
-        snowData.push({speed:0.8+Math.random()*1.5});
+        const isMai = Math.random() > 0.45;
+        cols[i*3] = isMai ? 0.99 : 0.98;
+        cols[i*3+1] = isMai ? 0.82 : 0.45;
+        cols[i*3+2] = isMai ? 0.12 : 0.68;
+        snowData.push({speed:0.65+Math.random()*1.1});
       }
       snowGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      snowGeo.setAttribute('color',new THREE.BufferAttribute(cols,3));
       snowPoints=new THREE.Points(
         snowGeo,
-        new THREE.PointsMaterial({color:0xffffff,size:0.14,transparent:true,opacity:0.85})
+        new THREE.PointsMaterial({size:0.22,vertexColors:true,transparent:true,opacity:0.9})
       );
       scene.add(snowPoints);
 
@@ -875,6 +920,25 @@ window.Board3D = (function(){
     floor.rotation.x=-Math.PI/2;
     floor.position.y=0.012;
     boardGroup.add(floor);
+
+    // Trang trí 2 chồng thẻ bài Cơ Hội & Khí Vận 3D nổi trong lòng bàn cờ
+    [[-2.5, -2.5, 0xfacc15, Math.PI/4], [2.5, 2.5, 0x10b981, -Math.PI*3/4]].forEach(([dx, dz, col, rot])=>{
+      const deck = new THREE.Group();
+      const baseCard = new THREE.Mesh(
+        new THREE.BoxGeometry(1.35, 0.16, 0.92),
+        new THREE.MeshStandardMaterial({color: col, roughness: 0.35, metalness: 0.15})
+      );
+      baseCard.position.y = 0.08;
+      const topRim = new THREE.Mesh(
+        new THREE.BoxGeometry(1.22, 0.18, 0.78),
+        new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.4})
+      );
+      topRim.position.y = 0.085;
+      deck.add(baseCard, topRim);
+      deck.position.set(dx, 0.015, dz);
+      deck.rotation.y = rot;
+      boardGroup.add(deck);
+    });
 
     B.forEach((t,i)=>{
       const p=worldOf(i);
@@ -1296,7 +1360,7 @@ window.Board3D = (function(){
     let dist, elev, lookZ;
     if(aspect>=1){
       dist=(13.0*0.5)/Math.tan(fov/2)/0.85;
-      elev=50*Math.PI/180;
+      elev=42*Math.PI/180;
       lookZ=0.15;
     } else {
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
