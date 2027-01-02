@@ -329,47 +329,31 @@ window.Board3D = (function(){
     const S=512;
     const cv=document.createElement("canvas"); cv.width=cv.height=S;
     const ctx=cv.getContext("2d");
-
-    // Nền xanh lục bảo đậm sang trọng (tạo độ tương phản cực cao với xúc xắc & ô đất)
     const g=ctx.createRadialGradient(S/2,S/2,20,S/2,S/2,S*0.72);
     g.addColorStop(0,"#065f46");
-    g.addColorStop(0.6,"#064e3b");
+    g.addColorStop(0.65,"#064e3b");
     g.addColorStop(1,"#022c22");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    // Khung chỉ vàng đôi chạy viền lòng bàn cờ
-    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=8;
-    ctx.strokeRect(18,18,S-36,S-36);
-    ctx.strokeStyle="rgba(253,224,71,0.45)"; ctx.lineWidth=3;
-    ctx.strokeRect(30,30,S-60,S-60);
+    ctx.strokeStyle="#f59e0b"; ctx.lineWidth=10; ctx.strokeRect(16,16,S-32,S-32);
+    ctx.strokeStyle="rgba(253,224,71,0.5)"; ctx.lineWidth=3; ctx.strokeRect(28,28,S-56,S-56);
 
-    // Hoa văn vòng tròn trung tâm & tia sáng tinh tế
     const cx=S/2, cy=S/2;
-    ctx.strokeStyle="rgba(52,211,153,0.22)"; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(cx,cy,S*0.34,0,Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx,cy,S*0.26,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle="rgba(52,211,153,0.25)"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(cx,cy,S*0.33,0,Math.PI*2); ctx.stroke();
 
-    // Dải ruy-băng đỏ hoàng gia ở giữa làm nền cho tên game
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-Math.PI/12);
-    ctx.fillStyle="#991b1b";
-    ctx.fillRect(-S*0.36, -54, S*0.72, 108);
-    ctx.strokeStyle="#fde047"; ctx.lineWidth=5;
-    ctx.strokeRect(-S*0.36, -54, S*0.72, 108);
-
+    ctx.fillStyle="#991b1b"; ctx.fillRect(-S*0.36,-50,S*0.72,100);
+    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=5; ctx.strokeRect(-S*0.36,-50,S*0.72,100);
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="#fde047"; ctx.font="900 44px Arial";
-    ctx.fillText("CỜ TỶ PHÚ", 0, -14);
-    ctx.fillStyle="#ffffff"; ctx.font="800 24px Arial";
-    ctx.fillText("VIỆT NAM 3D", 0, 26);
+    ctx.fillStyle="#fde047"; ctx.font="900 42px Arial"; ctx.fillText("CỜ TỶ PHÚ",0,-12);
+    ctx.fillStyle="#ffffff"; ctx.font="800 22px Arial"; ctx.fillText("VIỆT NAM 3D",0,24);
     ctx.restore();
 
-    const tex=new THREE.CanvasTexture(cv);
-    tex.anisotropy=2;
-    return tex;
+    const tex=new THREE.CanvasTexture(cv); tex.anisotropy=2; return tex;
   }
-
   function makeTree(x,z,s){
     const g=new THREE.Group();
     const trunk=new THREE.Mesh(
@@ -740,26 +724,27 @@ window.Board3D = (function(){
       canvas=cv;
       renderer=new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
+      if(THREE.ACESFilmicToneMapping){ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.88; }
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
-      scene.background=new THREE.Color(0x0b192c);
+      scene.background = new THREE.Color(0x07192f);
       // fog disabled for crisp colors
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
       camera.position.set(0,18,12);
       camera.lookAt(0,0,0);
 
-      scene.add(new THREE.HemisphereLight(0xe0f2fe,0x0f172a,0.78));
-      const dir=new THREE.DirectionalLight(0xfffbeb,0.68);
+      scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 0.55));
+      const dir=new THREE.DirectionalLight(0xfef3c7, 0.62);
       dir.position.set(9,20,12); scene.add(dir);
-      const fill=new THREE.DirectionalLight(0x9ecbff,0.45);
+      const fill=new THREE.DirectionalLight(0xfef3c7, 0.62);
       fill.position.set(-12,12,-9); scene.add(fill);
 
       // Mặt biển xanh thẳm rộng lớn
       const ocean=new THREE.Mesh(
         new THREE.CircleGeometry(95,64),
-        new THREE.MeshStandardMaterial({color:0x0c4a6e, roughness:0.25, metalness:0.35})
+        new THREE.MeshStandardMaterial({color:0x0369a1, roughness:0.25, metalness:0.35})
       );
       ocean.rotation.x=-Math.PI/2;
       ocean.position.y=-0.65;
@@ -768,7 +753,7 @@ window.Board3D = (function(){
       // Bãi cát vàng viền quanh đảo
       const sand=new THREE.Mesh(
         new THREE.CylinderGeometry(23.5, 25.5, 0.25, 48),
-        new THREE.MeshStandardMaterial({color:0xfde68a, roughness:0.9})
+        new THREE.MeshStandardMaterial({color:0xd97706, roughness:0.85})
       );
       sand.position.y=-0.52;
       scene.add(sand);
@@ -776,7 +761,7 @@ window.Board3D = (function(){
       // Thảm cỏ xanh ngọc lục bảo trên đảo
       const ground=new THREE.Mesh(
         new THREE.CylinderGeometry(21.5, 22.8, 0.28, 48),
-        new THREE.MeshStandardMaterial({color:0x166534, roughness:0.85})
+        new THREE.MeshStandardMaterial({color:0x14532d, roughness:0.85})
       );
       ground.position.y=-0.42;
       scene.add(ground);
