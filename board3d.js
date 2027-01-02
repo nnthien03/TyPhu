@@ -976,80 +976,146 @@ window.Board3D = (function(){
     buildDice();
   }
 
+  function makeFaceTexture(style){
+    const cv=document.createElement("canvas"); cv.width=256; cv.height=128;
+    const ctx=cv.getContext("2d");
+    // Màu da sáng hồng hào
+    ctx.fillStyle="#ffe0bd"; ctx.fillRect(0,0,256,128);
+    // Má hồng chibi
+    ctx.fillStyle="rgba(244,63,94,0.35)";
+    ctx.beginPath(); ctx.ellipse(82,78,14,8,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(174,78,14,8,0,0,Math.PI*2); ctx.fill();
+    // Đôi mắt to long lanh
+    [98, 158].forEach(ex=>{
+      ctx.fillStyle="#0f172a";
+      ctx.beginPath(); ctx.ellipse(ex,60,11,14,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle="#ffffff";
+      ctx.beginPath(); ctx.arc(ex-3,55,4.5,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex+4,64,2,0,Math.PI*2); ctx.fill();
+    });
+    // Lông mày & nụ cười tự tin
+    ctx.strokeStyle="#451a03"; ctx.lineWidth=4; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(86,42); ctx.lineTo(110,45); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(170,42); ctx.lineTo(146,45); ctx.stroke();
+    ctx.strokeStyle="#be123c"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(128,76,12,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+    const tex=new THREE.CanvasTexture(cv);
+    return tex;
+  }
+
   function createPlayerMesh(p){
     const g=new THREE.Group();
-    const col=new THREE.Color(p.color||'#e63946');
+    const colHex = p.color || "#e63946";
+    const col=new THREE.Color(colHex);
+    const styleIdx = ["#e63946","#2a9d8f","#f4a261","#8338ec"].indexOf(colHex);
 
+    // Đế đứng phát sáng dưới chân
     const shadow=new THREE.Mesh(
-      new THREE.CircleGeometry(0.30,24),
-      new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35})
+      new THREE.CircleGeometry(0.34,24),
+      new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.4})
     );
-    shadow.rotation.x=-Math.PI/2;
-    shadow.position.y=0.015;
-    g.add(shadow);
+    shadow.rotation.x=-Math.PI/2; shadow.position.y=0.015; g.add(shadow);
 
     const ring=new THREE.Mesh(
-      new THREE.RingGeometry(0.27,0.37,28),
+      new THREE.RingGeometry(0.28,0.40,32),
       new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:.95})
     );
-    ring.rotation.x=-Math.PI/2;
-    ring.position.y=0.03;
-    g.add(ring);
+    ring.rotation.x=-Math.PI/2; ring.position.y=0.03; g.add(ring);
     g.userData.ring=ring;
 
     const bodyGroup=new THREE.Group();
     g.add(bodyGroup);
     g.userData.bodyGroup=bodyGroup;
 
-    const body=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18,0.25,0.56,16),
-      new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
-    );
-    body.position.y=0.28;
-    bodyGroup.add(body);
+    const skinMat=new THREE.MeshStandardMaterial({color:0xffe0bd,roughness:.45,transparent:true});
+    const clothMat=new THREE.MeshStandardMaterial({color:col,roughness:.4,metalness:0.1,transparent:true});
+    const darkMat=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.6,transparent:true});
+    const goldMat=new THREE.MeshStandardMaterial({color:0xfacc15,roughness:.25,metalness:0.7,transparent:true});
 
-    const armMat=new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true});
-    const armGeo=new THREE.CylinderGeometry(0.05,0.05,0.34,8);
-    const la=new THREE.Mesh(armGeo,armMat);
-    la.position.set(-0.25,0.40,0); la.rotation.z=0.52; bodyGroup.add(la);
-    const ra=new THREE.Mesh(armGeo,armMat);
-    ra.position.set(0.25,0.40,0); ra.rotation.z=-0.52; bodyGroup.add(ra);
+    // 1. Đôi chân Chibi có khớp xoay
+    const legGeo=new THREE.CylinderGeometry(0.065,0.075,0.24,10);
+    const ll=new THREE.Mesh(legGeo,darkMat); ll.position.set(-0.09,0.12,0); bodyGroup.add(ll);
+    const rl=new THREE.Mesh(legGeo,darkMat); rl.position.set(0.09,0.12,0); bodyGroup.add(rl);
+    g.userData.leftLeg=ll; g.userData.rightLeg=rl;
 
-    const head=new THREE.Mesh(
-      new THREE.SphereGeometry(0.22,18,18),
-      new THREE.MeshStandardMaterial({color:0xffd7b0,roughness:.5,transparent:true})
+    // 2. Thân áo vest / váy Chibi
+    const torso=new THREE.Mesh(
+      styleIdx===1 ? new THREE.ConeGeometry(0.26,0.46,16) : new THREE.CylinderGeometry(0.16,0.22,0.42,16),
+      clothMat
     );
-    head.position.y=0.80;
+    torso.position.y=0.42;
+    bodyGroup.add(torso);
+
+    // Cà vạt / Nơ cổ vàng nổi bật
+    const tie=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.18,0.05), goldMat);
+    tie.position.set(0,0.48,0.17);
+    bodyGroup.add(tie);
+
+    // 3. Đôi tay Chibi có khớp đánh tay
+    const armGeo=new THREE.CylinderGeometry(0.05,0.055,0.30,10);
+    const la=new THREE.Group(); la.position.set(-0.22,0.56,0);
+    const laMesh=new THREE.Mesh(armGeo,clothMat); laMesh.position.y=-0.12; laMesh.rotation.z=0.35; la.add(laMesh);
+    bodyGroup.add(la);
+
+    const ra=new THREE.Group(); ra.position.set(0.22,0.56,0);
+    const raMesh=new THREE.Mesh(armGeo,clothMat); raMesh.position.y=-0.12; raMesh.rotation.z=-0.35; ra.add(raMesh);
+    bodyGroup.add(ra);
+    g.userData.leftArm=la; g.userData.rightArm=ra;
+
+    // 4. Đầu Chibi tỷ lệ lớn (Head) có khuôn mặt mắt to dễ thương
+    const headGeo=new THREE.SphereGeometry(0.30,24,24);
+    const faceMat=new THREE.MeshStandardMaterial({map:makeFaceTexture(styleIdx),roughness:.4,transparent:true});
+    const head=new THREE.Mesh(headGeo,faceMat);
+    head.rotation.y = -Math.PI/2; // Hướng mặt vẽ về phía trục +Z
+    head.position.y=0.92;
     bodyGroup.add(head);
 
-    const hat=new THREE.Mesh(
-      new THREE.ConeGeometry(0.24,0.20,16),
-      new THREE.MeshStandardMaterial({color:col,roughness:.5,transparent:true})
-    );
-    hat.position.y=1.00;
-    bodyGroup.add(hat);
+    // 5. Kiểu tóc & Mũ đặc trưng theo từng nhân vật
+    const hairMat=new THREE.MeshStandardMaterial({color:styleIdx===1?0x92400e:0x1e1b4b,roughness:.5,transparent:true});
+    const hairCap=new THREE.Mesh(new THREE.SphereGeometry(0.315,20,16,0,Math.PI*2,0,Math.PI*0.52),hairMat);
+    hairCap.position.y=0.94;
+    bodyGroup.add(hairCap);
 
-    const cv=document.createElement('canvas'); cv.width=cv.height=128;
-    const ctx=cv.getContext('2d');
-    ctx.font='96px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(p.emoji||'🙂',64,68);
-    const tex=new THREE.CanvasTexture(cv);
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-    sp.scale.set(0.70,0.70,1);
-    sp.position.y=1.40;
-    bodyGroup.add(sp);
+    if(styleIdx===1){
+      // Tiểu thư tóc buộc 2 chùm + nơ vàng
+      [-0.32,0.32].forEach(bx=>{
+        const bun=new THREE.Mesh(new THREE.SphereGeometry(0.12,12,12),hairMat);
+        bun.position.set(bx,1.05,-0.05); bodyGroup.add(bun);
+      });
+      const bow=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.08,0.08),goldMat);
+      bow.position.set(0,1.22,0.08); bodyGroup.add(bow);
+    } else if(styleIdx===2){
+      // Phi công đội mũ kính bảo hộ
+      const goggle=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.11,0.12),goldMat);
+      goggle.position.set(0,1.12,0.24); bodyGroup.add(goggle);
+    } else if(styleIdx===3){
+      // Ảo thuật gia đội mũ chóp cao
+      const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.04,20),darkMat);
+      brim.position.y=1.18; bodyGroup.add(brim);
+      const topHat=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.20,0.28,20),darkMat);
+      topHat.position.y=1.32; bodyGroup.add(topHat);
+      const band=new THREE.Mesh(new THREE.CylinderGeometry(0.21,0.21,0.05,20),goldMat);
+      band.position.y=1.22; bodyGroup.add(band);
+    } else {
+      // Doanh nhân VIP vương miện nhỏ / chỏm tóc bảnh bao
+      const crown=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.18,5),goldMat);
+      crown.position.set(0,1.28,0.05); bodyGroup.add(crown);
+    }
 
-    const ncv=document.createElement('canvas'); ncv.width=512; ncv.height=128;
-    const nctx=ncv.getContext('2d');
-    nctx.font='900 64px Arial'; nctx.textAlign='center'; nctx.textBaseline='middle';
-    let nm=String(p.name||'');
-    if(nm.length>12) nm=nm.slice(0,11)+'…';
-    nctx.lineWidth=12; nctx.strokeStyle='rgba(0,0,0,0.85)'; nctx.strokeText(nm,256,68);
-    nctx.fillStyle='#ffffff'; nctx.fillText(nm,256,68);
+    // 6. Bảng tên nổi bật phía trên đầu
+    const ncv=document.createElement("canvas"); ncv.width=512; ncv.height=128;
+    const nctx=ncv.getContext("2d");
+    nctx.fillStyle="rgba(15,23,42,0.78)";
+    roundRect(nctx,48,26,416,76,38); nctx.fill();
+    nctx.lineWidth=6; nctx.strokeStyle=colHex; roundRect(nctx,48,26,416,76,38); nctx.stroke();
+    nctx.font="900 50px Arial"; nctx.textAlign="center"; nctx.textBaseline="middle";
+    let nm=String(p.name||"");
+    if(nm.length>11) nm=nm.slice(0,10)+"…";
+    nctx.fillStyle="#ffffff"; nctx.fillText(nm,256,66);
     const ntex=new THREE.CanvasTexture(ncv);
     const nsp=new THREE.Sprite(new THREE.SpriteMaterial({map:ntex,transparent:true,depthTest:false}));
-    nsp.scale.set(1.45,0.36,1);
-    nsp.position.y=1.86;
+    nsp.scale.set(1.5,0.38,1);
+    nsp.position.y=1.68;
     bodyGroup.add(nsp);
 
     return g;
