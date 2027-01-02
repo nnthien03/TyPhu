@@ -1680,6 +1680,9 @@ async function doRoll(forcedTotal){
     sfxRoll();
 if(window.onDiceShake) window.onDiceShake();
 
+if(roomRef){
+  roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, roller: acc.username }).catch(()=>{});
+}
 if(window.Board3D){
   try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
 }
