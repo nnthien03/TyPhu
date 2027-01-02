@@ -758,7 +758,7 @@ window.Board3D = (function(){
         new THREE.MeshStandardMaterial({color:0x7ec850, roughness:0.85})
       );
       groundMesh.position.y=-0.42;
-      scene.add(ground);
+      scene.add(groundMesh);
 
       const treePos=[
         [-13,-11,1.15],[-16,-4,1.25],[-15,5,1.05],[-12,12,1.2],
