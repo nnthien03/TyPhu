@@ -1000,6 +1000,7 @@ function schedule(){
       }catch(e){console.error(e);}
     }
     renderPlayers();renderInfo();
+  if(window._inspectedUid && $('playerInspectModal')?.classList.contains('show')) window.inspectPlayer(window._inspectedUid);
   if(typeof renderInGameChat==="function") renderInGameChat();renderModal();renderLog();
     if(autoPlay) setTimeout(checkAutoTurn, 300);
   });
