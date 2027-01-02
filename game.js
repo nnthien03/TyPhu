@@ -828,11 +828,11 @@ window.onDiceClick=()=>{
 window.onStepLand = (idx, isLast) => {
   if(!soundOn) return;
   if(isLast){
-    beep(660, 0.09, 'triangle', 0.16);
-    setTimeout(()=>beep(990, 0.12, 'triangle', 0.16), 80);
+    tone(660, 0.09, 'triangle', 0.16);
+    setTimeout(()=>tone(990, 0.12, 'triangle', 0.16), 80);
     vib(30);
   } else {
-    beep(350 + (idx||0)*3, 0.03, 'square', 0.05);
+    tone(350 + (idx||0)*3, 0.03, 'square', 0.05);
     vib(8);
   }
 };
@@ -841,19 +841,19 @@ window.onDiceShake = () => {
   if(!soundOn) return;
   for(let i=0;i<6;i++){
     setTimeout(()=>{
-      beep(240 + Math.random()*140, 0.025, 'square', 0.05);
+      tone(240 + Math.random()*140, 0.025, 'square', 0.05);
       vib(4);
     }, i*55);
   }
 };
 window.onDiceLand = (d1,d2) => {
   if(!soundOn) return;
-  beep(320, 0.04, 'square', 0.08);
-  setTimeout(()=>beep(460, 0.05, 'square', 0.08), 70);
+  tone(320, 0.04, 'square', 0.08);
+  setTimeout(()=>tone(460, 0.05, 'square', 0.08), 70);
   vib(25);
   setTimeout(()=>{
-    beep(720, 0.07, 'triangle', 0.13);
-    setTimeout(()=>beep(1080, 0.10, 'triangle', 0.13), 70);
+    tone(720, 0.07, 'triangle', 0.13);
+    setTimeout(()=>tone(1080, 0.10, 'triangle', 0.13), 70);
   }, 180);
 };
 function showPlayerAssets(pid){
