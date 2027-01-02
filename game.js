@@ -1096,7 +1096,13 @@ function startTimer(){
   if(timer)clearInterval(timer);
   timer=setInterval(async()=>{
     if(!state||state.status!=='playing'||!$('gameScreen').classList.contains('active'))return;
-    if(state.gameOver){$('timerBadge').textContent='⏱ --';return;}
+    if(state.gameOver){
+    if(state.hostLeft){
+      $('winTitle').textContent = '👑 VÁN ĐẤU KẾT THÚC';
+      $('winDesc').textContent = 'Chủ phòng đã thoát khỏi ván đấu!';
+      $('winModal').classList.add('show');
+      return;
+    }$('timerBadge').textContent='⏱ --';return;}
     const cur=state.players?.[state.current];
     if(!cur)return;
 
