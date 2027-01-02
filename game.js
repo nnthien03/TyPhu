@@ -904,7 +904,9 @@ function schedule(){
     if(window.Board3D && window.THREE){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
-        Board3D.setActiveTile(state.players?.[state.current]?.pos);
+        const curP = state.players?.[state.current];
+        Board3D.setActiveTile(curP?.pos);
+        if(Board3D.updateStepMarkers) Board3D.updateStepMarkers(curP?.pos, null);
         if(state.diceRoll && state.diceRoll.id && state.diceRoll.id !== lastDiceRollId){
           lastDiceRollId = state.diceRoll.id;
           if(state.diceRoll.roller !== acc?.username && !(isHost && state.players?.[state.diceRoll.roller]?.isBot)){

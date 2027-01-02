@@ -902,7 +902,7 @@ window.Board3D = (function(){
 
     const floor=new THREE.Mesh(
       new THREE.PlaneGeometry(9.0,9.0),
-      new THREE.MeshBasicMaterial({map:makeFloorTexture(), color:0xd1fae5})
+      new THREE.MeshBasicMaterial({map:makeFloorTexture()})
     );
     floor.rotation.x=-Math.PI/2;
     floor.position.y=0.012;
@@ -1580,5 +1580,5 @@ window.Board3D = (function(){
     overview(500);
   }
 
-  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners, setSpeed, showEmote, toggleCamMode, resetCam };
+  return { init, setBoard, updatePlayers, clearPlayers, setActiveTile, updateStepMarkers, resize, rollDice, overview, resetDice, setBuilding, clearBuildings, setOwner, clearOwners, setSpeed, showEmote, toggleCamMode, resetCam };
 })();
