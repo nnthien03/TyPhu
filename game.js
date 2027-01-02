@@ -264,12 +264,12 @@ const CHEST = [
 
 let speedMult = localStorage.getItem("ctp_speed") === "2" ? 2 : 1;
 let STEP_MS = speedMult === 2 ? 240 : 520;
-let DICE_MS = speedMult === 2 ? 650 : 1350;
+let DICE_MS = speedMult === 2 ? 420 : 750;
 let autoPlay = false, autoBusy = false;
 
 function applySpeedUI(){
   STEP_MS = speedMult === 2 ? 240 : 520;
-  DICE_MS = speedMult === 2 ? 650 : 1350;
+  DICE_MS = speedMult === 2 ? 420 : 750;
   if(window.Board3D && Board3D.setSpeed) Board3D.setSpeed(speedMult);
   const sb = $("speedBtn");
   if(sb){
@@ -978,7 +978,7 @@ function schedule(){
           lastDiceRollId = state.diceRoll.id;
           if(state.diceRoll.roller !== acc?.username && !(isHost && state.players?.[state.diceRoll.roller]?.isBot)){
             sfxRoll();
-            Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, DICE_MS).catch(()=>{});
+            Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, state.diceRoll.dur || 750).catch(()=>{});
           }
         }
         if(state.forfeitAlert && state.forfeitAlert.id && state.forfeitAlert.id !== lastForfeitId){
@@ -1681,7 +1681,7 @@ async function doRoll(forcedTotal){
 if(window.onDiceShake) window.onDiceShake();
 
 if(roomRef){
-  roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, roller: acc.username }).catch(()=>{});
+  roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, dur: DICE_MS, roller: acc.username }).catch(()=>{});
 }
 if(window.Board3D){
   try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
