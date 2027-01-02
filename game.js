@@ -753,7 +753,7 @@ $('forcePortraitBtn').onclick=()=>{
 };
 if(localStorage.getItem('ctp_fp')==='1')document.body.classList.add('force-portrait');
 
-let lastHouses={}, lastOwners={};
+let lastHouses={}, lastOwners={}, lastDiceRollId=0;
 let lastEmoteId = 0, lastEmoteSent = 0;
 if($("camBtn")){
   $("camBtn").onclick = ()=>{
@@ -782,6 +782,13 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
+        if(state.rollAnim && state.rollAnim.id && state.rollAnim.id !== lastDiceRollId){
+          lastDiceRollId = state.rollAnim.id;
+          if(state.rollAnim.roller !== acc?.username && !(isHost && state.players?.[state.rollAnim.roller]?.isBot)){
+            sfxRoll();
+            Board3D.rollDice(state.rollAnim.d1, state.rollAnim.d2, DICE_MS).catch(()=>{});
+          }
+        }
         if(state.emote && state.emote.id && state.emote.id !== lastEmoteId){
           lastEmoteId = state.emote.id;
           if(Board3D.showEmote) Board3D.showEmote(state.emote.pid, state.emote.emoji);
@@ -1083,6 +1090,9 @@ async function botTurn(){
     const d1=1+(Math.random()*6|0),d2=1+(Math.random()*6|0);
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
+    if(roomRef){
+      roomRef.update({ rollAnim: { id: Date.now(), d1, d2, roller: bot.id } }).catch(()=>{});
+    }
     if(window.Board3D){
       try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
     }
