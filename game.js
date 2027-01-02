@@ -414,7 +414,7 @@ $('registerBtn').onclick=async()=>{
     if(!u||!p||!n) throw new Error('Nhập đủ thông tin');
     if(u.length<3) throw new Error('Tên đăng nhập >=3 ký tự');
     if(p.length<4) throw new Error('Mật khẩu >=4 ký tự');
-    const s=await db.ref('users/'+u).get();
+    const s=await db.ref('users/'+u).once('value');
     if(s.exists()) throw new Error('Tên đăng nhập đã tồn tại');
     await db.ref('users/'+u).set({
       username:u,password:await hash(p),displayName:n,wins:0,createdAt:Date.now()
@@ -436,7 +436,7 @@ $('loginBtn').onclick=async()=>{
     const u=$('loginUser').value.trim().toLowerCase();
     const p=$('loginPass').value;
     if(!u||!p) throw new Error('Nhập đủ thông tin');
-    const s=await db.ref('users/'+u).get();
+    const s=await db.ref('users/'+u).once('value');
     if(!s.exists()) throw new Error('Tài khoản không tồn tại');
     const d=s.val();
     if(d.password!==await hash(p)) throw new Error('Sai mật khẩu');
@@ -475,7 +475,7 @@ async function goLobby(){
   $('userBadge').textContent=`👤 ${acc.displayName} (${acc.username})`;
   try{
     if(db){
-      const s=await db.ref('users/'+acc.username).get();
+      const s=await db.ref('users/'+acc.username).once('value');
       const d=s.val()||{};
       $('userStats').textContent=`🏆 ${d.wins||0} trận thắng`;
     }
@@ -586,7 +586,7 @@ $('joinBtn').onclick=async()=>{
 async function joinRoom(code){
   if(!db) throw new Error('Firebase chưa sẵn sàng');
   const r=db.ref('rooms/'+code);
-  const s=await r.get();
+  const s=await r.once('value');
   if(!s.exists()) throw new Error('Không tìm thấy phòng '+code);
   const v=s.val(),u=acc.username;
   if(!v.players[u]){
@@ -597,7 +597,7 @@ async function joinRoom(code){
   }
   roomCode=code;roomRef=r;isHost=(v.host===u);
   localStorage.setItem('ctp_room',code);
-  const s2=await r.get();
+  const s2=await r.once('value');
   state=s2.val();
   attach();
   if(state.status==='playing') goGame();
@@ -613,7 +613,7 @@ $('copyCodeBtn').onclick=()=>{
 $('addBotBtn').onclick=async()=>{
   try{
     if(!db) throw new Error('Firebase chưa sẵn sàng');
-    const s=await roomRef.get(),v=s.val(),ids=Object.keys(v.players||{});
+    const s=await roomRef.once('value'),v=s.val(),ids=Object.keys(v.players||{});
     if(ids.length>=v.max) return alert('Phòng đủ người');
     const idx=ids.length,id='bot_'+idx+'_'+Math.random().toString(36).slice(2,5);
     await db.ref('rooms/'+roomCode+'/players/'+id).set(makePlayer(id,BOT_NAMES[(idx-1)%4],idx,true));
@@ -622,7 +622,7 @@ $('addBotBtn').onclick=async()=>{
 $('startOnlineBtn').onclick=async()=>{
   try{
     if(!db) throw new Error('Firebase chưa sẵn sàng');
-    const s=await roomRef.get(),v=s.val();
+    const s=await roomRef.once('value'),v=s.val();
     const ids=Object.keys(v.players).sort((a,b)=>v.players[a].joinedAt-v.players[b].joinedAt);
     const st={...v,status:'playing',current:ids[0],canRoll:true,rounds:1,modal:null,lastEvent:{id:Date.now(),text:'🚀 Bàn cờ 3D Việt Nam bắt đầu!'}};
     await roomRef.set(st);
@@ -1054,7 +1054,7 @@ async function botTurn(){
   botBusy=true;
   try{
     await sleep(500);
-    const s=await roomRef.get(),st=s.val();
+    const s=await roomRef.once('value'),st=s.val();
     if(!st||st.gameOver||st.current!==state.current||!st.canRoll||st.modal)return;
     const bot=st.players[st.current];
     if(!bot||!bot.isBot||bot.bankrupt)return;
@@ -1098,7 +1098,7 @@ async function botTurn(){
 }
 
 async function resolveBot(pid,pos){
-  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
+  const s=await roomRef.once('value'),st=s.val();if(!st||st.gameOver)return;
   const me=st.players[pid];if(!me)return;
   const tile=B[pos%40],upd={};let text='';
   if(tile.t==='p'||tile.t==='s'||tile.t==='u'){
@@ -1149,7 +1149,7 @@ async function resolveBot(pid,pos){
 }
 
 async function resolveHuman(pid,pos){
-  const s=await roomRef.get(),st=s.val();if(!st||st.gameOver)return;
+  const s=await roomRef.once('value'),st=s.val();if(!st||st.gameOver)return;
   const me=st.players[pid];if(!me)return;
   const tile=B[pos%40],name=me.name;
   if(tile.t==='p'||tile.t==='s'||tile.t==='u'){
@@ -1338,7 +1338,7 @@ function payOrBankrupt(st,pid,amount,ownerId){
 
 async function doBuy(){
   try{
-    const s=await roomRef.get(),st=s.val();
+    const s=await roomRef.once('value'),st=s.val();
     if(!st||st.gameOver)return;
     const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos];
     if(me.money>=tile.p){
@@ -1355,7 +1355,7 @@ async function doBuy(){
 }
 async function doUpgrade(){
   try{
-    const s=await roomRef.get(),st=s.val();
+    const s=await roomRef.once('value'),st=s.val();
     if(!st||st.gameOver)return;
     const pid=acc.username,me=st.players[pid],pos=me.pos%40,tile=B[pos],pr=st.properties?.[pos];
     if(pr&&pr.owner===pid&&tile.t==='p'&&(pr.houses||0)<4){
@@ -1380,7 +1380,7 @@ async function doOk(){
 async function doRoll(forcedTotal){
   if(!state||rolling)return;
   try{
-    const s=await roomRef.get(),st=s.val();
+    const s=await roomRef.once('value'),st=s.val();
     if(!st||st.gameOver||st.modal||st.current!==acc.username||!st.canRoll)return;
     rolling=true;renderInfo();
 
@@ -1440,7 +1440,7 @@ $('rollBtn').onclick=()=>doRoll();
 
 async function endTurn(){
   try{
-    const s=await roomRef.get(),st=s.val();
+    const s=await roomRef.once('value'),st=s.val();
     if(!st||st.gameOver)return;
     const arr=Object.values(st.players||{});
     const alive=arr.filter(p=>!p.bankrupt);

@@ -716,8 +716,8 @@ window.Board3D = (function(){
       if(initialized){ resize(); return; }
       initialized=true;
       canvas=cv;
-      renderer=new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+      renderer=new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.25));
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
