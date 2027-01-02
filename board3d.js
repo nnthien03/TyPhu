@@ -377,65 +377,72 @@ window.Board3D = (function(){
   // ===== XÚC XẮC =====
   function makePipTexture(n){
     const S=512;
-    const cv=document.createElement('canvas'); cv.width=cv.height=S;
-    const ctx=cv.getContext('2d');
+    const cv=document.createElement("canvas"); cv.width=cv.height=S;
+    const ctx=cv.getContext("2d");
 
+    // Nền ngọc trai sang trọng
     const g=ctx.createLinearGradient(0,0,S,S);
-    g.addColorStop(0,'#fffef9');
-    g.addColorStop(0.55,'#fbf3e2');
-    g.addColorStop(1,'#e8d9bd');
+    g.addColorStop(0,"#ffffff");
+    g.addColorStop(0.5,"#f8fafc");
+    g.addColorStop(1,"#cbd5e1");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    ctx.strokeStyle='rgba(170,140,90,0.55)';
-    ctx.lineWidth=24;
-    roundRect(ctx,28,28,S-56,S-56,70);
+    // Viền mạ vàng đồng bo góc
+    ctx.strokeStyle="#d97706";
+    ctx.lineWidth=26;
+    roundRect(ctx,22,22,S-44,S-44,76);
     ctx.stroke();
 
-    const hg=ctx.createRadialGradient(S*0.3,S*0.24,8,S*0.3,S*0.24,S*0.78);
-    hg.addColorStop(0,'rgba(255,255,255,0.68)');
-    hg.addColorStop(0.38,'rgba(255,255,255,0.14)');
-    hg.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=hg; ctx.fillRect(0,0,S,S);
+    ctx.strokeStyle="#fef08a";
+    ctx.lineWidth=8;
+    roundRect(ctx,22,22,S-44,S-44,76);
+    ctx.stroke();
 
-    const sg=ctx.createRadialGradient(S*0.82,S*0.86,8,S*0.82,S*0.86,S*0.62);
-    sg.addColorStop(0,'rgba(110,80,40,0.18)');
-    sg.addColorStop(1,'rgba(110,80,40,0)');
-    ctx.fillStyle=sg; ctx.fillRect(0,0,S,S);
+    // Bóng đổ góc tạo khối 3D
+    const hg=ctx.createRadialGradient(S*0.25,S*0.2,10,S*0.25,S*0.2,S*0.8);
+    hg.addColorStop(0,"rgba(255,255,255,0.85)");
+    hg.addColorStop(0.4,"rgba(255,255,255,0.1)");
+    hg.addColorStop(1,"rgba(15,23,42,0.12)");
+    ctx.fillStyle=hg; ctx.fillRect(0,0,S,S);
 
     const layouts={
       1:[[0.5,0.5]],
-      2:[[0.30,0.30],[0.70,0.70]],
-      3:[[0.28,0.28],[0.5,0.5],[0.72,0.72]],
+      2:[[0.29,0.29],[0.71,0.71]],
+      3:[[0.27,0.27],[0.5,0.5],[0.73,0.73]],
       4:[[0.30,0.30],[0.70,0.30],[0.30,0.70],[0.70,0.70]],
-      5:[[0.29,0.29],[0.71,0.29],[0.5,0.5],[0.29,0.71],[0.71,0.71]],
-      6:[[0.30,0.24],[0.70,0.24],[0.30,0.50],[0.70,0.50],[0.30,0.76],[0.70,0.76]]
+      5:[[0.28,0.28],[0.72,0.28],[0.5,0.5],[0.28,0.72],[0.72,0.72]],
+      6:[[0.30,0.23],[0.70,0.23],[0.30,0.50],[0.70,0.50],[0.30,0.77],[0.70,0.77]]
     };
-    const isRed=(n===1);
-    const pipR=isRed?58:46;
+    const isRed=(n===1||n===4);
+    const pipR=(n===1)?66:48;
 
     (layouts[n]||layouts[1]).forEach(([px,py])=>{
       const cx=px*S, cy=py*S;
-      ctx.beginPath(); ctx.arc(cx+5, cy+8, pipR+3, 0, Math.PI*2);
-      ctx.fillStyle='rgba(80,50,20,0.22)'; ctx.fill();
+      // Viền sáng cạnh dưới (tạo cảm giác lỗ khắc sâu)
+      ctx.beginPath(); ctx.arc(cx, cy+5, pipR+3, 0, Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,0.95)"; ctx.fill();
 
-      const pg=ctx.createRadialGradient(cx-pipR*0.35, cy-pipR*0.35, pipR*0.12, cx, cy, pipR);
+      // Lòng chấm màu đá quý
+      const pg=ctx.createRadialGradient(cx+pipR*0.25, cy+pipR*0.3, pipR*0.1, cx, cy, pipR);
       if(isRed){
-        pg.addColorStop(0,'#ff7165');
-        pg.addColorStop(0.45,'#d62828');
-        pg.addColorStop(1,'#8c1212');
+        pg.addColorStop(0,"#ff4d4d");
+        pg.addColorStop(0.55,"#dc2626");
+        pg.addColorStop(1,"#7f1d1d");
       }else{
-        pg.addColorStop(0,'#5f718a');
-        pg.addColorStop(0.45,'#1e293b');
-        pg.addColorStop(1,'#090e16');
+        pg.addColorStop(0,"#3b82f6");
+        pg.addColorStop(0.5,"#1e3a8a");
+        pg.addColorStop(1,"#090d16");
       }
       ctx.beginPath(); ctx.arc(cx, cy, pipR, 0, Math.PI*2);
       ctx.fillStyle=pg; ctx.fill();
 
-      ctx.lineWidth=5; ctx.strokeStyle='rgba(0,0,0,0.32)';
-      ctx.beginPath(); ctx.arc(cx, cy, pipR-2.5, 0, Math.PI*2); ctx.stroke();
+      // Bóng đổ bên trong mép trên
+      ctx.lineWidth=6; ctx.strokeStyle="rgba(0,0,0,0.45)";
+      ctx.beginPath(); ctx.arc(cx, cy, pipR-2, 0, Math.PI*2); ctx.stroke();
 
-      ctx.beginPath(); ctx.arc(cx-pipR*0.32, cy-pipR*0.34, pipR*0.22, 0, Math.PI*2);
-      ctx.fillStyle='rgba(255,255,255,0.78)'; ctx.fill();
+      // Điểm phản chiếu ánh sáng
+      ctx.beginPath(); ctx.arc(cx-pipR*0.3, cy-pipR*0.3, pipR*0.22, 0, Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,0.85)"; ctx.fill();
     });
 
     const tex=new THREE.CanvasTexture(cv);
@@ -517,10 +524,10 @@ window.Board3D = (function(){
     boardGroup.add(diceGroup);
 
     const faces=[2,5,1,6,3,4];
-    const geo=roundedBoxGeometry(0.88,0.88,0.88,0.14,4);
+    const geo=roundedBoxGeometry(0.92,0.92,0.92,0.18,6);
     for(let k=0;k<2;k++){
       const mats=faces.map(v=>new THREE.MeshStandardMaterial({
-        map:makePipTexture(v), roughness:0.30, metalness:0.05
+        map:makePipTexture(v), roughness:0.16, metalness:0.25
       }));
       const mesh=new THREE.Mesh(geo,mats);
       mesh.position.set(k===0?-0.56:0.56,0.44,0);
