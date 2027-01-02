@@ -2163,3 +2163,48 @@ document.querySelectorAll('.ig-qbtn').forEach(btn => {
     openInGameChatTemp(10000);
   };
 });
+
+/* ===== CHUYỂN TRANG SẢNH CHƠI / CÁ NHÂN & ĐỔI TÊN ===== */
+function switchLobbyPage(page){
+  const isPlay = (page === 'play');
+  if($('lobbyPlayPage')) $('lobbyPlayPage').classList.toggle('hide', !isPlay);
+  if($('lobbyProfilePage')) $('lobbyProfilePage').classList.toggle('hide', isPlay);
+  if($('navPlayTab')) $('navPlayTab').classList.toggle('active', isPlay);
+  if($('navProfileTab')) $('navProfileTab').classList.toggle('active', !isPlay);
+  if(!isPlay && typeof refreshProfileUI === 'function') refreshProfileUI();
+  tone(isPlay ? 580 : 720, 0.05, 'sine', 0.08);
+}
+if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');
+if($('navProfileTab')) $('navProfileTab').onclick = () => switchLobbyPage('profile');
+
+if($('editNameBtn')){
+  $('editNameBtn').onclick = () => {
+    if(!acc) return;
+    $('editNameBox')?.classList.remove('hide');
+    if($('newDisplayNameInput')){
+      $('newDisplayNameInput').value = acc.displayName || '';
+      $('newDisplayNameInput').focus();
+    }
+  };
+}
+if($('cancelNameBtn')){
+  $('cancelNameBtn').onclick = () => $('editNameBox')?.classList.add('hide');
+}
+if($('saveNameBtn')){
+  $('saveNameBtn').onclick = async () => {
+    if(!acc || !db) return;
+    const raw = ($('newDisplayNameInput')?.value || '').trim();
+    if(raw.length < 2) return alert('Tên hiển thị phải có ít nhất 2 ký tự!');
+    const cleanName = raw.slice(0, 18);
+    try{
+      await db.ref('accounts/' + acc.username + '/displayName').set(cleanName);
+      acc.displayName = cleanName;
+      localStorage.setItem('ctp_acc', JSON.stringify(acc));
+      if(typeof refreshProfileUI === 'function') refreshProfileUI();
+      $('editNameBox')?.classList.add('hide');
+      tone(880, 0.08, 'sine', 0.12);
+    }catch(e){
+      alert('Lỗi cập nhật tên: ' + (e.message || 'Thử lại sau!'));
+    }
+  };
+}
