@@ -728,7 +728,7 @@ window.Board3D = (function(){
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
-      scene.background = new THREE.Color(0x07192f);
+      scene.background = new THREE.Color(0x87ceeb);
       // fog disabled for crisp colors
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
@@ -744,7 +744,7 @@ window.Board3D = (function(){
       // Mặt biển xanh thẳm rộng lớn
       const ocean=new THREE.Mesh(
         new THREE.CircleGeometry(95,64),
-        new THREE.MeshStandardMaterial({color:0x0369a1, roughness:0.25, metalness:0.35})
+        new THREE.MeshStandardMaterial({color:0x9ed8f0, roughness:0.25, metalness:0.35})
       );
       ocean.rotation.x=-Math.PI/2;
       ocean.position.y=-0.65;
@@ -761,7 +761,7 @@ window.Board3D = (function(){
       // Thảm cỏ xanh ngọc lục bảo trên đảo
       const ground=new THREE.Mesh(
         new THREE.CylinderGeometry(21.5, 22.8, 0.28, 48),
-        new THREE.MeshStandardMaterial({color:0x14532d, roughness:0.85})
+        new THREE.MeshStandardMaterial({color:0x7ec850, roughness:0.85})
       );
       ground.position.y=-0.42;
       scene.add(ground);
@@ -795,7 +795,7 @@ window.Board3D = (function(){
       scene.add(snowPoints);
 
       boardGroup=new THREE.Group();
-      boardGroup.rotation.y = Math.PI / 4;
+      
       scene.add(boardGroup);
 
       tilesGroup=new THREE.Group();
@@ -1146,7 +1146,7 @@ window.Board3D = (function(){
   }
 
   
-  function updateStepMarkers(startPos){
+  function updateStepMarkers(){ return;
     if(!initialized || !boardGroup) return;
     stepMarkers.forEach(m => boardGroup.remove(m));
     stepMarkers = [];
