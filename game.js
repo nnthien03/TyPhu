@@ -2175,15 +2175,20 @@ document.querySelectorAll('.ig-qbtn').forEach(btn => {
 /* ===== CHUYỂN TRANG SẢNH CHƠI / CÁ NHÂN & ĐỔI TÊN ===== */
 function switchLobbyPage(page){
   const isPlay = (page === 'play');
+  const isProf = (page === 'profile');
+  const isRules = (page === 'rules');
   if($('lobbyPlayPage')) $('lobbyPlayPage').classList.toggle('hide', !isPlay);
-  if($('lobbyProfilePage')) $('lobbyProfilePage').classList.toggle('hide', isPlay);
+  if($('lobbyProfilePage')) $('lobbyProfilePage').classList.toggle('hide', !isProf);
+  if($('lobbyRulesPage')) $('lobbyRulesPage').classList.toggle('hide', !isRules);
   if($('navPlayTab')) $('navPlayTab').classList.toggle('active', isPlay);
-  if($('navProfileTab')) $('navProfileTab').classList.toggle('active', !isPlay);
-  if(!isPlay && typeof refreshProfileUI === 'function') refreshProfileUI();
-  tone(isPlay ? 580 : 720, 0.05, 'sine', 0.08);
+  if($('navProfileTab')) $('navProfileTab').classList.toggle('active', isProf);
+  if($('navRulesTab')) $('navRulesTab').classList.toggle('active', isRules);
+  if(isProf && typeof refreshProfileUI === 'function') refreshProfileUI();
+  tone(isRules ? 640 : (isProf ? 720 : 580), 0.05, 'sine', 0.08);
 }
 if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');
 if($('navProfileTab')) $('navProfileTab').onclick = () => switchLobbyPage('profile');
+if($('navRulesTab')) $('navRulesTab').onclick = () => switchLobbyPage('rules');
 
 if($('editNameBtn')){
   $('editNameBtn').onclick = () => {
