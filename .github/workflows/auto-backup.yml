@@ -1,0 +1,57 @@
+name: Auto Backup Project
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'backups/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate versioned backup file
+        run: |
+          node -e '
+            const fs = require("fs");
+            const idx = fs.readFileSync("index.html", "utf8");
+            const m = idx.match(/\?v=([0-9.]+)/);
+            const raw = m ? parseFloat(m[1]) : 142;
+            const ver = raw >= 10 ? (raw / 100).toFixed(2) : raw.toFixed(2);
+            const files = ["index.html", "style.css", "game.js", "board3d.js", "manifest.json", "sw.js", "icon.svg", "gen-icons.html"];
+            let out = "=== BACKUP DU AN CO TY PHU 3D (v" + ver + ") - " + new Date().toLocaleString("vi-VN", {timeZone: "Asia/Ho_Chi_Minh"}) + " ===\n\n";
+            for (const f of files) {
+              if (fs.existsSync(f)) {
+                out += "==================== FILE: " + f + " ====================\n";
+                out += fs.readFileSync(f, "utf8") + "\n\n";
+              }
+            }
+            fs.mkdirSync("backups", { recursive: true });
+            fs.writeFileSync("backups/TyPhu_Backup_v" + ver + ".txt", out, "utf8");
+            fs.writeFileSync(".ver_tmp", ver);
+          '
+
+      - name: Commit backup and sync branch
+        run: |
+          VER=$(cat .ver_tmp)
+          rm -f .ver_tmp
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add "backups/TyPhu_Backup_v${VER}.txt"
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto backup v${VER} [skip ci]"
+            git tag -f "backup-v${VER}"
+            git push origin main
+            git push -f origin "backup-v${VER}"
+            git push -f origin main:backup
+          fi
