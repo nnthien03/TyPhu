@@ -330,26 +330,26 @@ window.Board3D = (function(){
     const cv=document.createElement("canvas"); cv.width=cv.height=S;
     const ctx=cv.getContext("2d");
     const g=ctx.createRadialGradient(S/2,S/2,20,S/2,S/2,S*0.72);
-    g.addColorStop(0,"#065f46");
-    g.addColorStop(0.65,"#064e3b");
-    g.addColorStop(1,"#022c22");
+    g.addColorStop(0,"#0d9488");
+    g.addColorStop(0.6,"#0f766e");
+    g.addColorStop(1,"#115e59");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    ctx.strokeStyle="#f59e0b"; ctx.lineWidth=10; ctx.strokeRect(16,16,S-32,S-32);
+    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=10; ctx.strokeRect(16,16,S-32,S-32);
     ctx.strokeStyle="rgba(253,224,71,0.5)"; ctx.lineWidth=3; ctx.strokeRect(28,28,S-56,S-56);
 
     const cx=S/2, cy=S/2;
-    ctx.strokeStyle="rgba(52,211,153,0.25)"; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(cx,cy,S*0.33,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,0.22)"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(cx,cy,S*0.32,0,Math.PI*2); ctx.stroke();
 
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(-Math.PI/12);
-    ctx.fillStyle="#991b1b"; ctx.fillRect(-S*0.36,-50,S*0.72,100);
-    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=5; ctx.strokeRect(-S*0.36,-50,S*0.72,100);
+    ctx.fillStyle="#b91c1c"; ctx.fillRect(-S*0.36,-48,S*0.72,96);
+    ctx.strokeStyle="#fde047"; ctx.lineWidth=5; ctx.strokeRect(-S*0.36,-48,S*0.72,96);
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="#fde047"; ctx.font="900 42px Arial"; ctx.fillText("CỜ TỶ PHÚ",0,-12);
-    ctx.fillStyle="#ffffff"; ctx.font="800 22px Arial"; ctx.fillText("VIỆT NAM 3D",0,24);
+    ctx.fillStyle="#fde047"; ctx.font="900 40px Arial"; ctx.fillText("CỜ TỶ PHÚ",0,-12);
+    ctx.fillStyle="#ffffff"; ctx.font="800 22px Arial"; ctx.fillText("VIỆT NAM 3D",0,22);
     ctx.restore();
 
     const tex=new THREE.CanvasTexture(cv); tex.anisotropy=2; return tex;
