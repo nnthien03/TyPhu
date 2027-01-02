@@ -215,34 +215,34 @@ $('soundBtn').onclick=()=>{
 let bgmOn = localStorage.getItem('ctp_bgm') !== '0';
 let bgmTimer = null, bgmStep = 0;
 
-// Giai điệu nhẹ nhàng, ấm áp theo vòng hợp âm C - Am - F - G (ngũ cung vui tươi)
+// Nhạc nền Swing / Jazz Cờ Tỷ Phú vui tươi (Marimba + Walking Bass)
 const BGM_MELODY = [
-  523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 523.25,
-  440.00, 523.25, 659.25, 523.25, 783.99, 659.25, 523.25, 440.00,
-  349.23, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 349.23,
-  392.00, 493.88, 587.33, 659.25, 587.33, 493.88, 392.00, 493.88
+  523.25, 0, 659.25, 783.99, 880.00, 0, 783.99, 659.25,
+  587.33, 0, 739.99, 880.00, 987.77, 0, 880.00, 739.99,
+  659.25, 0, 783.99, 987.77, 1046.50, 0, 987.77, 783.99,
+  880.00, 783.99, 659.25, 587.33, 523.25, 0, 392.00, 0
 ];
 const BGM_BASS = [
-  130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
-  110.00, 0, 164.81, 0, 110.00, 0, 164.81, 0,
-  87.31,  0, 130.81, 0, 87.31,  0, 130.81, 0,
-  98.00,  0, 146.83, 0, 98.00,  0, 146.83, 0
+  130.81, 164.81, 196.00, 220.00, 130.81, 164.81, 196.00, 164.81,
+  146.83, 185.00, 220.00, 246.94, 146.83, 185.00, 220.00, 185.00,
+  164.81, 196.00, 246.94, 261.63, 164.81, 196.00, 246.94, 196.00,
+  196.00, 246.94, 293.66, 246.94, 130.81, 196.00, 130.81, 0
 ];
 
-function playBgmNote(freq, dur, vol){
+function playBgmNote(freq, dur, vol, wave){
   const ctx = ensureAudio();
   if(!ctx || !bgmOn || !soundOn || !freq) return;
   try{
     const t0 = ctx.currentTime;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine';
+    const o = ctx.createOscillator(), gNode = ctx.createGain();
+    o.type = wave || 'triangle';
     o.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.0005, t0);
-    g.gain.linearRampToValueAtTime(vol, t0 + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.03);
-  }catch(e){}
+    gNode.gain.setValueAtTime(0.0005, t0);
+    gNode.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+    gNode.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+    o.connect(gNode); gNode.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch(err){}
 }
 
 function startBgm(){
@@ -252,10 +252,10 @@ function startBgm(){
     if(document.hidden) return;
     if(!$('gameScreen')?.classList.contains('active')) return;
     const idx = bgmStep % BGM_MELODY.length;
-    playBgmNote(BGM_MELODY[idx], 0.42, 0.032); // Giai điệu chính êm dịu (âm lượng nhỏ)
-    if(BGM_BASS[idx]) playBgmNote(BGM_BASS[idx], 0.55, 0.042); // Nốt trầm đệm nhẹ
+    if(BGM_MELODY[idx]) playBgmNote(BGM_MELODY[idx], 0.24, 0.036, 'triangle');
+    if(BGM_BASS[idx]) playBgmNote(BGM_BASS[idx], 0.28, 0.045, 'sine');
     bgmStep++;
-  }, 430);
+  }, 290);
 }
 
 function updateBgmBtn(){
