@@ -2256,3 +2256,17 @@ function refreshProfileUI(){
   if($('roomWins')) $('roomWins').textContent = txt;
 }
 if(acc) refreshProfileUI();
+
+/* ===== HIỂN THỊ PHIÊN BẢN TỰ ĐỘNG (107 -> v1.07, 200 -> v2.00) ===== */
+(function showAppVersion(){
+  const sc = document.querySelector('script[src*="game.js?v="]');
+  if(!sc) return;
+  const m = sc.src.match(/[?&]v=([0-9.]+)/);
+  if(m && m[1]){
+    const rawNum = parseFloat(m[1]);
+    const verStr = rawNum >= 10 ? (rawNum / 100).toFixed(2) : rawNum.toFixed(2);
+    document.querySelectorAll('.ver-badge').forEach(el => {
+      el.textContent = '✨ Phiên bản v' + verStr;
+    });
+  }
+})();
