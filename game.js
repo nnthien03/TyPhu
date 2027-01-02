@@ -942,10 +942,13 @@ function renderInfo(){
       `<div>🎯 Lượt: <b>${cur.emoji} ${cur.name}</b>${cur.id===acc?.username?' (BẠN!)':''} • Vòng ${state.rounds||1}/40</div>`+
       `<div class="tline2">📍 Bạn: <b>${myTile?myTile.n:'...'}</b></div>`;
     const blocked=!!state.modal||state.gameOver||rolling;
+    const canBail = !!(my && my.inJail && my.money >= 50 && state.canRoll && state.current===acc?.username && !blocked);
+    if($("bailBtn")){ $("bailBtn").classList.toggle("hide", !canBail); $("bailBtn").disabled = !canBail; }
     $('rollBtn').disabled=!(state.canRoll&&state.current===acc?.username&&!blocked);
   }else{
     $('turnInfo').innerHTML=`<div>Đang chờ...</div>`;
     $('rollBtn').disabled=true;
+    if($("bailBtn")) $("bailBtn").classList.add("hide");
   }
   const ev=state.globalEvent;
   const sk = my?.skills || {shield:true,dice:true,cash:true};
@@ -1675,3 +1678,18 @@ window.useMagicDice = async function(step){
   });
   doRoll(step);
 };
+
+if($("bailBtn")){
+  $("bailBtn").onclick = async()=>{
+    if(!roomRef || !acc || !state || state.gameOver || rolling) return;
+    const u = acc.username, me = state.players?.[u];
+    if(!me || !me.inJail || me.money < 50 || state.current !== u || !state.canRoll || state.modal) return;
+    sfxCoin(); floatText("-$50", "#ef4444");
+    await roomRef.update({
+      [`players/${u}/money`]: me.money - 50,
+      [`players/${u}/inJail`]: false,
+      [`players/${u}/jailTurns`]: 0,
+      lastEvent: { id: Date.now(), text: `🔓 ${me.name} nộp $50 bảo lãnh ra tù!` }
+    });
+  };
+}
