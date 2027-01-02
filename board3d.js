@@ -326,49 +326,47 @@ window.Board3D = (function(){
   }
 
   function makeFloorTexture(){
-    const S=1024;
+    const S=512;
     const cv=document.createElement("canvas"); cv.width=cv.height=S;
     const ctx=cv.getContext("2d");
 
-    // Nền đấu trường xám xanh đậm hiện đại làm nổi bật màu ô đất
-    const g=ctx.createRadialGradient(S/2,S/2,30,S/2,S/2,S*0.72);
-    g.addColorStop(0,"#1e293b");
-    g.addColorStop(0.55,"#0f172a");
-    g.addColorStop(1,"#020617");
+    // Nền xanh lục bảo đậm sang trọng (tạo độ tương phản cực cao với xúc xắc & ô đất)
+    const g=ctx.createRadialGradient(S/2,S/2,20,S/2,S/2,S*0.72);
+    g.addColorStop(0,"#065f46");
+    g.addColorStop(0.6,"#064e3b");
+    g.addColorStop(1,"#022c22");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    // Lưới công nghệ mờ
-    ctx.strokeStyle="rgba(56,189,248,0.07)";
-    ctx.lineWidth=2;
-    for(let i=64;i<S;i+=64){
-      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,S); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(S,i); ctx.stroke();
-    }
+    // Khung chỉ vàng đôi chạy viền lòng bàn cờ
+    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=8;
+    ctx.strokeRect(18,18,S-36,S-36);
+    ctx.strokeStyle="rgba(253,224,71,0.45)"; ctx.lineWidth=3;
+    ctx.strokeRect(30,30,S-60,S-60);
 
-    // Vòng cung phát sáng vàng & xanh ngọc ở tâm (giống bàn đấu ZingPlay)
+    // Hoa văn vòng tròn trung tâm & tia sáng tinh tế
     const cx=S/2, cy=S/2;
-    ctx.lineWidth=22;
-    ctx.beginPath(); ctx.arc(cx, cy, S*0.30, Math.PI*0.85, Math.PI*2.15);
-    ctx.strokeStyle="rgba(250,204,21,0.35)"; ctx.stroke();
+    ctx.strokeStyle="rgba(52,211,153,0.22)"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(cx,cy,S*0.34,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,S*0.26,0,Math.PI*2); ctx.stroke();
 
-    ctx.beginPath(); ctx.arc(cx, cy, S*0.30, -Math.PI*0.15, Math.PI*0.85);
-    ctx.strokeStyle="rgba(16,185,129,0.35)"; ctx.stroke();
+    // Dải ruy-băng đỏ hoàng gia ở giữa làm nền cho tên game
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-Math.PI/12);
+    ctx.fillStyle="#991b1b";
+    ctx.fillRect(-S*0.36, -54, S*0.72, 108);
+    ctx.strokeStyle="#fde047"; ctx.lineWidth=5;
+    ctx.strokeRect(-S*0.36, -54, S*0.72, 108);
 
-    ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(cx, cy, S*0.36, 0, Math.PI*2);
-    ctx.strokeStyle="rgba(148,163,184,0.22)"; ctx.stroke();
-
-    // Chữ CỜ TỶ PHÚ chìm sang trọng
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="rgba(255,255,255,0.14)";
-    ctx.font="900 84px Arial";
-    ctx.fillText("CỜ TỶ PHÚ", cx, cy-24);
-    ctx.font="900 48px Arial";
-    ctx.fillStyle="rgba(250,204,21,0.22)";
-    ctx.fillText("VIỆT NAM 3D", cx, cy+48);
+    ctx.fillStyle="#fde047"; ctx.font="900 44px Arial";
+    ctx.fillText("CỜ TỶ PHÚ", 0, -14);
+    ctx.fillStyle="#ffffff"; ctx.font="800 24px Arial";
+    ctx.fillText("VIỆT NAM 3D", 0, 26);
+    ctx.restore();
 
     const tex=new THREE.CanvasTexture(cv);
-    tex.anisotropy=8;
+    tex.anisotropy=2;
     return tex;
   }
 
@@ -752,8 +750,8 @@ window.Board3D = (function(){
       camera.position.set(0,18,12);
       camera.lookAt(0,0,0);
 
-      scene.add(new THREE.HemisphereLight(0xd8efff,0x1e293b,0.85));
-      const dir=new THREE.DirectionalLight(0xffffff,0.75);
+      scene.add(new THREE.HemisphereLight(0xe0f2fe,0x0f172a,0.78));
+      const dir=new THREE.DirectionalLight(0xfffbeb,0.68);
       dir.position.set(9,20,12); scene.add(dir);
       const fill=new THREE.DirectionalLight(0x9ecbff,0.45);
       fill.position.set(-12,12,-9); scene.add(fill);
@@ -778,7 +776,7 @@ window.Board3D = (function(){
       // Thảm cỏ xanh ngọc lục bảo trên đảo
       const ground=new THREE.Mesh(
         new THREE.CylinderGeometry(21.5, 22.8, 0.28, 48),
-        new THREE.MeshStandardMaterial({color:0x15803d, roughness:0.85})
+        new THREE.MeshStandardMaterial({color:0x166534, roughness:0.85})
       );
       ground.position.y=-0.42;
       scene.add(ground);
@@ -877,35 +875,33 @@ window.Board3D = (function(){
     if(boardData) return;
     boardData=B;
 
-    // 4 Cột đèn trang trí đặt ở 4 góc NGOÀI bàn cờ
+    // 4 Đài kim tự tháp vàng trang trí ở 4 góc ngoài bàn cờ
     [[-6.15,-6.15],[6.15,-6.15],[-6.15,6.15],[6.15,6.15]].forEach(([lx,lz])=>{
-      const lamp = new THREE.Group();
-      const post = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.11, 1.35, 12),
-        new THREE.MeshStandardMaterial({color:0x1e293b, roughness:0.3, metalness:0.8})
+      const gemGroup = new THREE.Group();
+      const baseP = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.36, 0.14, 4),
+        new THREE.MeshStandardMaterial({color:0x78350f, roughness:0.4, metalness:0.3})
       );
-      post.position.y = 0.67;
-      const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.18, 16, 16),
-        new THREE.MeshBasicMaterial({color:0xfef08a})
+      baseP.rotation.y = Math.PI/4;
+      baseP.position.y = 0.07;
+      const pyr = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.38, 4),
+        new THREE.MeshStandardMaterial({color:0xfbbf24, roughness:0.2, metalness:0.75})
       );
-      bulb.position.y = 1.42;
-      const halo = new THREE.Mesh(
-        new THREE.RingGeometry(0.22, 0.45, 24),
-        new THREE.MeshBasicMaterial({color:0xfacc15, side:THREE.DoubleSide, transparent:true, opacity:0.45})
-      );
-      halo.rotation.x = -Math.PI/2;
-      halo.position.y = 0.02;
-      lamp.add(post, bulb, halo);
-      lamp.position.set(lx, 0.05, lz);
-      boardGroup.add(lamp);
+      pyr.rotation.y = Math.PI/4;
+      pyr.position.y = 0.33;
+      gemGroup.add(baseP, pyr);
+      gemGroup.position.set(lx, -0.05, lz);
+      boardGroup.add(gemGroup);
     });
+
     const sidewalk = new THREE.Mesh(
       new THREE.BoxGeometry(11.35, 0.31, 11.35),
-      new THREE.MeshStandardMaterial({color:0xe2e8f0, roughness:0.65})
+      new THREE.MeshStandardMaterial({color:0xf8fafc, roughness:0.7})
     );
     sidewalk.position.y = 0.145;
     boardGroup.add(sidewalk);
+
     const goldRim=new THREE.Mesh(
       new THREE.BoxGeometry(12.35,0.28,12.35),
       new THREE.MeshStandardMaterial({color:0xf59e0b, roughness:0.25, metalness:0.6})
@@ -1173,8 +1169,8 @@ window.Board3D = (function(){
     for(let s=1; s<=12; s++){
       const idx = (startPos + s) % 40;
       const p = worldOf(idx);
-      const outX = Math.abs(p.x) >= 4.9 ? Math.sign(p.x)*0.82 : 0;
-      const outZ = Math.abs(p.z) >= 4.9 ? Math.sign(p.z)*0.82 : 0;
+      const outX = Math.abs(p.x) >= 4.5 ? Math.sign(p.x)*1.12 : 0;
+      const outZ = Math.abs(p.z) >= 4.5 ? Math.sign(p.z)*1.12 : 0;
       const cv = document.createElement("canvas"); cv.width = cv.height = 64;
       const ctx = cv.getContext("2d");
       ctx.fillStyle = (s===7) ? "#f59e0b" : "rgba(15,23,42,0.85)";
