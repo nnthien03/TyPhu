@@ -415,3 +415,5 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .hmenu-item:active{background:#38bdf8;color:#0f172a;}
 .hmenu-item.danger{background:rgba(239,68,68,.22);border-color:rgba(239,68,68,.5);color:#fca5a5;}
 .hmenu-item.mic-on{background:#ef4444!important;color:#fff!important;}
+
+.modal:not(.show){display:none!important;pointer-events:none!important;}
