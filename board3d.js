@@ -326,33 +326,86 @@ window.Board3D = (function(){
   }
 
   function makeFloorTexture(){
-    const S=512;
+    const S=1024;
     const cv=document.createElement("canvas"); cv.width=cv.height=S;
     const ctx=cv.getContext("2d");
-    const g=ctx.createRadialGradient(S/2,S/2,20,S/2,S/2,S*0.72);
-    g.addColorStop(0,"#0d9488");
-    g.addColorStop(0.6,"#0f766e");
-    g.addColorStop(1,"#115e59");
-    ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=10; ctx.strokeRect(16,16,S-32,S-32);
-    ctx.strokeStyle="rgba(253,224,71,0.5)"; ctx.lineWidth=3; ctx.strokeRect(28,28,S-56,S-56);
+    // Nền xanh ngọc lục bảo đậm chuyển sắc sang trọng
+    const bg=ctx.createRadialGradient(S/2,S/2,40,S/2,S/2,S*0.75);
+    bg.addColorStop(0,"#047857");
+    bg.addColorStop(0.55,"#065f46");
+    bg.addColorStop(1,"#022c22");
+    ctx.fillStyle=bg; ctx.fillRect(0,0,S,S);
 
+    // Hoa văn lưới chéo mờ sang trọng
+    ctx.strokeStyle="rgba(255,255,255,0.05)"; ctx.lineWidth=2;
+    for(let i=-S;i<S*2;i+=48){
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+S,S); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i+S,0); ctx.lineTo(i,S); ctx.stroke();
+    }
+
+    // Khung viền vàng kép bao quanh lòng bàn cờ
+    ctx.strokeStyle="#fbbf24"; ctx.lineWidth=14; ctx.strokeRect(24,24,S-48,S-48);
+    ctx.strokeStyle="rgba(253,224,71,0.5)"; ctx.lineWidth=4; ctx.strokeRect(44,44,S-88,S-88);
+
+    // Vòng tròn hào quang trung tâm
     const cx=S/2, cy=S/2;
-    ctx.strokeStyle="rgba(255,255,255,0.22)"; ctx.lineWidth=4;
-    ctx.beginPath(); ctx.arc(cx,cy,S*0.32,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle="rgba(251,191,36,0.28)"; ctx.lineWidth=6;
+    ctx.beginPath(); ctx.arc(cx,cy,S*0.31,0,Math.PI*2); ctx.stroke();
 
+    // Vẽ cách điệu dải đất hình chữ S Việt Nam & Quần đảo Hoàng Sa, Trường Sa ở tâm
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(-Math.PI/12);
-    ctx.fillStyle="#b91c1c"; ctx.fillRect(-S*0.36,-48,S*0.72,96);
-    ctx.strokeStyle="#fde047"; ctx.lineWidth=5; ctx.strokeRect(-S*0.36,-48,S*0.72,96);
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.fillStyle="#fde047"; ctx.font="900 40px Arial"; ctx.fillText("CỜ TỶ PHÚ",0,-12);
-    ctx.fillStyle="#ffffff"; ctx.font="800 22px Arial"; ctx.fillText("VIỆT NAM 3D",0,22);
+    ctx.fillStyle="rgba(253,224,71,0.22)";
+    ctx.strokeStyle="rgba(253,224,71,0.55)";
+    ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.moveTo(-25,-220); ctx.quadraticCurveTo(35,-190,15,-130);
+    ctx.quadraticCurveTo(-35,-60,-10,20); ctx.quadraticCurveTo(45,100,15,185);
+    ctx.quadraticCurveTo(-20,235,-55,205); ctx.quadraticCurveTo(-15,130,-45,45);
+    ctx.quadraticCurveTo(-75,-45,-35,-125); ctx.quadraticCurveTo(-65,-185,-25,-220);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Quần đảo Hoàng Sa & Trường Sa
+    ctx.beginPath(); ctx.arc(75,-70,7,0,Math.PI*2); ctx.arc(90,-62,5,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(85,115,8,0,Math.PI*2); ctx.arc(102,128,6,0,Math.PI*2); ctx.fill();
     ctx.restore();
 
-    const tex=new THREE.CanvasTexture(cv); tex.anisotropy=2; return tex;
+    // Hai ô đặt bộ bài Cơ Hội (góc trên trái) và Khí Vận (góc dưới phải) chuẩn bàn cờ thật
+    [
+      { x: 230, y: 230, rot: -Math.PI/4, title: "CƠ HỘI", icon: "❓", c1: "#f59e0b", c2: "#b45309" },
+      { x: S-230, y: S-230, rot: Math.PI*3/4, title: "KHÍ VẬN", icon: "🎁", c1: "#0284c7", c2: "#0369a1" }
+    ].forEach(card => {
+      ctx.save();
+      ctx.translate(card.x, card.y);
+      ctx.rotate(card.rot);
+      ctx.strokeStyle="rgba(253,224,71,0.75)"; ctx.lineWidth=5;
+      ctx.setLineDash([14, 8]);
+      roundRect(ctx, -115, -75, 230, 150, 18); ctx.stroke();
+      ctx.setLineDash([]);
+      const cg=ctx.createLinearGradient(-105,-65,105,65);
+      cg.addColorStop(0,card.c1); cg.addColorStop(1,card.c2);
+      ctx.fillStyle=cg; roundRect(ctx, -105, -65, 210, 130, 14); ctx.fill();
+      ctx.fillStyle="#ffffff"; ctx.font="900 32px Arial"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(card.icon + " " + card.title, 0, 2);
+      ctx.restore();
+    });
+
+    // Bảng tên game hoàng gia ở chính giữa
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-Math.PI/10);
+    ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=18; ctx.shadowOffsetY=8;
+    const rg=ctx.createLinearGradient(-240,-58,240,58);
+    rg.addColorStop(0,"#991b1b"); rg.addColorStop(0.5,"#dc2626"); rg.addColorStop(1,"#7f1d1d");
+    ctx.fillStyle=rg; roundRect(ctx,-240,-58,480,116,18); ctx.fill();
+    ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+    ctx.strokeStyle="#fde047"; ctx.lineWidth=6; roundRect(ctx,-240,-58,480,116,18); ctx.stroke();
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="#fde047"; ctx.font="900 54px Arial"; ctx.fillText("CỜ TỶ PHÚ",0,-14);
+    ctx.fillStyle="#ffffff"; ctx.font="900 28px Arial"; ctx.fillText("VIỆT NAM 3D",0,30);
+    ctx.restore();
+
+    const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4; return tex;
   }
   function makeTree(x,z,s){
     const g=new THREE.Group();
@@ -728,17 +781,17 @@ window.Board3D = (function(){
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
-      scene.background = new THREE.Color(0x87ceeb);
+      scene.background = new THREE.Color(0x0c2d48);
       // fog disabled for crisp colors
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
       camera.position.set(0,18,12);
       camera.lookAt(0,0,0);
 
-      scene.add(new THREE.HemisphereLight(0xbae6fd, 0x0f172a, 0.45));
-      const dir=new THREE.DirectionalLight(0xfef3c7, 0.45);
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.72));
+      const dir=new THREE.DirectionalLight(0xfffbeb, 0.65);
       dir.position.set(9,20,12); scene.add(dir);
-      const fill=new THREE.DirectionalLight(0xfef3c7, 0.45);
+      const fill=new THREE.DirectionalLight(0xfffbeb, 0.65);
       fill.position.set(-12,12,-9); scene.add(fill);
 
       // Mặt biển xanh thẳm rộng lớn
