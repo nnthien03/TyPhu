@@ -26,7 +26,7 @@ const ACHIEVEMENTS = (() => {
   const wealthM = [
     [1600,'💵','Khởi Đầu Thuận Lợi'],[1800,'🪙','Tích Tiểu Thành Đại'],[2000,'💰','Hai Ngàn Đô La'],
     [2300,'💳','Ví Tiền Rủng Rỉnh'],[2600,'📈','Nhà Đầu Tư Thông Minh'],[3000,'🏦','Triệu Phú Đô La'],
-    [3400,'💼','Giám Đốc Điều Hành'],[3800,'🚘','Xe Sang Biệt Phủ'],[4200,'🏙️','Ông Chủ Khu Phố'],
+    [3400,'💼','Giám Đốc Điều Hành'],[3800,'🚘','Xe Sang Biệt Phủ'],[3800,'🏙️','Ông Chủ Khu Phố'],
     [4600,'💎','Đại Gia Khét Tiếng'],[5000,'🤑','Ngũ Thiên Tỷ Phú'],[5500,'🛥️','Du Thuyền Hạng Sang'],
     [6000,'🏰','Lâu Đài Nguy Nga'],[6600,'👑','Vua Tiền Tệ'],[7200,'🚁','Chuyên Cơ Riêng'],
     [7800,'🌍','Tập Đoàn Đa Quốc Gia'],[8500,'💹','Cá Mập Tài Chính'],[9200,'🏆','Đỉnh Cao Phú Quý'],
@@ -264,12 +264,12 @@ const CHEST = [
 
 let speedMult = localStorage.getItem("ctp_speed") === "2" ? 2 : 1;
 let STEP_MS = speedMult === 2 ? 240 : 520;
-let DICE_MS = speedMult === 2 ? 420 : 750;
+let DICE_MS = speedMult === 2 ? 380 : 650;
 let autoPlay = false, autoBusy = false;
 
 function applySpeedUI(){
   STEP_MS = speedMult === 2 ? 240 : 520;
-  DICE_MS = speedMult === 2 ? 420 : 750;
+  DICE_MS = speedMult === 2 ? 380 : 650;
   if(window.Board3D && Board3D.setSpeed) Board3D.setSpeed(speedMult);
   const sb = $("speedBtn");
   if(sb){
@@ -303,7 +303,7 @@ async function checkAutoTurn(){
   if(state.current !== myId) return;
   autoBusy = true;
   try{
-    await sleep(speedMult === 2 ? 350 : 750);
+    await sleep(speedMult === 2 ? 350 : 650);
     if(!autoPlay || !state || state.current !== myId) return;
     // Nếu đang hiện bảng chọn mua đất / nâng cấp / OK
     if(state.modal && state.modal.owner === myId){
@@ -627,6 +627,16 @@ function attach(){
       return;
     }
     state=snap.val();
+    if(state && state.diceRoll && state.diceRoll.id && state.diceRoll.id !== lastDiceRollId){
+      lastDiceRollId = state.diceRoll.id;
+      const isMe = (state.diceRoll.roller === acc?.username);
+      const isMyBot = (isHost && state.players?.[state.diceRoll.roller]?.isBot);
+      const isFresh = !state.diceRoll.ts || (Date.now() - state.diceRoll.ts < 5000);
+      if(!isMe && !isMyBot && isFresh && $('gameScreen')?.classList.contains('active')){
+        if(typeof sfxRoll === 'function') sfxRoll();
+        if(window.Board3D) Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, state.diceRoll.dur || 650).catch(()=>{});
+      }
+    }
     if(typeof syncVoiceMesh==="function") syncVoiceMesh();
     if(state.status==='playing'){
       if(!$('gameScreen').classList.contains('active')) goGame();
@@ -974,13 +984,7 @@ function schedule(){
         const curP = state.players?.[state.current];
         Board3D.setActiveTile(curP?.pos);
         if(Board3D.updateStepMarkers) Board3D.updateStepMarkers(curP?.pos, null);
-        if(state.diceRoll && state.diceRoll.id && state.diceRoll.id !== lastDiceRollId){
-          lastDiceRollId = state.diceRoll.id;
-          if(state.diceRoll.roller !== acc?.username && !(isHost && state.players?.[state.diceRoll.roller]?.isBot)){
-            sfxRoll();
-            Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, state.diceRoll.dur || 750).catch(()=>{});
-          }
-        }
+        
         if(state.forfeitAlert && state.forfeitAlert.id && state.forfeitAlert.id !== lastForfeitId){
           lastForfeitId = state.forfeitAlert.id;
           sfxBad();
@@ -1329,7 +1333,7 @@ async function botTurn(){
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
     if(roomRef){
-      roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, roller: bot.id }).catch(()=>{});
+      roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), ts: Date.now(), d1, d2, dur: DICE_MS, roller: bot.id }).catch(()=>{});
     }
     if(window.Board3D){
       try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
@@ -1681,7 +1685,7 @@ async function doRoll(forcedTotal){
 if(window.onDiceShake) window.onDiceShake();
 
 if(roomRef){
-  roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, dur: DICE_MS, roller: acc.username }).catch(()=>{});
+  roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), ts: Date.now(), d1, d2, dur: DICE_MS, roller: acc.username }).catch(()=>{});
 }
 if(window.Board3D){
   try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){console.error(e);}
