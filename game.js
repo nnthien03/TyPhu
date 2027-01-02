@@ -2286,3 +2286,14 @@ if($('inGameRulesBtn')){
 if($('closeRulesBtn')){
   $('closeRulesBtn').onclick = () => $('rulesModal')?.classList.remove('show');
 }
+
+/* ===== MỞ LUẬT CHƠI NGAY TRONG TRẬN ===== */
+if($('inGameRulesBtn')){
+  $('inGameRulesBtn').onclick = () => {
+    $('rulesModal')?.classList.add('show');
+    tone(700, 0.06, 'sine', 0.1);
+  };
+}
+if($('closeRulesBtn')){
+  $('closeRulesBtn').onclick = () => $('rulesModal')?.classList.remove('show');
+}
