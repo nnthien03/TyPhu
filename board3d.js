@@ -1364,9 +1364,9 @@ window.Board3D = (function(){
       lookZ=0.15;
     } else {
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
-      dist=(11.4*0.5)/Math.tan(hfov/2)/0.985;
-      elev=63*Math.PI/180;
-      lookZ=0.10;
+      dist=(12.8*0.5)/Math.tan(hfov/2)/0.92;
+      elev=52*Math.PI/180;
+      lookZ=0.35;
     }
     const y=dist*Math.sin(elev), z=dist*Math.cos(elev);
     return {px:0,py:y,pz:z,lx:0,ly:0,lz:lookZ};
