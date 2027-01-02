@@ -24,12 +24,142 @@ window.Board3D = (function(){
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
   ];
-  // Tạo biển hiệu tròn/cột mốc phát sáng theo màu người chơi
+  // Tạo mô hình công trình 3D chi tiết: Cấp 0 (Nhà cấp 4), Cấp 1-3 (Nhà phố 2 tầng), Cấp 4 (Tháp Landmark 5 sao)
+  function createBuildingMesh(tier, ownerColor){
+    const g = new THREE.Group();
+    const themeCol = new THREE.Color(ownerColor || "#22c55e");
+    const roofMat = new THREE.MeshStandardMaterial({ color: themeCol, roughness: 0.35, metalness: 0.1 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.45 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.6 });
+    const glowWinMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.7 });
+
+    if (tier === 0) {
+      // CẤP 0 (Mới mua đất): Nhà cấp 4 sân vườn + hàng rào trắng
+      const yard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.025, 0.34),
+        new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.8 })
+      );
+      yard.position.y = 0.0125;
+      g.add(yard);
+
+      // Hàng rào trắng bao quanh sân
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      [[-0.21, 0], [0.21, 0]].forEach(([fx]) => {
+        const sideF = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.32), fenceMat);
+        sideF.position.set(fx, 0.04, 0);
+        g.add(sideF);
+      });
+      const backF = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.02), fenceMat);
+      backF.position.set(0, 0.04, -0.15);
+      g.add(backF);
+
+      // Thân nhà cấp 4
+      const w = 0.28, h = 0.16, d = 0.20;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.set(0, 0.025 + h / 2, -0.02);
+      g.add(body);
+
+      // Mái ngói chóp nhọn màu chủ sở hữu
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.13, 4), roofMat);
+      roof.position.set(0, 0.025 + h + 0.065, -0.02);
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+
+      // Cửa chính & cửa sổ sáng đèn
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.10, 0.02), doorMat);
+      door.position.set(0, 0.025 + 0.05, 0.082);
+      g.add(door);
+
+      [-0.085, 0.085].forEach(wx => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.02), glowWinMat);
+        win.position.set(wx, 0.025 + 0.095, 0.082);
+        g.add(win);
+      });
+    } else if (tier >= 4) {
+      // CẤP 4: Tòa tháp Khách sạn / Landmark 5 sao sang trọng
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.44, 0.05, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3 })
+      );
+      base.position.y = 0.025;
+      g.add(base);
+
+      const w = 0.34, h = 0.68, d = 0.26;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.y = 0.05 + h / 2;
+      g.add(body);
+
+      // 4 tầng kính phản quang + dải đèn vàng
+      for (let fl = 0; fl < 4; fl++) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, 0.085, d * 1.03), glassMat);
+        band.position.y = 0.14 + fl * 0.15;
+        g.add(band);
+
+        const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(w * 1.04, 0.025, d * 1.04), glowWinMat);
+        lightStrip.position.y = 0.14 + fl * 0.15;
+        g.add(lightStrip);
+      }
+
+      // Sảnh đón khách phía trước
+      const lobby = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.08), roofMat);
+      lobby.position.set(0, 0.09, d / 2 + 0.02);
+      g.add(lobby);
+
+      // Tầng thượng giật cấp & vương miện vàng
+      const crownBase = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, 0.07, d * 1.08), roofMat);
+      crownBase.position.y = 0.05 + h + 0.035;
+      g.add(crownBase);
+
+      const penthouse = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.11, d * 0.62), goldMat);
+      penthouse.position.y = 0.05 + h + 0.11;
+      g.add(penthouse);
+
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 8), goldMat);
+      spire.position.y = 0.05 + h + 0.24;
+      g.add(spire);
+    } else {
+      // CẤP 1-3: Nhà phố 2 tầng khang trang có ban công & đèn vàng
+      const w = 0.23, h = 0.25, d = 0.21;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.y = h / 2;
+      g.add(body);
+
+      // Chỉ phào giữa 2 tầng
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(w * 1.05, 0.022, d * 1.05), roofMat);
+      trim.position.y = h * 0.52;
+      g.add(trim);
+
+      // Cửa chính tầng trệt & cửa sổ tầng 2 sáng đèn
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.02), doorMat);
+      door.position.set(0, 0.045, d / 2 + 0.005);
+      g.add(door);
+
+      [-0.055, 0.055].forEach(wx => {
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.02), glowWinMat);
+        win.position.set(wx, h * 0.76, d / 2 + 0.005);
+        g.add(win);
+      });
+
+      // Mái thái nhọn màu nhân vật + ống khói nhỏ
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.82, 0.15, 4), roofMat);
+      roof.position.y = h + 0.075;
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.04), wallMat);
+      chimney.position.set(w * 0.25, h + 0.08, -d * 0.15);
+      g.add(chimney);
+    }
+    return g;
+  }
+
+  // Khi mới mua đất (Cấp 0): Dựng ngay Nhà cấp 4 sân vườn
   function setOwner(pos, colorHex){
     if (!initialized || !buildingsGroup) return;
     pos = ((pos % 40) + 40) % 40;
 
-    // Xóa biển cũ nếu có
     if (ownerFlags[pos]) {
       buildingsGroup.remove(ownerFlags[pos]);
       ownerFlags[pos] = null;
@@ -37,21 +167,19 @@ window.Board3D = (function(){
     if (!colorHex) return;
 
     const p = worldOf(pos);
-    const flag = new THREE.Group();
-    flag.position.set(p.x, 0.306, p.z);
-    flag.rotation.y = rotationOf(pos);
+    const houseLvl0 = createBuildingMesh(0, colorHex);
+    houseLvl0.position.set(p.x, 0.306, p.z);
+    houseLvl0.rotation.y = rotationOf(pos);
 
-    // Dải viền màu nổi ở mép ngoài ô đất (z = 0.41)
-    const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(0.86, 0.045, 0.08),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(colorHex), roughness: 0.3 })
-    );
-    bar.position.set(0, 0.022, 0.41);
-    flag.add(bar);
+    // Ẩn nhà cấp 4 nếu ô này đã nâng cấp lên nhà phố/cao tầng
+    const grp = buildingGroups[pos];
+    if (grp && grp.children.length > 0) {
+      houseLvl0.visible = false;
+    }
 
-    buildingsGroup.add(flag);
-    ownerFlags[pos] = flag;
-    anims.push({ type: 'pop', obj: flag, t0: performance.now(), dur: 300 });
+    buildingsGroup.add(houseLvl0);
+    ownerFlags[pos] = houseLvl0;
+    anims.push({ type: 'pop', obj: houseLvl0, t0: performance.now(), dur: 340 });
   }
 
   function clearOwners(){
@@ -60,62 +188,18 @@ window.Board3D = (function(){
       if (f) { buildingsGroup.remove(f); ownerFlags[i] = null; }
     });
   }
-   // Tính góc xoay để nhà luôn hướng mặt vào tâm bàn cờ
+
+  // Tính góc xoay để nhà luôn hướng mặt vào tâm bàn cờ
   function rotationOf(i){
     i = ((i % 40) + 40) % 40;
-    if (i > 0 && i < 10) return 0;               // Cạnh dưới (hướng lên trên)
-    if (i > 10 && i < 20) return Math.PI / 2;    // Cạnh trái (hướng sang phải)
-    if (i > 20 && i < 30) return Math.PI;        // Cạnh trên (hướng xuống dưới)
-    if (i > 30 && i < 40) return -Math.PI / 2;   // Cạnh phải (hướng sang trái)
+    if (i > 0 && i < 10) return 0;
+    if (i > 10 && i < 20) return Math.PI / 2;
+    if (i > 20 && i < 30) return Math.PI;
+    if (i > 30 && i < 40) return -Math.PI / 2;
     return 0;
   }
 
-  // Tạo mô hình 1 ngôi nhà (xanh lá) hoặc 1 khách sạn (đỏ, có mái nhọn)
-  function createBuildingMesh(isSkyscraper, ownerColor){
-    const g = new THREE.Group();
-    const themeCol = new THREE.Color(ownerColor || "#22c55e");
-    const roofMat = new THREE.MeshStandardMaterial({ color: themeCol, roughness: 0.35 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
-
-    if (isSkyscraper) {
-      // Cấp 4: Tòa nhà cao tầng hiện đại tường trắng + cửa sổ + nóc màu nhân vật
-      const w = 0.34, h = 0.62, d = 0.28;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-      body.position.y = h / 2;
-      g.add(body);
-
-      // Các tầng cửa sổ kính xanh đậm
-      const winMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.2 });
-      for (let floor = 0; floor < 3; floor++) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, 0.08, d * 1.03), winMat);
-        win.position.y = 0.14 + floor * 0.15;
-        g.add(win);
-      }
-
-      // Mái tầng thượng & chóp màu nhân vật
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, 0.07, d * 1.08), roofMat);
-      cap.position.y = h + 0.035;
-      g.add(cap);
-
-      const spire = new THREE.Mesh(new THREE.BoxGeometry(w * 0.5, 0.09, d * 0.5), roofMat);
-      spire.position.y = h + 0.11;
-      g.add(spire);
-    } else {
-      // Cấp 1-3: Nhà phố tường trắng + mái chóp màu nhân vật
-      const w = 0.21, h = 0.18, d = 0.21;
-      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-      body.position.y = h / 2;
-      g.add(body);
-
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.8, h * 0.72, 4), roofMat);
-      roof.position.y = h + (h * 0.36);
-      roof.rotation.y = Math.PI / 4;
-      g.add(roof);
-    }
-    return g;
-  }
-
-  // Cập nhật số lượng nhà trên ô pos (level: 0 = xóa, 1-3 = số nhà, 4 = cao tầng)
+  // Cập nhật số lượng nhà trên ô pos (level: 0 = về nhà cấp 4, 1-3 = nhà phố 2 tầng, 4 = tháp 5 sao)
   function setBuilding(pos, level, ownerColor){
     if (!initialized || !buildingsGroup) return;
     pos = ((pos % 40) + 40) % 40;
@@ -125,24 +209,31 @@ window.Board3D = (function(){
     while (grp.children.length > 0) {
       grp.remove(grp.children[0]);
     }
-    if (!level || level <= 0) return;
+
+    if (!level || level <= 0) {
+      if (ownerFlags[pos]) ownerFlags[pos].visible = true;
+      return;
+    }
+
+    // Ẩn nhà cấp 4 khi đã nâng cấp lên Cấp 1-4
+    if (ownerFlags[pos]) ownerFlags[pos].visible = false;
 
     const p = worldOf(pos);
     grp.position.set(p.x, 0.306, p.z);
     grp.rotation.y = rotationOf(pos);
 
     if (level >= 4) {
-      const tower = createBuildingMesh(true, ownerColor);
-      tower.position.set(0, 0, -0.31);
+      const tower = createBuildingMesh(4, ownerColor);
+      tower.position.set(0, 0, -0.24);
       grp.add(tower);
       anims.push({ type: "pop", obj: tower, t0: performance.now(), dur: 380 });
     } else {
       const count = Math.min(3, level);
-      const spacing = 0.25;
+      const spacing = 0.27;
       const startX = -((count - 1) * spacing) / 2;
       for (let k = 0; k < count; k++) {
-        const house = createBuildingMesh(false, ownerColor);
-        house.position.set(startX + k * spacing, 0, -0.33);
+        const house = createBuildingMesh(1, ownerColor);
+        house.position.set(startX + k * spacing, 0, -0.26);
         grp.add(house);
         anims.push({ type: "pop", obj: house, t0: performance.now() + k * 60, dur: 340 });
       }
