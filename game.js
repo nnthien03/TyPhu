@@ -564,7 +564,7 @@ if($('loginBtn')) $('loginBtn').onclick =async()=>{
     if(!s.exists()) throw new Error('Tài khoản không tồn tại');
     const d=s.val();
     if(d.password!==await hash(p)) throw new Error('Sai mật khẩu');
-    acc={username:u,displayName:d.displayName||u};
+    acc={username:u,displayName:d.displayName||u,wins:d.wins||0,losses:d.losses||0,maxWealth:d.maxWealth||0,totalLands:d.totalLands||0,totalHouses:d.totalHouses||0};
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
     goLobby();
@@ -2308,7 +2308,7 @@ if($('saveNameBtn')){
     if(raw.length < 2) return alert('Tên hiển thị phải có ít nhất 2 ký tự!');
     const cleanName = raw.slice(0, 18);
     try{
-      await db.ref('users/' + acc.username + '/displayName').set(cleanName);
+      await db.ref('users/' + acc.username).update({ displayName: cleanName });
       acc.displayName = cleanName;
       localStorage.setItem('ctp_acc', JSON.stringify(acc));
       if(typeof refreshProfileUI === 'function') refreshProfileUI();
