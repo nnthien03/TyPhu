@@ -104,7 +104,27 @@ const CH = [
   {x:"📦 Săn sale 0 đồng nhưng tiền ship hết mẹ nó tiền! -45$", f:p=>p.money-=45},
   {x:"🎮 Nạp VIP quay gacha 100 lần toàn ra rác! -150$", f:p=>p.money-=150},
   {x:"🍜 Rủ bạn đi ăn lẩu xong tới lúc tính tiền mới nhớ quên mang ví! -90$", f:p=>p.money-=90},
-  {x:"💸 Rút tiền ATM xong lấy thẻ mà quên lấy tiền! -120$", f:p=>p.money-=120}
+  {x:"💸 Rút tiền ATM xong lấy thẻ mà quên lấy tiền! -120$", f:p=>p.money-=120},
+  {x:"🛵 Bật xi-nhan trái nhưng rẽ phải để đánh lừa kẻ địch! Tiến tới 4 ô", f:p=>p.pos=(p.pos+4)%40},
+  {x:"🧋 Order trà sữa 'ít đường ít đá' nhưng quán giao nhầm full topping miễn phí! +85$", f:p=>p.money+=85},
+  {x:"🎤 Hát nhép trên livestream bị rớt filter lộ mặt mộc, fan donate an ủi! +160$", f:p=>p.money+=160},
+  {x:"🐢 Đi bộ qua đường kiểu 'bố đời' làm kẹt nguyên đoàn xe! Lùi 3 ô", f:p=>p.pos=(p.pos-3+40)%40},
+  {x:"🔮 Xem tarot tụ 1 thấy báo 'sắp giàu to', vừa bước ra cửa nhặt được tiền! +210$", f:p=>p.money+=210},
+  {x:"💸 Cho thằng bạn mượn tiền với câu hứa 'mai tao trả' từ năm 2020! -140$", f:p=>p.money-=140},
+  {x:"🚨 Dắt chó đi dạo nhưng quên mang túi hốt, bị tổ trưởng dân phố gô cổ! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
+  {x:"🏎️ Lắp thêm cánh gió nhựa 50k cho chiếc Wave Tàu, tự tin tăng tốc 6 ô!", f:p=>p.pos=(p.pos+6)%40},
+  {x:"📸 Chụp ảnh thẻ căn cước đẹp xuất thần như idol Hàn Quốc, được mời làm mẫu! +240$", f:p=>p.money+=240},
+  {x:"🦟 Đang ngủ bị muỗi vo ve bên tai, vùng dậy vỗ trượt tự tát vào mặt! -40$", f:p=>p.money-=40},
+  {x:"🍜 Vào quán gọi 'cho tô đặc biệt không hành', chủ quán quý quá tặng luôn! +75$", f:p=>p.money+=75},
+  {x:"🏃 Thấy người yêu cũ tay trong tay với người mới, quay xe chạy lùi 5 ô!", f:p=>p.pos=(p.pos-5+40)%40},
+  {x:"🎰 Bấm nhầm nút 'Mua ngay' trên giỏ hàng 99 món lúc nửa đêm! -210$", f:p=>p.money-=210},
+  {x:"🕊️ Chim bồ câu thả 'bom' trúng đỉnh đầu, dân gian bảo hên lắm nên trúng số! +190$", f:p=>p.money+=190},
+  {x:"🚓 Lên mạng bình luận 'công an tuổi gì' và nhận ngay giấy mời uống trà! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
+  {x:"⚡ Trời nắng 40 độ chạy đi mua kem, gió thổi bay thẳng tới trước 5 ô!", f:p=>p.pos=(p.pos+5)%40},
+  {x:"💻 Đang gõ deadline 3000 chữ thì cúp điện mà chưa bấm Ctrl+S! -130$", f:p=>p.money-=130},
+  {x:"🧧 Nhặt được bao lì xì đỏ chót rơi giữa đường, mở ra toàn tờ polime! +270$", f:p=>p.money+=270},
+  {x:"🦆 Bị đàn vịt chạy đồng rượt đuổi vì dám chê chúng kêu ồn ào! Chạy tới 4 ô", f:p=>p.pos=(p.pos+4)%40},
+  {x:"🎧 Đeo tai nghe chống ồn hát nghêu ngao giữa siêu thị làm khách chạy hết! -85$", f:p=>p.money-=85}
 ];
 
 const CHEST = [
@@ -137,7 +157,27 @@ const CHEST = [
   {x:"👮 Chạy xe quá tốc độ vì tưởng mình đang đóng Fast & Furious! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
   {x:"🐄 Gặp đàn bò đang họp hội nghị trên đường quê! Đứng chờ, lùi 2 ô", f:p=>p.pos=(p.pos-2+40)%40},
   {x:"🚔 Xây chuồng gà không xin giấy phép xây dựng! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
-  {x:"🏠 Được tổ dân phố tuyên dương người tốt việc tốt, về thẳng GO nhận thưởng +200$", f:p=>{p.pos=0;p.money+=200;}}
+  {x:"🏠 Được tổ dân phố tuyên dương người tốt việc tốt, về thẳng GO nhận thưởng +200$", f:p=>{p.pos=0;p.money+=200;}},
+  {x:"👵 Bác hàng xóm nhờ cài lại mật khẩu Wi-Fi, xong việc dúi cho tiền ăn sáng! +90$", f:p=>p.money+=90},
+  {x:"📱 Thanh lý bộ sưu tập dép tổ ong huyền thoại cho bảo tàng ký ức! +175$", f:p=>p.money+=175},
+  {x:"🍲 Nấu ăn theo công thức TikTok và cái kết cháy luôn cái nồi chống dính! -115$", f:p=>p.money-=115},
+  {x:"🏆 Giải nhất cuộc thi 'Ngồi im không làm gì suốt 8 tiếng' tại văn phòng! +220$", f:p=>p.money+=220},
+  {x:"🛵 Đổ đầy bình xăng xong mới phát hiện đi nhầm xe của người khác! -60$", f:p=>p.money-=60},
+  {x:"👮 Chế ảnh meme dìm hàng sếp bị sếp bắt gặp trong nhóm chat chung! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
+  {x:"🐸 Trời mưa ếch nhảy vào nhà, tưởng thú cưng mới nên nuôi bán được giá! +155$", f:p=>p.money+=155},
+  {x:"🍰 Đặt bánh sinh nhật trên mạng và nhận về 'thảm họa ẩm thực' nhưng vẫn trả tiền! -95$", f:p=>p.money-=95},
+  {x:"🚀 Được hàng xóm tốt bụng cho quá giang xe hơi về thẳng vạch Xuất Phát! (+200$)", f:p=>{p.pos=0;p.money+=200;}},
+  {x:"🐶 Dạy con chó biết bắt tay nhưng nó lại lấy chân cào rách chiếc quần hiệu! -125$", f:p=>p.money-=125},
+  {x:"💡 Phát minh ra cách ngủ mở mắt trong giờ họp mà không ai phát hiện! +185$", f:p=>p.money+=185},
+  {x:"🍌 Ăn chuối xong vứt vỏ đúng chuẩn phim hoạt hình và tự mình giẫm trúng! Lùi 3 ô", f:p=>p.pos=(p.pos-3+40)%40},
+  {x:"🎤 Giành mic karaoke hát xuyên màn đêm được cả xóm góp tiền... mời về! +135$", f:p=>p.money+=135},
+  {x:"🌧️ Phơi đồ quên rút gặp cơn mưa giông, tốn tiền ra tiệm giặt sấy gấp! -55$", f:p=>p.money-=55},
+  {x:"🍀 Mở gói bim bim trúng liền 2 thẻ cào điện thoại mệnh giá cao! +110$", f:p=>p.money+=110},
+  {x:"🚨 Tổ chức giải đua xe đạp điện trái phép trong hẻm cụt! Vào tù", f:p=>{p.pos=10;p.inJail=true;p.jailTurns=0;}},
+  {x:"🐈 Hoàng thượng mèo tha về một chiếc nhẫn vàng không rõ nguồn gốc! +290$", f:p=>p.money+=290},
+  {x:"🎮 Chơi game thắng liên tiếp 10 trận chuỗi xanh, vui quá chạy tới 3 ô!", f:p=>p.pos=(p.pos+3)%40},
+  {x:"🧾 Đi siêu thị chỉ định mua cây kem nhưng lúc tính tiền ra nguyên xe đẩy! -170$", f:p=>p.money-=170},
+  {x:"🥇 Trúng thưởng vòng quay may mắn của app đặt đồ ăn! +125$", f:p=>p.money+=125}
 ];
 
 let speedMult = localStorage.getItem("ctp_speed") === "2" ? 2 : 1;

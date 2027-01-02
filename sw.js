@@ -1,4 +1,4 @@
-const CACHE = 'ctp-fast-v48';
+const CACHE = 'ctp-fast-v49';
 const CORE = ['./', './index.html', './style.css', './game.js', './board3d.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', e => {
