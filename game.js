@@ -1778,12 +1778,28 @@ if($("shareRoomBtn")){
 }
 
 let micOn = false, localStream = null, rtcPeers = {}, rtcRef = null, rtcListener = null;
-const RTC_CFG = { iceServers: [{ urls: "stun:https://google.com" }, { urls: "stun:https://google.com" }] };
+const RTC_CFG = {
+  iceServers: [
+    { urls: "stun:https://google.com" },
+    { urls: "stun:https://google.com" },
+    { urls: "stun:https://google.com" },
+    { urls: "stun:https://twilio.com" }
+  ]
+};
+
+// Mở khóa âm thanh trên điện thoại mỗi khi người dùng chạm màn hình
+document.addEventListener("pointerdown", () => {
+  Object.values(rtcPeers).forEach(p => {
+    if (p.audio && p.audio.srcObject && p.audio.paused) {
+      p.audio.play().catch(() => {});
+    }
+  });
+});
 
 function updateMicUI(){
   const b1 = $("micLobbyBtn"), b2 = $("micHudBtn");
   if(b1){
-    b1.textContent = micOn ? "🔴 Đang bật Mic (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện";
+    b1.textContent = micOn ? "🔴 Đang nói (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện";
     b1.classList.toggle("mic-on", micOn);
   }
   if(b2){
@@ -1796,17 +1812,26 @@ async function toggleMic(){
   if(!roomCode || !acc || !db) return;
   if(!micOn){
     try{
-      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
       micOn = true;
       const track = localStream.getAudioTracks()[0];
-      Object.values(rtcPeers).forEach(p=>{
-        if(p.transceiver && p.transceiver.sender) p.transceiver.sender.replaceTrack(track).catch(()=>{});
-      });
+      // Gắn track trực tiếp và gửi lại Offer mới cho tất cả bạn chơi
+      for(const [peerId, p] of Object.entries(rtcPeers)){
+        if(p.sender){
+          await p.sender.replaceTrack(track).catch(()=>{});
+        } else {
+          p.sender = p.pc.addTrack(track, localStream);
+        }
+        await sendOfferTo(peerId, p);
+      }
       if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(true).catch(()=>{});
       updateMicUI();
       syncVoiceMesh();
     }catch(e){
-      alert("Không bật được Mic: Hãy cấp quyền Micro cho trình duyệt!");
+      alert("Không bật được Mic: Hãy cấp quyền Micro trong cài đặt trình duyệt!");
     }
   } else {
     micOn = false;
@@ -1814,9 +1839,9 @@ async function toggleMic(){
       localStream.getTracks().forEach(t=>t.stop());
       localStream = null;
     }
-    Object.values(rtcPeers).forEach(p=>{
-      if(p.transceiver && p.transceiver.sender) p.transceiver.sender.replaceTrack(null).catch(()=>{});
-    });
+    for(const p of Object.values(rtcPeers)){
+      if(p.sender) await p.sender.replaceTrack(null).catch(()=>{});
+    }
     if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(false).catch(()=>{});
     updateMicUI();
   }
@@ -1837,34 +1862,62 @@ function cleanupVoice(){
   updateMicUI();
 }
 
+async function sendOfferTo(peerId, entry){
+  if(!rtcRef) return;
+  const myId = acc.username;
+  const chKey = myId + "_to_" + peerId;
+  try{
+    const offer = await entry.pc.createOffer({ offerToReceiveAudio: true });
+    await entry.pc.setLocalDescription(offer);
+    await rtcRef.child(chKey).set({
+      offer: { type: offer.type, sdp: offer.sdp, ts: Date.now() },
+      answer: null,
+      iceOffer: null,
+      iceAnswer: null
+    });
+    entry.lastOfferTs = Date.now();
+  }catch(e){ console.error("Offer err:", e); }
+}
+
 function getOrCreatePeer(peerId){
   if(rtcPeers[peerId]) return rtcPeers[peerId];
   const myId = acc.username;
   const pc = new RTCPeerConnection(RTC_CFG);
-  const transceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
+  let sender = null;
   if(localStream && localStream.getAudioTracks()[0]){
-    transceiver.sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
+    sender = pc.addTrack(localStream.getAudioTracks()[0], localStream);
+  } else {
+    const tr = pc.addTransceiver("audio", { direction: "sendrecv" });
+    sender = tr.sender;
   }
+
   const audio = document.createElement("audio");
   audio.autoplay = true;
   audio.playsInline = true;
+  audio.volume = 1.0;
   document.body.appendChild(audio);
 
   pc.ontrack = e => {
-    if(e.streams && e.streams[0]) audio.srcObject = e.streams[0];
-    else { const ms = new MediaStream([e.track]); audio.srcObject = ms; }
-    audio.play().catch(()=>{});
+    const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+    audio.srcObject = stream;
+    audio.play().catch(() => {
+      floatText("🔊 Chạm màn hình để nghe mic!", "#38bdf8");
+    });
   };
 
-  const pairKey = myId < peerId ? (myId + "_" + peerId) : (peerId + "_" + myId);
-  const iceSide = myId < peerId ? "iceA" : "iceB";
+  // Kênh 1 chiều riêng biệt tránh xung đột offer/answer giữa 2 máy
+  const outKey = myId + "_to_" + peerId;
+  const inKey = peerId + "_to_" + myId;
+
   pc.onicecandidate = e => {
     if(e.candidate && rtcRef){
-      rtcRef.child(pairKey + "/" + iceSide).push(e.candidate.toJSON()).catch(()=>{});
+      // Gửi ICE cho cả 2 luồng
+      rtcRef.child(outKey + "/iceOffer").push(e.candidate.toJSON()).catch(()=>{});
+      rtcRef.child(inKey + "/iceAnswer").push(e.candidate.toJSON()).catch(()=>{});
     }
   };
 
-  const entry = { pc, transceiver, audio, madeOffer: false, setRemote: false, addedIce: {} };
+  const entry = { pc, sender, audio, handledOfferTs: 0, handledAnswerTs: 0, addedIce: {} };
   rtcPeers[peerId] = entry;
   return entry;
 }
@@ -1882,47 +1935,48 @@ async function syncVoiceMesh(){
       for(const peer of humans){
         const peerId = peer.id;
         const entry = getOrCreatePeer(peerId);
-        const iAmA = myId < peerId;
-        const pairKey = iAmA ? (myId + "_" + peerId) : (peerId + "_" + myId);
-        const data = all[pairKey];
-        if(!data) continue;
+        const outKey = myId + "_to_" + peerId;
+        const inKey = peerId + "_to_" + myId;
 
-        try{
-          if(!iAmA && data.offer && !entry.setRemote){
-            entry.setRemote = true;
-            await entry.pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+        // 1. Nhận Offer từ peerId gửi tới mình
+        const inData = all[inKey];
+        if(inData && inData.offer && inData.offer.ts && inData.offer.ts !== entry.handledOfferTs){
+          entry.handledOfferTs = inData.offer.ts;
+          try{
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(inData.offer));
             const ans = await entry.pc.createAnswer();
             await entry.pc.setLocalDescription(ans);
-            await rtcRef.child(pairKey + "/answer").set({ type: ans.type, sdp: ans.sdp });
-          } else if(iAmA && data.answer && !entry.setRemote){
-            entry.setRemote = true;
-            await entry.pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-          }
-          const remoteIce = iAmA ? data.iceB : data.iceA;
-          if(remoteIce && entry.setRemote){
-            for(const [k, cand] of Object.entries(remoteIce)){
-              if(!entry.addedIce[k]){
-                entry.addedIce[k] = true;
-                await entry.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
-              }
+            await rtcRef.child(inKey + "/answer").set({ type: ans.type, sdp: ans.sdp, ts: inData.offer.ts });
+          }catch(e){ console.error("Answer err:", e); }
+        }
+        if(inData && inData.iceOffer && entry.handledOfferTs){
+          for(const [k, cand] of Object.entries(inData.iceOffer)){
+            const tag = "in_" + k;
+            if(!entry.addedIce[tag]){
+              entry.addedIce[tag] = true;
+              await entry.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
             }
           }
-        }catch(e){ console.error("WebRTC sync:", e); }
+        }
+
+        // 2. Nhận Answer từ peerId trả lời Offer của mình
+        const outData = all[outKey];
+        if(outData && outData.answer && outData.answer.ts && outData.answer.ts !== entry.handledAnswerTs){
+          entry.handledAnswerTs = outData.answer.ts;
+          try{
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(outData.answer));
+          }catch(e){ console.error("SetRemoteAns err:", e); }
+        }
+        if(outData && outData.iceAnswer && entry.handledAnswerTs){
+          for(const [k, cand] of Object.entries(outData.iceAnswer)){
+            const tag = "out_" + k;
+            if(!entry.addedIce[tag]){
+              entry.addedIce[tag] = true;
+              await entry.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
+            }
+          }
+        }
       }
     });
-  }
-
-  for(const peer of humans){
-    const peerId = peer.id;
-    const entry = getOrCreatePeer(peerId);
-    if(myId < peerId && !entry.madeOffer){
-      entry.madeOffer = true;
-      const pairKey = myId + "_" + peerId;
-      try{
-        const offer = await entry.pc.createOffer();
-        await entry.pc.setLocalDescription(offer);
-        await rtcRef.child(pairKey + "/offer").set({ type: offer.type, sdp: offer.sdp });
-      }catch(e){ console.error("Offer err:", e); }
-    }
   }
 }
