@@ -1,6 +1,6 @@
-const CACHE='ctp-clean-v67';
-self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.clients.claim())
+  );
 });
-self.addEventListener('fetch', e => { return; });
