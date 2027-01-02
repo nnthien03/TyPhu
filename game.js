@@ -2418,3 +2418,19 @@ if($('inGameRulesBtn')){
     $('rulesModal')?.classList.add('show');
   };
 }
+
+/* ===== KÍCH HOẠT NÚT SẴN SÀNG / TẠM NGƯNG (v1.29) ===== */
+(function bindReadyButton(){
+  const btn = document.getElementById('readyBtn');
+  if(!btn) return;
+  btn.onclick = async function(){
+    if(!roomRef || !acc || !state || state.status !== 'waiting') return;
+    const cur = !!(state.players && state.players[acc.username] && state.players[acc.username].ready);
+    if(typeof tone === 'function') tone(cur ? 440 : 780, 0.08, 'sine', 0.12);
+    try{
+      await roomRef.child('players/' + acc.username + '/ready').set(!cur);
+    }catch(e){
+      alert('Lỗi cập nhật trạng thái: ' + (e.message || e));
+    }
+  };
+})();
