@@ -2076,3 +2076,15 @@ if($('saveNameBtn')){
     }
   };
 }
+
+/* ===== CHUYỂN TRANG SẢNH CHƠI / CÁ NHÂN ===== */
+function switchLobbyPage(page){
+  const isPlay = page === 'play';
+  $('lobbyPlayPage')?.classList.toggle('hide', !isPlay);
+  $('lobbyProfilePage')?.classList.toggle('hide', isPlay);
+  $('navPlayTab')?.classList.toggle('active', isPlay);
+  $('navProfileTab')?.classList.toggle('active', !isPlay);
+  tone(isPlay ? 580 : 720, 0.05, 'sine', 0.08);
+}
+if($('navPlayTab')) $('navPlayTab').onclick = () => switchLobbyPage('play');
+if($('navProfileTab')) $('navProfileTab').onclick = () => switchLobbyPage('profile');
