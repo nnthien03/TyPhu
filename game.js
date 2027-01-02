@@ -906,7 +906,9 @@ function goGame(){
   $('roomBadge').textContent=state?.solo?'Solo vs Máy':'Phòng: '+roomCode;
 
   if(window.Board3D){
+    if(Board3D.setTheme && state?.theme) Board3D.setTheme(state.theme);
     Board3D.init($('scene3d')).then(()=>{
+      if(Board3D.setTheme) Board3D.setTheme(state?.theme || selectedBoardTheme);
       if(Board3D.setTheme) Board3D.setTheme(state?.theme || selectedBoardTheme);
       Board3D.setBoard(B);
       Board3D.clearPlayers();

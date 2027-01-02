@@ -722,7 +722,7 @@ window.Board3D = (function(){
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
-      scene.background = new THREE.Color(0x0c2d48);
+      scene.background = new THREE.Color(currentTheme==='cyber'?0x020617:(currentTheme==='tet'?0x2d0a0a:0x0c2d48));
       // fog disabled for crisp colors
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
