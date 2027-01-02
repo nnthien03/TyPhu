@@ -282,3 +282,16 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   .sk-btn { padding: 5px 8px; font-size: 11px; }
   .pcard { padding: 4px 7px; font-size: 12px; max-width: 155px; }
 }
+
+/* LOBBY ROOM PLAYERS & CHAT */
+.room-players{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0;}
+.rp-tag{background:#e0f2fe;color:#0369a1;padding:3px 9px;border-radius:99px;font-size:12.5px;font-weight:800;border:1px solid #bae6fd;}
+.lobby-chat{margin:8px 0;background:#f8fafc;border:2px solid #cbd5e1;border-radius:12px;padding:8px;text-align:left;}
+.chat-msgs{height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;font-size:13px;padding-right:4px;margin-bottom:6px;}
+.chat-msg{background:#fff;padding:5px 8px;border-radius:8px;border:1px solid #e2e8f0;line-height:1.35;word-break:break-word;}
+.chat-msg.me{background:#dbeafe;border-color:#93c5fd;align-self:flex-end;max-width:85%;}
+.chat-msg b{color:#ee0979;font-size:12px;}
+.chat-msg.me b{color:#1d4ed8;}
+.chat-input-row{display:flex;gap:6px;align-items:center;}
+.chat-input-row input{margin:0;padding:8px 10px;font-size:14px;flex:1;}
+.chat-input-row .btn{margin:0;width:auto;padding:8px 14px;font-size:14px;}

@@ -511,8 +511,20 @@ function showRoomUI(){
 }
 function updateRoomUI(){
   if(!state||state.status!=='waiting')return;
-  const n=Object.keys(state.players||{}).length;
-  $('waitingText').textContent=`Đang có ${n}/${state.max} người...`;
+  const plist=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
+  $('waitingText').textContent=`Đang có ${plist.length}/${state.max} người...`;
+  if($('roomPlayersList')){
+    $('roomPlayersList').innerHTML=plist.map(p=>`<span class="rp-tag">${p.emoji} ${p.name}${p.id===state.host?' 👑':''}</span>`).join('');
+  }
+  if($('lobbyChatMsgs')){
+    const msgs=Object.values(state.chat||{}).sort((a,b)=>a.t-b.t).slice(-30);
+    const box=$('lobbyChatMsgs');
+    const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+    box.innerHTML=msgs.length
+      ? msgs.map(m=>`<div class="chat-msg${m.uid===acc?.username?' me':''}"><b>${m.name}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('')
+      : `<div style="color:#94a3b8;text-align:center;margin:auto;font-size:12px;">💬 Chưa có tin nhắn. Chào mọi người đi nào!</div>`;
+    if(wasBottom) box.scrollTop=box.scrollHeight;
+  }
   const host=(isHost&&state.host===acc.username);
   $('startOnlineBtn').style.display=host?'block':'none';
   $('addBotBtn').style.display=host?'block':'none';
@@ -1711,3 +1723,23 @@ if($("bailBtn")){
     });
   };
 }
+
+async function sendLobbyChat(){
+  if(!roomRef || !acc || !state || state.status!=='waiting') return;
+  const inp = $('lobbyChatInput');
+  if(!inp) return;
+  const txt = inp.value.trim();
+  if(!txt) return;
+  inp.value = '';
+  try{
+    await roomRef.child('chat').push({
+      uid: acc.username,
+      name: acc.displayName || acc.username,
+      text: txt,
+      t: Date.now()
+    });
+    tone(680, 0.05, 'sine', 0.08);
+  }catch(e){ console.error(e); }
+}
+if($('lobbyChatSend')) $('lobbyChatSend').onclick = sendLobbyChat;
+if($('lobbyChatInput')) $('lobbyChatInput').onkeydown = e => { if(e.key === 'Enter') sendLobbyChat(); };

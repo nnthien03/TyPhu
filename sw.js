@@ -1,4 +1,4 @@
-const CACHE='ctp-3d-v26';
+const CACHE='ctp-3d-v27';
 const ASSETS=['./','./index.html','./style.css','./game.js','./board3d.js','./manifest.json','./icon.svg'];
 
 self.addEventListener('install',e=>{
