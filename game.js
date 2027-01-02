@@ -387,7 +387,7 @@ function makePlayer(id,name,idx,isBot){
   return{
     id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],
     money:1500,pos:0,bankrupt:false,ghost:false,
-    inJail:false,jailTurns:0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
+    inJail:false,jailTurns:0,doublesCount:0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
@@ -1067,27 +1067,42 @@ async function botTurn(){
     }
 
     let total=d1+d2,inJail=bot.inJail,jt=bot.jailTurns||0,paid=false;
+    const isDouble = (d1 === d2);
+    let dc = isDouble ? ((bot.doublesCount || 0) + 1) : 0;
+    let extraTurn = false;
     if(inJail){
-      if(d1===d2){inJail=false;jt=0;}
+      if(isDouble){ inJail=false; jt=0; dc=0; }
       else{
         jt++;
-        if(jt>=3){inJail=false;jt=0;paid=true;}
+        if(jt>=3){ inJail=false; jt=0; paid=true; }
         else{
           await roomRef.update({
-            canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],
-            [`players/${bot.id}/jailTurns`]:jt,
+            canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],extraTurn:false,
+            [`players/${bot.id}/jailTurns`]:jt,[`players/${bot.id}/doublesCount`]:0,
             lastEvent:{id:Date.now(),text:`🚔 ${bot.name} vẫn ở tù (${jt}/3)`}
           });
           await endTurn();return;
         }
       }
+    } else if(isDouble) {
+      if(dc >= 3){
+        await roomRef.update({
+          canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],extraTurn:false,
+          [`players/${bot.id}/pos`]:10,[`players/${bot.id}/inJail`]:true,
+          [`players/${bot.id}/jailTurns`]:0,[`players/${bot.id}/doublesCount`]:0,
+          lastEvent:{id:Date.now(),text:`🚨 ${bot.name} đổ đôi 3 lần liên tiếp (${d1}-${d2})! Vào thẳng tù!`}
+        });
+        await sleep(800);
+        await endTurn();return;
+      }
+      extraTurn = true;
     }
     const old=bot.pos%40,np=(old+total)%40,bonus=(old+total>=40)?200:0;
     const money=bot.money+bonus-(paid?50:0);
     await roomRef.update({
       canRoll:false,lastRoll:total,dice1:faces[d1-1],dice2:faces[d2-1],
       [`players/${bot.id}/pos`]:np,[`players/${bot.id}/money`]:money,
-      [`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,
+      [`players/${bot.id}/inJail`]:inJail,[`players/${bot.id}/jailTurns`]:jt,[`players/${bot.id}/doublesCount`]:dc,extraTurn,
       lastEvent:{id:Date.now(),text:`🎲 ${bot.name} tung ${total}${bonus?' • Qua GO +200$':''}`}
     });
     // Chờ nhân vật nhảy xong từng ô (520ms/ô) + landing rồi mới xử lý ô
@@ -1402,15 +1417,18 @@ if(window.Board3D){
 
     const u=acc.username,me=st.players[u];
     let inJail=me.inJail,jt=me.jailTurns||0,paid=false;
+    const isDouble = (d1 === d2);
+    let dc = isDouble ? ((me.doublesCount || 0) + 1) : 0;
+    let extraTurn = false;
     if(inJail){
-      if(d1===d2){inJail=false;jt=0;}
+      if(isDouble){ inJail=false; jt=0; dc=0; }
       else{
         jt++;
-        if(jt>=3){inJail=false;jt=0;paid=true;}
+        if(jt>=3){ inJail=false; jt=0; paid=true; }
         else{
           await roomRef.update({
-            canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],
-            [`players/${u}/jailTurns`]:jt,
+            canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],extraTurn:false,
+            [`players/${u}/jailTurns`]:jt,[`players/${u}/doublesCount`]:0,
             lastEvent:{id:Date.now(),text:`🚔 ${me.name} vẫn ở tù (${jt}/3)`}
           });
           rolling=false;renderInfo();
@@ -1418,13 +1436,27 @@ if(window.Board3D){
           return;
         }
       }
+    } else if(isDouble) {
+      if(dc >= 3){
+        sfxJail();
+        await roomRef.update({
+          canRoll:false,dice1:faces[d1-1],dice2:faces[d2-1],extraTurn:false,
+          [`players/${u}/pos`]:10,[`players/${u}/inJail`]:true,
+          [`players/${u}/jailTurns`]:0,[`players/${u}/doublesCount`]:0,
+          modal:{owner:u,title:`🚨 Đổ đôi 3 lần liên tiếp!`,text:`${me.name} tung đôi ${d1}-${d2} lần thứ 3 nên bị bắt vào tù!`,buttons:[{t:`Vào tù`,a:`ok`,c:`ok`}]},
+          lastEvent:{id:Date.now(),text:`🚨 ${me.name} đổ đôi 3 lần liên tiếp (${d1}-${d2})! Vào tù!`}
+        });
+        rolling=false;renderInfo();
+        return;
+      }
+      extraTurn = true;
     }
     const old=me.pos%40,np=(old+total)%40,bonus=(old+total>=40)?200:0;
     const money=me.money+bonus-(paid?50:0);
     const upd={
       canRoll:false,lastRoll:total,dice1:faces[d1-1],dice2:faces[d2-1],
       [`players/${u}/pos`]:np,[`players/${u}/money`]:money,
-      [`players/${u}/inJail`]:inJail,[`players/${u}/jailTurns`]:jt,
+      [`players/${u}/inJail`]:inJail,[`players/${u}/jailTurns`]:jt,[`players/${u}/doublesCount`]:dc,extraTurn,
       lastEvent:{id:Date.now(),text:`🎲 ${me.name} tung ${d1}+${d2}=${total}${bonus?' • Qua GO +200$':''}${paid?' • Nộp phạt 50$':''}`}
     };
     await roomRef.update(upd);
@@ -1473,6 +1505,15 @@ async function endTurn(){
       });
       return;
     }
+    const curPlayer = st.players?.[st.current];
+    if(st.extraTurn && curPlayer && !curPlayer.bankrupt && !curPlayer.inJail){
+      await roomRef.update({
+        canRoll:true, modal:null, extraTurn:false,
+        lastEvent:{id:Date.now(), text:`🎲 ${curPlayer.name} đổ đôi! Được đi thêm 1 lượt!`}
+      });
+      return;
+    }
+    if(curPlayer) await roomRef.update({[`players/${curPlayer.id}/doublesCount`]:0, extraTurn:false});
     const ordered=arr.sort((a,b)=>a.joinedAt-b.joinedAt);
     const curIdx=ordered.findIndex(p=>p.id===st.current);
     let nextIdx=curIdx,guard=0;
