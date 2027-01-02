@@ -2208,3 +2208,44 @@ if($('saveNameBtn')){
     }
   };
 }
+
+/* ===== CẬP NHẬT HỒ SƠ & 105 THÀNH TÍCH TỨC THÌ ===== */
+function refreshProfileUI(){
+  if(!acc) return;
+  const w = acc.wins || 0, l = acc.losses || 0, maxW = acc.maxWealth || 0;
+  const total = w + l;
+  const rate = total > 0 ? Math.round((w / total) * 100) + '%' : '0%';
+  const rank = (typeof getRankTitle === 'function') ? getRankTitle(acc) : '🌱 Tân Binh';
+
+  document.querySelectorAll('#lobbyUser').forEach(el => {
+    el.textContent = '👤 ' + (acc.displayName || acc.username) + ' (@' + acc.username + ')';
+  });
+  if($('lobbyRank')) $('lobbyRank').textContent = rank;
+  if($('stWins')) $('stWins').textContent = w;
+  if($('stLosses')) $('stLosses').textContent = l;
+  if($('stRate')) $('stRate').textContent = rate;
+  if($('stWealth')) $('stWealth').textContent = '$' + maxW;
+
+  if(typeof ACHIEVEMENTS !== 'undefined' && Array.isArray(ACHIEVEMENTS)){
+    const doneTotal = ACHIEVEMENTS.filter(m => m.cur(acc) >= m.max).length;
+    if($('achCounter')) $('achCounter').textContent = '🎯 Thành tích (' + doneTotal + '/' + ACHIEVEMENTS.length + ')';
+    if($('achList')){
+      const fm = window._achFilter || 'all';
+      const listShow = ACHIEVEMENTS.filter(m => fm === 'done' ? m.cur(acc) >= m.max : (fm === 'todo' ? m.cur(acc) < m.max : true));
+      $('achList').innerHTML = listShow.length ? listShow.map(m => {
+        const c = Math.min(m.cur(acc), m.max);
+        const done = c >= m.max;
+        return '<div class="ach-item' + (done ? ' done' : '') + '">' +
+          '<div class="ach-info"><b>' + m.icon + ' ' + m.name + '</b><small>' + m.desc + '</small></div>' +
+          '<div class="ach-prog">' + (done ? '✅ Đạt' : (c + '/' + m.max)) + '</div>' +
+        '</div>';
+      }).join('') : '<div style="font-size:12px;color:#64748b;text-align:center;padding:12px">Chưa có mục nào trong danh sách lọc này</div>';
+    }
+  }
+
+  const txt = '🏆 ' + w + ' thắng • 💀 ' + l + ' thua • 💰 Kỷ lục: $' + maxW;
+  document.querySelectorAll('#lobbyWins').forEach(el => el.textContent = txt);
+  if($('roomUser')) $('roomUser').textContent = (acc.displayName || acc.username) + ' (' + acc.username + ')';
+  if($('roomWins')) $('roomWins').textContent = txt;
+}
+if(acc) refreshProfileUI();
