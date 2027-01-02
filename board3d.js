@@ -752,8 +752,8 @@ window.Board3D = (function(){
       camera.position.set(0,18,12);
       camera.lookAt(0,0,0);
 
-      scene.add(new THREE.HemisphereLight(0xd8efff,0x1e293b,1.15));
-      const dir=new THREE.DirectionalLight(0xffffff,1.0);
+      scene.add(new THREE.HemisphereLight(0xd8efff,0x1e293b,0.85));
+      const dir=new THREE.DirectionalLight(0xffffff,0.75);
       dir.position.set(9,20,12); scene.add(dir);
       const fill=new THREE.DirectionalLight(0x9ecbff,0.45);
       fill.position.set(-12,12,-9); scene.add(fill);
@@ -1418,9 +1418,9 @@ window.Board3D = (function(){
     const fov=camera.fov*Math.PI/180;
     let dist, elev, lookZ;
     if(aspect>=1){
-      dist=(15.5*0.5)/Math.tan(fov/2)/0.88;
-      elev=38*Math.PI/180;
-      lookZ=0.15;
+      dist=(11.8*0.5)/Math.tan(fov/2)/0.95;
+      elev=36*Math.PI/180;
+      lookZ=0.25;
     } else {
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
       dist=(12.8*0.5)/Math.tan(hfov/2)/0.92;
