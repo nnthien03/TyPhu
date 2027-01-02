@@ -1907,3 +1907,67 @@ function syncVoiceMesh(){
     callAllPeers();
   }
 }
+
+/* ===== QUÉT MÃ QR TRỰC TIẾP TRONG GAME ===== */
+let qrStream = null, qrRaf = null;
+
+function stopQrScanner(){
+  if(qrRaf){ cancelAnimationFrame(qrRaf); qrRaf = null; }
+  if(qrStream){ qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  const v = $("qrVideo");
+  if(v) v.srcObject = null;
+  if($("qrScanModal")) $("qrScanModal").classList.remove("show");
+}
+
+if($("closeQrScanBtn")) $("closeQrScanBtn").onclick = stopQrScanner;
+
+if($("scanQrBtn")){
+  $("scanQrBtn").onclick = async()=>{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      return alert("Trình duyệt không hỗ trợ mở Camera trực tiếp!");
+    }
+    try{
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      const video = $("qrVideo");
+      video.srcObject = qrStream;
+      await video.play();
+      $("qrScanModal").classList.add("show");
+
+      const cv = document.createElement("canvas");
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+
+      const scanLoop = ()=>{
+        if(!qrStream) return;
+        if(video.readyState === video.HAVE_ENOUGH_DATA){
+          cv.width = video.videoWidth;
+          cv.height = video.videoHeight;
+          ctx.drawImage(video, 0, 0, cv.width, cv.height);
+          const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
+          if(typeof jsQR === "function"){
+            const codeObj = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
+            if(codeObj && codeObj.data){
+              const raw = String(codeObj.data);
+              const m = raw.match(/[?&]room=(\d{4})/) || raw.match(/\b(\d{4})\b/);
+              if(m && m[1]){
+                const foundCode = m[1];
+                stopQrScanner();
+                tone(880, 0.1, "sine", 0.15);
+                if($("joinCode")) $("joinCode").value = foundCode;
+                joinRoom(foundCode).catch(e => showErr(e.message || "Lỗi vào phòng"));
+                return;
+              }
+            }
+          }
+        }
+        qrRaf = requestAnimationFrame(scanLoop);
+      };
+      qrRaf = requestAnimationFrame(scanLoop);
+    }catch(e){
+      stopQrScanner();
+      alert("Không mở được Camera: Hãy cấp quyền Camera cho trình duyệt!");
+    }
+  };
+}
