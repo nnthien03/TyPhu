@@ -1841,7 +1841,7 @@ let deferredPrompt=null;
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-function showInstallBtn(){
+function showInstallBtn(){ return;
   const b=$('installBtn');
   if(!b) return;
   if(isStandalone){ b.style.display='none'; return; }
