@@ -423,6 +423,8 @@ $('registerBtn').onclick=async()=>{
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
     goLobby();
+    const pending = sessionStorage.getItem('ctp_qr_room');
+    if(pending){ sessionStorage.removeItem('ctp_qr_room'); history.replaceState(null, '', location.pathname); joinRoom(pending).catch(e=>showErr(e.message||'Lỗi vào phòng')); }
   }catch(e){
     console.error(e);
     authErr(e.message||'Lỗi đăng ký');
@@ -444,6 +446,8 @@ $('loginBtn').onclick=async()=>{
     localStorage.setItem('ctp_acc',JSON.stringify(acc));
     localStorage.removeItem('ctp_room');
     goLobby();
+    const pending = sessionStorage.getItem('ctp_qr_room');
+    if(pending){ sessionStorage.removeItem('ctp_qr_room'); history.replaceState(null, '', location.pathname); joinRoom(pending).catch(e=>showErr(e.message||'Lỗi vào phòng')); }
   }catch(e){
     console.error(e);
     authErr(e.message||'Lỗi đăng nhập');
@@ -1607,13 +1611,27 @@ if($('installBtn')){
   showInstallBtn();
 }
 (function init(){
-  const saved=localStorage.getItem('ctp_acc');
+  const p = new URLSearchParams(location.search);
+  const qrRoom = p.get('room');
+  if(qrRoom && /^\d{4}$/.test(qrRoom)){
+    sessionStorage.setItem('ctp_qr_room', qrRoom);
+    if($('joinCode')) $('joinCode').value = qrRoom;
+  }
+  const saved = localStorage.getItem('ctp_acc');
   if(saved){
-    try{acc=JSON.parse(saved);goLobby();return;}catch(e){}
+    try{
+      acc = JSON.parse(saved);
+      goLobby();
+      const pending = sessionStorage.getItem('ctp_qr_room');
+      if(pending){
+        sessionStorage.removeItem('ctp_qr_room');
+        history.replaceState(null, '', location.pathname);
+        setTimeout(()=> joinRoom(pending).catch(e=>showErr(e.message||'Lỗi vào phòng')), 300);
+      }
+      return;
+    }catch(e){}
   }
   showAuth();
-  const p=new URLSearchParams(location.search);
-  if(p.get('room'))$('joinCode').value=p.get('room');
 })();
 
 if($('skShield')){
