@@ -1921,7 +1921,7 @@ function getUnifiedPeer(peerId){
   if(rtcPeers[peerId]) return rtcPeers[peerId];
   const myId = acc.username, isPolite = myId > peerId;
   const pairKey = myId < peerId ? (myId + "__" + peerId) : (peerId + "__" + myId);
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:https://google.com", "stun:https://google.com"] }] });
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] });
   const sender = pc.addTransceiver("audio", { direction: "sendrecv" }).sender;
   if(localStream && localStream.getAudioTracks()[0]) sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
   const audio = document.createElement("audio");

@@ -21,8 +21,8 @@ window.Board3D = (function(){
 
   const THREE_CDNS=[
     'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
-    'https://unpkg.com/three@0.128.0/build/three.min.js',
-    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
   ];
   // Tạo biển hiệu tròn/cột mốc phát sáng theo màu người chơi
   function setOwner(pos, colorHex){
