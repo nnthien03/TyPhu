@@ -422,3 +422,12 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 #log{width:min(62vw,275px)!important;min-height:46px!important;height:auto!important;max-height:66px!important;padding:7px 11px!important;font-size:13.5px!important;line-height:1.4!important;font-family:'Segoe UI',Roboto,sans-serif!important;font-weight:800!important;color:#fff!important;background:rgba(15,23,42,.92)!important;border:2px solid #fbbf24!important;border-radius:11px!important;box-shadow:0 6px 16px rgba(0,0,0,.55)!important;z-index:20!important;}
 @media (max-width: 640px){#log{bottom:154px!important;width:min(68vw,260px)!important;font-size:13px!important;}}
 @media (max-height: 520px) and (orientation: landscape){#log{bottom:44px!important;width:235px!important;font-size:12.5px!important;padding:5px 9px!important;}}
+
+/* v1.43: Tách thanh biểu cảm lên trên khung thông báo #log */
+#emoteBar { bottom: 132px !important; z-index: 45 !important; }
+@media (max-width: 640px) {
+  #emoteBar { bottom: 228px !important; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #emoteBar { bottom: 118px !important; }
+}

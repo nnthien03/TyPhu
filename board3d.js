@@ -523,7 +523,7 @@ window.Board3D = (function(){
         map:makePipTexture(v), roughness:0.16, metalness:0.25
       }));
       const mesh=new THREE.Mesh(geo,mats);
-      mesh.position.set(k===0?-0.56:0.56,0.44,0);
+      mesh.position.set(k===0?-0.56:0.56,0.79,0);
       diceGroup.add(mesh);
       diceMeshes.push(mesh);
     }
@@ -559,7 +559,7 @@ window.Board3D = (function(){
     diceAnim=null;
     diceMeshes.forEach((m,i)=>{
       m.quaternion.copy(finalQuat(1));
-      m.position.set(i===0?-0.56:0.56,0.44,0);
+      m.position.set(i===0?-0.56:0.56,0.79,0);
       m.scale.set(1,1,1);
     });
     if(diceGroup) diceGroup.position.set(0,0,0);
@@ -575,7 +575,7 @@ window.Board3D = (function(){
     diceMeshes.forEach((m,i)=>{
       const sh=diceShadows[i];
       if(!sh) return;
-      const h=Math.max(0,m.position.y-0.44);
+      const h=Math.max(0,m.position.y-0.79);
       const s=Math.max(0.42,1-h*0.30);
       sh.position.x=m.position.x;
       sh.position.z=m.position.z;
@@ -607,7 +607,7 @@ window.Board3D = (function(){
     if(typeof window.onDiceShake==='function') window.onDiceShake();
 
     diceMeshes.forEach((m,i)=>{
-      m.position.set(i===0?-0.56:0.56,0.44,0);
+      m.position.set(i===0?-0.56:0.56,0.79,0);
       m.scale.set(1,1,1);
       m.userData.spin={
         x:(Math.random()*10+8)*(Math.random()<.5?-1:1),
@@ -636,7 +636,7 @@ window.Board3D = (function(){
         const sign=i===0?-1:1;
         m.position.x=sign*0.56 + Math.sin(s*Math.PI*14 + i*1.7)*0.10*(1-s*0.35);
         m.position.z=Math.cos(s*Math.PI*12 + i*2.1)*0.07;
-        m.position.y=0.44 + Math.abs(Math.sin(s*Math.PI*16))*0.20;
+        m.position.y=0.79 + Math.abs(Math.sin(s*Math.PI*16))*0.20;
         m.rotation.set(
           Math.sin(s*30+i)*0.35,
           s*22*(i?-1:1),
@@ -659,7 +659,7 @@ window.Board3D = (function(){
         const base=sign*0.56;
         m.position.x=base + sign*Math.sin(q*Math.PI)*0.38;
         m.position.z=Math.sin(q*Math.PI*2+i)*0.18;
-        m.position.y=0.44 + Math.sin(q*Math.PI)*1.55 + Math.abs(Math.sin(q*Math.PI*3))*0.12;
+        m.position.y=0.79 + Math.sin(q*Math.PI)*1.55 + Math.abs(Math.sin(q*Math.PI*3))*0.12;
         const sp=m.userData.spin;
         m.rotation.x += sp.x*dt*1.4;
         m.rotation.y += sp.y*dt*1.4;
@@ -675,7 +675,7 @@ window.Board3D = (function(){
       diceAnim.startQ[0]=diceMeshes[0].quaternion.clone();
       diceAnim.startQ[1]=diceMeshes[1].quaternion.clone();
       diceMeshes.forEach((m,i)=>{
-        m.position.set(i===0?-0.56:0.56,0.44,0);
+        m.position.set(i===0?-0.56:0.56,0.79,0);
       });
       if(diceGlow) diceGlow.material.opacity=0;
     }
@@ -684,7 +684,7 @@ window.Board3D = (function(){
       m.quaternion.copy(q);
       const sq=Math.sin(Math.min(1,r*1.4)*Math.PI)*0.10;
       m.scale.set(1+sq*0.7,1-sq,1+sq*0.7);
-      m.position.y=0.44-sq*0.16;
+      m.position.y=0.79-sq*0.16;
     });
     updateDiceShadows();
 
@@ -700,7 +700,7 @@ window.Board3D = (function(){
       diceMeshes.forEach((m,i)=>{
         m.quaternion.copy(m.userData.finalQ);
         m.scale.set(1,1,1);
-        m.position.set(i===0?-0.56:0.56,0.44,0);
+        m.position.set(i===0?-0.56:0.56,0.79,0);
       });
       updateDiceShadows();
       const cb=diceAnim.resolve;
@@ -996,7 +996,7 @@ window.Board3D = (function(){
     const collar=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.032,10,20),whiteMat);
     collar.rotation.x=Math.PI/2; collar.position.y=0.53; bodyGroup.add(collar);
     const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.055,0),goldMat);
-    gem.position.set(0,0.44,0.19); bodyGroup.add(gem);
+    gem.position.set(0,0.79,0.19); bodyGroup.add(gem);
 
     const handGeo=new THREE.SphereGeometry(0.075,14,14);
     const la=new THREE.Group(); la.position.set(-0.24,0.38,0.04);
