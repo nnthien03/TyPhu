@@ -2,7 +2,7 @@
 window.Board3D = (function(){
   let renderer, scene, camera, canvas;
   let boardGroup, tilesGroup, playersGroup, snowPoints, diceGroup;
-  let tilePlanes=[], activeTilePlane=null;
+  let tilePlanes=[], activeTilePlane=null, stepMarkers=[];
   let buildingsGroup = null;
   let buildingGroups = []; // Lưu nhóm nhà của 40 ô
   let ownerFlags = [];
@@ -330,66 +330,42 @@ window.Board3D = (function(){
     const cv=document.createElement("canvas"); cv.width=cv.height=S;
     const ctx=cv.getContext("2d");
 
-    // Nền đỏ son hoàng gia chuyển sắc
-    const g=ctx.createRadialGradient(S/2,S/2,40,S/2,S/2,S*0.72);
-    g.addColorStop(0,"#991b1b");
-    g.addColorStop(0.55,"#7f1d1d");
-    g.addColorStop(1,"#450a0a");
+    // Nền đấu trường xám xanh đậm hiện đại làm nổi bật màu ô đất
+    const g=ctx.createRadialGradient(S/2,S/2,30,S/2,S/2,S*0.72);
+    g.addColorStop(0,"#1e293b");
+    g.addColorStop(0.55,"#0f172a");
+    g.addColorStop(1,"#020617");
     ctx.fillStyle=g; ctx.fillRect(0,0,S,S);
 
-    // Viền hoa văn vàng kim loại 4 cạnh
-    ctx.strokeStyle="rgba(251,191,36,0.45)";
-    ctx.lineWidth=14;
-    ctx.strokeRect(26,26,S-52,S-52);
-    ctx.lineWidth=4;
-    ctx.strokeRect(42,42,S-84,S-84);
+    // Lưới công nghệ mờ
+    ctx.strokeStyle="rgba(56,189,248,0.07)";
+    ctx.lineWidth=2;
+    for(let i=64;i<S;i+=64){
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,S); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(S,i); ctx.stroke();
+    }
 
-    // Các vòng đồng tâm Trống Đồng Đông Sơn
+    // Vòng cung phát sáng vàng & xanh ngọc ở tâm (giống bàn đấu ZingPlay)
     const cx=S/2, cy=S/2;
-    [0.42, 0.36, 0.30, 0.22, 0.14].forEach((r, idx)=>{
-      ctx.beginPath();
-      ctx.arc(cx, cy, S*r, 0, Math.PI*2);
-      ctx.lineWidth = idx%2===0 ? 6 : 3;
-      ctx.strokeStyle = "rgba(253,224,71," + (0.22 + idx*0.05) + ")";
-      ctx.stroke();
-    });
+    ctx.lineWidth=22;
+    ctx.beginPath(); ctx.arc(cx, cy, S*0.30, Math.PI*0.85, Math.PI*2.15);
+    ctx.strokeStyle="rgba(250,204,21,0.35)"; ctx.stroke();
 
-    // Họa tiết tia mặt trời 16 cánh đặc trưng Trống Đồng
-    for(let i=0; i<16; i++){
-      const ang = (i * Math.PI * 2) / 16;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(ang)*S*0.14, cy + Math.sin(ang)*S*0.14);
-      ctx.lineTo(cx + Math.cos(ang+0.08)*S*0.29, cy + Math.sin(ang+0.08)*S*0.29);
-      ctx.lineTo(cx + Math.cos(ang-0.08)*S*0.29, cy + Math.sin(ang-0.08)*S*0.29);
-      ctx.closePath();
-      ctx.fillStyle="rgba(251,191,36,0.22)";
-      ctx.fill();
-    }
+    ctx.beginPath(); ctx.arc(cx, cy, S*0.30, -Math.PI*0.15, Math.PI*0.85);
+    ctx.strokeStyle="rgba(16,185,129,0.35)"; ctx.stroke();
 
-    // Họa tiết chim Lạc bay vòng quanh
-    ctx.fillStyle="rgba(253,224,71,0.28)";
-    for(let i=0; i<12; i++){
-      const a = (i * Math.PI * 2) / 12;
-      const rx = cx + Math.cos(a)*S*0.33, ry = cy + Math.sin(a)*S*0.33;
-      ctx.save();
-      ctx.translate(rx, ry);
-      ctx.rotate(a + Math.PI/2);
-      ctx.beginPath();
-      ctx.moveTo(0,-14); ctx.lineTo(24,6); ctx.lineTo(0,0); ctx.lineTo(-24,6);
-      ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
+    ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(cx, cy, S*0.36, 0, Math.PI*2);
+    ctx.strokeStyle="rgba(148,163,184,0.22)"; ctx.stroke();
 
-    // Tên game mạ vàng nổi bật ở tâm
+    // Chữ CỜ TỶ PHÚ chìm sang trọng
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.shadowColor="rgba(0,0,0,0.65)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4;
-    ctx.fillStyle="#fde047";
-    ctx.font="900 86px Arial";
-    ctx.fillText("CỜ TỶ PHÚ", cx, cy-30);
-    ctx.fillStyle="#fef08a";
-    ctx.font="900 52px Arial";
-    ctx.fillText("VIỆT NAM 3D", cx, cy+54);
-    ctx.shadowBlur=0;
+    ctx.fillStyle="rgba(255,255,255,0.14)";
+    ctx.font="900 84px Arial";
+    ctx.fillText("CỜ TỶ PHÚ", cx, cy-24);
+    ctx.font="900 48px Arial";
+    ctx.fillStyle="rgba(250,204,21,0.22)";
+    ctx.fillText("VIỆT NAM 3D", cx, cy+48);
 
     const tex=new THREE.CanvasTexture(cv);
     tex.anisotropy=8;
@@ -836,6 +812,7 @@ window.Board3D = (function(){
       scene.add(snowPoints);
 
       boardGroup=new THREE.Group();
+      boardGroup.rotation.y = Math.PI / 4;
       scene.add(boardGroup);
 
       tilesGroup=new THREE.Group();
@@ -899,6 +876,40 @@ window.Board3D = (function(){
     if(!initialized || !B) return;
     if(boardData) return;
     boardData=B;
+
+    // Trang trí cọc tiền mặt 3D xếp chồng 2 bên ngoài bàn cờ
+    const billTex = (()=>{
+      const c=document.createElement("canvas"); c.width=128; c.height=64;
+      const x=c.getContext("2d");
+      x.fillStyle="#22c55e"; x.fillRect(0,0,128,64);
+      x.strokeStyle="#bbf7d0"; x.lineWidth=6; x.strokeRect(6,6,116,52);
+      x.fillStyle="#dcfce7"; x.beginPath(); x.arc(64,32,14,0,Math.PI*2); x.fill();
+      return new THREE.CanvasTexture(c);
+    })();
+    const stackMat = [
+      new THREE.MeshStandardMaterial({color:0xdcfce7,roughness:0.5}),
+      new THREE.MeshStandardMaterial({color:0xdcfce7,roughness:0.5}),
+      new THREE.MeshStandardMaterial({map:billTex,roughness:0.4}),
+      new THREE.MeshStandardMaterial({color:0x15803d,roughness:0.6}),
+      new THREE.MeshStandardMaterial({color:0xdcfce7,roughness:0.5}),
+      new THREE.MeshStandardMaterial({color:0xdcfce7,roughness:0.5})
+    ];
+    [[-7.3,-2.5],[-7.3,-1.2],[-7.3,0.1],[7.3,-0.1],[7.3,1.2],[7.3,2.5]].forEach(([sx,sz],idx)=>{
+      const h = 0.35 + (idx%3)*0.18;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.85, h, 1.15), stackMat);
+      st.position.set(sx, h/2 - 0.15, sz);
+      boardGroup.add(st);
+    });
+
+    // 4 cột mốc góc nổi bật trên 4 góc bàn cờ
+    [[5,5,0x22c55e],[-5,5,0xef4444],[-5,-5,0x38bdf8],[5,-5,0xf59e0b]].forEach(([cx,cz,col])=>{
+      const ped = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.38, 0.18, 16),
+        new THREE.MeshStandardMaterial({color:col, roughness:0.3, metalness:0.4})
+      );
+      ped.position.set(cx, 0.38, cz);
+      boardGroup.add(ped);
+    });
 
     const goldRim=new THREE.Mesh(
       new THREE.BoxGeometry(12.35,0.28,12.35),
@@ -1133,6 +1144,33 @@ window.Board3D = (function(){
     });
   }
 
+  
+  function updateStepMarkers(startPos){
+    if(!initialized || !boardGroup) return;
+    stepMarkers.forEach(m => boardGroup.remove(m));
+    stepMarkers = [];
+    if(startPos === undefined || startPos === null) return;
+    for(let s=1; s<=12; s++){
+      const idx = (startPos + s) % 40;
+      const p = worldOf(idx);
+      const outX = Math.abs(p.x) >= 4.9 ? Math.sign(p.x)*0.82 : 0;
+      const outZ = Math.abs(p.z) >= 4.9 ? Math.sign(p.z)*0.82 : 0;
+      const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = (s===7) ? "#f59e0b" : "rgba(15,23,42,0.85)";
+      ctx.beginPath(); ctx.arc(32,32,26,0,Math.PI*2); ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = "#fde047"; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 32px Arial";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(s), 32, 34);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv), transparent:true, depthTest:false}));
+      sp.scale.set(0.46, 0.46, 1);
+      sp.position.set(p.x + outX, 0.55, p.z + outZ);
+      boardGroup.add(sp);
+      stepMarkers.push(sp);
+    }
+  }
+
   function setActiveTile(pos){
     if(!initialized) return;
     if(activeTilePlane){
@@ -1144,6 +1182,7 @@ window.Board3D = (function(){
     const plane=tilePlanes[pos%40];
     if(!plane) return;
     activeTilePlane=plane;
+    updateStepMarkers(pos);
     plane.material.color.setHex(0xffe0e0);
     plane.scale.set(1.04,1.04,1);
   }
@@ -1359,8 +1398,8 @@ window.Board3D = (function(){
     const fov=camera.fov*Math.PI/180;
     let dist, elev, lookZ;
     if(aspect>=1){
-      dist=(13.0*0.5)/Math.tan(fov/2)/0.85;
-      elev=42*Math.PI/180;
+      dist=(15.5*0.5)/Math.tan(fov/2)/0.88;
+      elev=38*Math.PI/180;
       lookZ=0.15;
     } else {
       const hfov=2*Math.atan(Math.tan(fov/2)*aspect);
