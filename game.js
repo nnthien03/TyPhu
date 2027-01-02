@@ -1929,3 +1929,8 @@ function syncVoiceMesh(){
     }
   });
 }
+
+window.addEventListener("beforeunload", () => {
+  try{ if(typeof cleanupVoice==="function") cleanupVoice(); }catch(e){}
+  try{ if(db) db.goOffline(); }catch(e){}
+});
