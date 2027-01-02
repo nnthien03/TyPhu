@@ -341,3 +341,7 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
   .pcard { padding: 3px 7px; font-size: 11.5px; max-width: 210px; }
   .pcard b { max-width: 85px; font-size: 11.5px; }
 }
+
+.mic-wave{display:inline-flex;align-items:flex-end;gap:2px;height:13px;margin-left:5px;vertical-align:middle;}
+.mic-wave i{display:block;width:2.5px;height:3px;background:#94a3b8;border-radius:2px;transition:height .08s,background .1s;}
+.mic-wave.active i{background:#22c55e;box-shadow:0 0 4px #22c55e;}

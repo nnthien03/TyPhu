@@ -555,7 +555,7 @@ function updateRoomUI(){
   const plist=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
   $('waitingText').textContent=`Đang có ${plist.length}/${state.max} người...`;
   if($('roomPlayersList')){
-    $('roomPlayersList').innerHTML=plist.map(p=>`<span class="rp-tag">${p.emoji} ${p.name}${p.id===state.host?' 👑':''}</span>`).join('');
+    $('roomPlayersList').innerHTML=plist.map(p=>`<span class="rp-tag">${p.emoji} ${p.name}${p.id===state.host?' 👑':(p.ready?' ✅':' ⏳')}<span class="mic-wave" data-mic-uid="${p.id}"><i></i><i></i><i></i><i></i><i></i></span></span>`).join('');
   }
   if($('lobbyChatMsgs')){
     const msgs=Object.values(state.chat||{}).sort((a,b)=>a.t-b.t).slice(-30);
@@ -567,8 +567,17 @@ function updateRoomUI(){
     if(wasBottom) box.scrollTop=box.scrollHeight;
   }
   const host=(isHost&&state.host===acc.username);
-  $('startOnlineBtn').style.display=host?'block':'none';
-  $('addBotBtn').style.display=host?'block':'none';
+  const guests = plist.filter(p => p.id !== state.host && !p.isBot);
+  const readyCount = guests.filter(p => p.ready).length;
+  $('startOnlineBtn').style.display = host ? 'block' : 'none';
+  $('addBotBtn').style.display = host ? 'block' : 'none';
+  if(host) $('startOnlineBtn').textContent = guests.length ? `🚀 BẮT ĐẦU CHƠI (${readyCount}/${guests.length} sẵn sàng)` : '🚀 BẮT ĐẦU CHƠI';
+  if($('readyBtn')){
+    $('readyBtn').style.display = (!host && state.players?.[acc?.username]) ? 'block' : 'none';
+    const isR = !!state.players?.[acc?.username]?.ready;
+    $('readyBtn').textContent = isR ? '✅ ĐÃ SẴN SÀNG (Bấm để hủy)' : '⏳ BẤM SẴN SÀNG CHƠI';
+    $('readyBtn').className = isR ? 'btn blue' : 'btn green';
+  }
 }
 
 $('soloBtn').onclick=async()=>{
@@ -1817,127 +1826,81 @@ if($("shareRoomBtn")){
   };
 }
 
-let micOn = false, localStream = null, myPeer = null, peerCalls = {}, remoteAudios = {}, lastPeerReadyMap = {};
+let micOn = false, localStream = null, rtcPeers = {}, rtcRef = null, rtcListener = null;
+let micAnalysers = {}, waveTimer = null;
 
-function getPeerId(uid){
-  return "ctp3d_" + String(roomCode) + "_" + String(uid).replace(/[^a-zA-Z0-9]/g, "");
+function startWaveMonitor(uid, stream){
+  try{
+    const ctx = ensureAudio();
+    if(!ctx) return;
+    if(ctx.state === "suspended") ctx.resume().catch(()=>{});
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    src.connect(analyser);
+    micAnalysers[uid] = { analyser, data: new Uint8Array(analyser.frequencyBinCount) };
+    if(!waveTimer){
+      waveTimer = setInterval(() => {
+        Object.entries(micAnalysers).forEach(([id, obj]) => {
+          obj.analyser.getByteFrequencyData(obj.data);
+          let sum = 0;
+          for(let i=0; i<12; i++) sum += obj.data[i];
+          const avg = sum / 12, speaking = avg > 12;
+          document.querySelectorAll('.mic-wave[data-mic-uid="' + id + '"]').forEach(el => {
+            el.classList.toggle("active", speaking);
+            el.querySelectorAll("i").forEach((bar, idx) => {
+              const f = [0.5, 0.85, 1.0, 0.75, 0.45][idx] || 0.6;
+              bar.style.height = (speaking ? Math.min(13, Math.max(4, (avg / 90) * 13 * f)) : 3) + "px";
+            });
+          });
+        });
+      }, 90);
+    }
+  }catch(e){}
+}
+
+function stopWaveMonitor(uid){
+  delete micAnalysers[uid];
+  document.querySelectorAll('.mic-wave[data-mic-uid="' + uid + '"]').forEach(el => {
+    el.classList.remove("active");
+    el.querySelectorAll("i").forEach(b => b.style.height = "3px");
+  });
 }
 
 document.addEventListener("pointerdown", () => {
-  Object.values(remoteAudios).forEach(a => {
-    if(a && a.srcObject && a.paused) a.play().catch(()=>{});
+  const ctx = ensureAudio();
+  if(ctx && ctx.state === "suspended") ctx.resume().catch(()=>{});
+  Object.values(rtcPeers).forEach(p => {
+    if (p.audio && p.audio.srcObject && p.audio.paused) p.audio.play().catch(() => {});
   });
 });
 
 function updateMicUI(){
   const b1 = $("micLobbyBtn"), b2 = $("micHudBtn");
-  if(b1){
-    b1.textContent = micOn ? "🔴 Đang bật Mic (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện";
-    b1.classList.toggle("mic-on", micOn);
-  }
-  if(b2){
-    b2.textContent = micOn ? "🎙️ ON" : "🎙️";
-    b2.classList.toggle("mic-on", micOn);
-  }
-}
-
-function attachRemoteStream(peerId, stream){
-  let audio = remoteAudios[peerId];
-  if(!audio){
-    audio = document.createElement("audio");
-    audio.autoplay = true;
-    audio.playsInline = true;
-    audio.volume = 1.0;
-    document.body.appendChild(audio);
-    remoteAudios[peerId] = audio;
-  }
-  if(audio.srcObject !== stream){
-    audio.srcObject = stream;
-    floatText("🔊 Đã kết nối giọng nói!", "#22c55e");
-  }
-  audio.play().catch(() => {
-    floatText("🔊 Chạm màn hình để nghe loa!", "#38bdf8");
-  });
-}
-
-function initPeerNode(){
-  if(!roomCode || !acc) return;
-  if(typeof Peer === "undefined"){
-    setTimeout(initPeerNode, 600);
-    return;
-  }
-  if(myPeer && !myPeer.destroyed) return;
-  const pid = getPeerId(acc.username);
-  myPeer = new Peer(pid, {
-    debug: 0,
-    config: {
-      iceServers: [
-        { urls: "stun:https://google.com" },
-        { urls: "stun:https://google.com" },
-        { urls: "stun:https://twilio.com" }
-      ]
-    }
-  });
-  myPeer.on("open", () => {
-    // Báo danh lên Firebase là máy mình đã sẵn sàng nghe/gọi
-    if(roomRef) roomRef.child("players/" + acc.username + "/peerReady").set(Date.now()).catch(()=>{});
-    if(micOn && localStream) callAllPeers();
-  });
-  myPeer.on("call", call => {
-    call.answer(micOn && localStream ? localStream : undefined);
-    call.on("stream", remoteStream => attachRemoteStream(call.peer, remoteStream));
-    peerCalls[call.peer] = call;
-  });
-  myPeer.on("disconnected", () => {
-    try{ myPeer.reconnect(); }catch(e){}
-  });
-}
-
-function callSinglePeer(targetUid){
-  if(!myPeer || !myPeer.open || !localStream) return;
-  const targetPid = getPeerId(targetUid);
-  if(peerCalls[targetPid]){ try{ peerCalls[targetPid].close(); }catch(e){} }
-  const call = myPeer.call(targetPid, localStream);
-  if(call){
-    call.on("stream", remoteStream => attachRemoteStream(targetPid, remoteStream));
-    peerCalls[targetPid] = call;
-  }
-}
-
-function callAllPeers(){
-  if(!state || !acc) return;
-  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== acc.username);
-  humans.forEach(p => callSinglePeer(p.id));
+  if(b1){ b1.textContent = micOn ? "🔴 Đang bật Mic (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện"; b1.classList.toggle("mic-on", micOn); }
+  if(b2){ b2.textContent = micOn ? "🎙️ ON" : "🎙️"; b2.classList.toggle("mic-on", micOn); }
 }
 
 async function toggleMic(){
-  if(!roomCode || !acc || !db) return;
-  initPeerNode();
+  if(!roomCode || !acc || !db) return alert("Bạn cần vào phòng trước!");
+  if(state && state.solo) return alert("Phòng chơi với Bot không dùng Mic!");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return alert("Trình duyệt không hỗ trợ Mic!");
   if(!micOn){
     try{
-      localStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false
-      });
-      micOn = true;
-      updateMicUI();
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
+      micOn = true; updateMicUI();
+      startWaveMonitor(acc.username, localStream);
+      floatText("🎙️ Đã bật Mic! Hãy thử nói...", "#22c55e");
       if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(Date.now()).catch(()=>{});
-      if(myPeer && myPeer.open) callAllPeers();
-      floatText("🎙️ Đã bật Mic!", "#22c55e");
-    }catch(e){
-      alert("Không bật được Mic: Hãy mở game bằng Chrome/Safari và cấp quyền Micro!");
-    }
+      await renegotiateAllPeers();
+    }catch(e){ alert("Không mở được Micro: " + (e.message || "Hãy cấp quyền Micro!")); }
   } else {
     micOn = false;
-    if(localStream){
-      localStream.getTracks().forEach(t => t.stop());
-      localStream = null;
-    }
-    Object.values(peerCalls).forEach(c => { try{ c.close(); }catch(e){} });
-    peerCalls = {};
+    if(localStream){ localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    stopWaveMonitor(acc.username);
+    for(const p of Object.values(rtcPeers)){ if(p.sender) await p.sender.replaceTrack(null).catch(()=>{}); }
     if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(false).catch(()=>{});
-    updateMicUI();
-    floatText("🔇 Đã tắt Mic", "#94a3b8");
+    updateMicUI(); floatText("🔇 Đã tắt Mic", "#94a3b8");
   }
 }
 if($("micLobbyBtn")) $("micLobbyBtn").onclick = toggleMic;
@@ -1946,31 +1909,90 @@ if($("micHudBtn")) $("micHudBtn").onclick = toggleMic;
 function cleanupVoice(){
   micOn = false;
   if(localStream){ localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-  Object.values(peerCalls).forEach(c => { try{ c.close(); }catch(e){} });
-  peerCalls = {};
-  Object.values(remoteAudios).forEach(a => a.remove());
-  remoteAudios = {};
-  lastPeerReadyMap = {};
-  if(myPeer){ try{ myPeer.destroy(); }catch(e){} myPeer = null; }
-  updateMicUI();
+  if(waveTimer){ clearInterval(waveTimer); waveTimer = null; }
+  micAnalysers = {};
+  if(rtcRef && rtcListener){ try{ rtcRef.off("value", rtcListener); }catch(e){} }
+  rtcRef = null; rtcListener = null;
+  Object.values(rtcPeers).forEach(p => { try{ p.pc.close(); }catch(e){} if(p.audio) p.audio.remove(); });
+  rtcPeers = {}; updateMicUI();
+}
+
+function getUnifiedPeer(peerId){
+  if(rtcPeers[peerId]) return rtcPeers[peerId];
+  const myId = acc.username, isPolite = myId > peerId;
+  const pairKey = myId < peerId ? (myId + "__" + peerId) : (peerId + "__" + myId);
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:https://google.com", "stun:https://google.com"] }] });
+  const sender = pc.addTransceiver("audio", { direction: "sendrecv" }).sender;
+  if(localStream && localStream.getAudioTracks()[0]) sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
+  const audio = document.createElement("audio");
+  audio.autoplay = true; audio.playsInline = true; audio.volume = 1.0; document.body.appendChild(audio);
+  pc.ontrack = e => {
+    const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+    audio.srcObject = stream; startWaveMonitor(peerId, stream);
+    audio.play().then(() => floatText("🔊 Đã kết nối loa với " + peerId + "!", "#22c55e"))
+                .catch(() => floatText("🔊 Chạm màn hình để nghe " + peerId + "!", "#38bdf8"));
+  };
+  const myIceNode = isPolite ? "iceB" : "iceA";
+  pc.onicecandidate = e => { if(e.candidate && rtcRef) rtcRef.child(pairKey + "/" + myIceNode).push(e.candidate.toJSON()).catch(()=>{}); };
+  return (rtcPeers[peerId] = { pc, sender, audio, isPolite, pairKey, handledOfferId: 0, handledAnsId: 0, iceSet: {} });
+}
+
+async function renegotiateAllPeers(){
+  if(!db || !roomCode || !acc || !state) return;
+  syncVoiceMesh();
+  const myId = acc.username;
+  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== myId);
+  for(const p of humans){
+    const entry = getUnifiedPeer(p.id);
+    if(localStream && localStream.getAudioTracks()[0]) await entry.sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
+    try{
+      const offer = await entry.pc.createOffer();
+      await entry.pc.setLocalDescription(offer);
+      await rtcRef.child(entry.pairKey + "/sig").set({ type: "offer", from: myId, id: Date.now() + "_" + myId, sdp: offer.sdp });
+    }catch(e){}
+  }
 }
 
 function syncVoiceMesh(){
-  if(!roomCode || !acc || !state || state.solo) return;
-  initPeerNode();
-  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== acc.username);
-  humans.forEach(p => {
-    const readyTs = p.peerReady || 0;
-    if(readyTs && readyTs !== lastPeerReadyMap[p.id]){
-      lastPeerReadyMap[p.id] = readyTs;
-      if(micOn && localStream && myPeer && myPeer.open){
-        callSinglePeer(p.id);
+  if(!db || !roomCode || !acc || !state || state.solo) return;
+  const myId = acc.username;
+  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== myId);
+  if(!humans.length) return;
+  if(!rtcRef){
+    rtcRef = db.ref("rooms/" + roomCode + "/rtc2");
+    rtcListener = rtcRef.on("value", async snap => {
+      const all = snap.val() || {};
+      for(const p of humans){
+        const entry = getUnifiedPeer(p.id), roomBox = all[entry.pairKey];
+        if(!roomBox) continue;
+        const sig = roomBox.sig;
+        if(sig && sig.from === p.id){
+          if(sig.type === "offer" && sig.id !== entry.handledOfferId){
+            entry.handledOfferId = sig.id;
+            try{
+              if(entry.pc.signalingState !== "stable") await entry.pc.setLocalDescription({ type: "rollback" }).catch(()=>{});
+              await entry.pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: sig.sdp }));
+              if(localStream && localStream.getAudioTracks()[0]) await entry.sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
+              const ans = await entry.pc.createAnswer();
+              await entry.pc.setLocalDescription(ans);
+              await rtcRef.child(entry.pairKey + "/sig").set({ type: "answer", from: myId, id: sig.id, sdp: ans.sdp });
+            }catch(e){}
+          } else if(sig.type === "answer" && sig.id !== entry.handledAnsId){
+            entry.handledAnsId = sig.id;
+            if(entry.pc.signalingState === "have-local-offer") await entry.pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: sig.sdp })).catch(()=>{});
+          }
+        }
+        const rIce = roomBox[entry.isPolite ? "iceA" : "iceB"];
+        if(rIce && entry.pc.remoteDescription){
+          for(const [k, cand] of Object.entries(rIce)){
+            if(!entry.iceSet[k]){ entry.iceSet[k] = true; await entry.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{}); }
+          }
+        }
       }
-    }
-  });
+    });
+  }
+  for(const p of humans){
+    const entry = getUnifiedPeer(p.id);
+    if(!entry.isPolite && !entry.initSent){ entry.initSent = true; renegotiateAllPeers(); }
+  }
 }
-
-window.addEventListener("beforeunload", () => {
-  try{ if(typeof cleanupVoice==="function") cleanupVoice(); }catch(e){}
-  try{ if(db) db.goOffline(); }catch(e){}
-});
