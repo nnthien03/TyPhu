@@ -642,32 +642,55 @@ function showRoomUI(){
   updateRoomUI();
 }
 function updateRoomUI(){
-  if(!state||state.status!=='waiting')return;
-  const plist=Object.values(state.players||{}).sort((a,b)=>a.joinedAt-b.joinedAt);
-  $('waitingText').textContent=`Đang có ${plist.length}/${state.max} người...`;
+  if(!state || state.status !== 'waiting') return;
+  const plist = Object.values(state.players || {}).sort((a,b) => a.joinedAt - b.joinedAt);
+  $('waitingText').textContent = `Đang có ${plist.length}/${state.max} người trong phòng`;
+  const amHost = (state.host === acc?.username);
+
+  const readyList = plist.filter(p => p.id === state.host || p.isBot || p.ready);
+  const unreadyList = plist.filter(p => p.id !== state.host && !p.isBot && !p.ready);
+
   if($('roomPlayersList')){
-    $('roomPlayersList').innerHTML=plist.map(p=>`<span class="rp-tag">${p.emoji} ${p.name}${p.id===state.host?' 👑':(p.ready?' ✅':' ⏳')}<span class="mic-wave" data-mic-uid="${p.id}"><i></i><i></i><i></i><i></i><i></i></span></span>`).join('');
+    const rHtml = readyList.map(p => `<span class="rp-tag" style="background:#dcfce7;border-color:#22c55e;color:#166534">${p.emoji} ${p.name}${p.id===state.host?' 👑':' ✅'}<span class="mic-wave" data-mic-uid="${p.id}"><i></i><i></i><i></i><i></i><i></i></span></span>`).join('');
+    const uHtml = unreadyList.map(p => `<span class="rp-tag" style="background:#fef3c7;border-color:#f59e0b;color:#92400e">${p.emoji} ${p.name} ⏳<span class="mic-wave" data-mic-uid="${p.id}"><i></i><i></i><i></i><i></i><i></i></span></span>`).join('');
+
+    $('roomPlayersList').innerHTML = `
+      <div style="width:100%;text-align:left;background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:6px 8px;margin-bottom:5px;">
+        <div style="font-size:11.5px;font-weight:900;color:#15803d;margin-bottom:4px;">✅ ĐÃ SẴN SÀNG (${readyList.length}):</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${rHtml || '<span style="font-size:11px;color:#64748b">Chưa có ai</span>'}</div>
+      </div>
+      <div style="width:100%;text-align:left;background:#fffbeb;border:1.5px solid #fcd34d;border-radius:10px;padding:6px 8px;">
+        <div style="font-size:11.5px;font-weight:900;color:#b45309;margin-bottom:4px;">⏳ CHƯA SẴN SÀNG (${unreadyList.length}):</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">${uHtml || '<span style="font-size:11px;color:#16a34a;font-weight:700">Tất cả đã sẵn sàng!</span>'}</div>
+      </div>
+    `;
   }
+
   if($('lobbyChatMsgs')){
-    const msgs=Object.values(state.chat||{}).sort((a,b)=>a.t-b.t).slice(-30);
-    const box=$('lobbyChatMsgs');
+    const msgs = Object.values(state.chat || {}).sort((a,b) => a.t - b.t).slice(-30);
+    const box = $('lobbyChatMsgs');
     const wasBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
-    box.innerHTML=msgs.length
-      ? msgs.map(m=>`<div class="chat-msg${m.uid===acc?.username?' me':''}"><b>${m.name}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('')
+    box.innerHTML = msgs.length
+      ? msgs.map(m => `<div class="chat-msg${m.uid===acc?.username?' me':''}"><b>${m.name}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('')
       : `<div style="color:#94a3b8;text-align:center;margin:auto;font-size:12px;">💬 Chưa có tin nhắn. Chào mọi người đi nào!</div>`;
-    if(wasBottom) box.scrollTop=box.scrollHeight;
+    if(wasBottom) box.scrollTop = box.scrollHeight;
   }
-  const host=(isHost&&state.host===acc.username);
-  const guests = plist.filter(p => p.id !== state.host && !p.isBot);
-  const readyCount = guests.filter(p => p.ready).length;
-  $('startOnlineBtn').style.display = host ? 'block' : 'none';
-  $('addBotBtn').style.display = host ? 'block' : 'none';
-  if(host) $('startOnlineBtn').textContent = guests.length ? `🚀 BẮT ĐẦU CHƠI (${readyCount}/${guests.length} sẵn sàng)` : '🚀 BẮT ĐẦU CHƠI';
+
+  const allReady = (plist.length >= 2 && unreadyList.length === 0);
+  if($('startOnlineBtn')){
+    $('startOnlineBtn').style.display = amHost ? 'block' : 'none';
+    $('startOnlineBtn').disabled = !allReady;
+    if(plist.length < 2) $('startOnlineBtn').textContent = '⏳ CHỜ THÊM NGƯỜI...';
+    else if(unreadyList.length > 0) $('startOnlineBtn').textContent = `⏳ CHỜ ${unreadyList.length} NGƯỜI SẴN SÀNG...`;
+    else $('startOnlineBtn').textContent = '🚀 BẮT ĐẦU CHƠI';
+  }
+  if($('addBotBtn')) $('addBotBtn').style.display = amHost ? 'block' : 'none';
+
   if($('readyBtn')){
-    $('readyBtn').style.display = (!host && state.players?.[acc?.username]) ? 'block' : 'none';
+    $('readyBtn').style.display = (!amHost && state.players?.[acc?.username]) ? 'block' : 'none';
     const isR = !!state.players?.[acc?.username]?.ready;
-    $('readyBtn').textContent = isR ? '✅ ĐÃ SẴN SÀNG (Bấm để hủy)' : '⏳ BẤM SẴN SÀNG CHƠI';
-    $('readyBtn').className = isR ? 'btn blue' : 'btn green';
+    $('readyBtn').textContent = isR ? '⏸️ TẠM NGƯNG' : '⏳ SẴN SÀNG';
+    $('readyBtn').className = isR ? 'btn gold' : 'btn green';
   }
 }
 
@@ -792,7 +815,16 @@ if($('leaveRoomBtn')) $('leaveRoomBtn').onclick =()=>{leaveToLobby();};
 
 function leaveToLobby(){
   const code=roomCode,host=isHost,u=acc?.username,refR=roomRef;
-  const wasMyTurn=state&&state.current===u;
+  const wasMyTurn = state && state.current === u;
+  const wasPlaying = state && state.status === 'playing' && !state.gameOver && !state.solo;
+  const myName = state?.players?.[u]?.name || acc?.displayName || u;
+
+  if(wasPlaying && !host && acc && db){
+    acc.losses = (acc.losses || 0) + 1;
+    localStorage.setItem('ctp_acc', JSON.stringify(acc));
+    if(typeof refreshProfileUI === 'function') refreshProfileUI();
+    db.ref('users/' + u + '/losses').set(acc.losses).catch(()=>{});
+  }
   if(timer){clearInterval(timer);timer=null;}
   if(refR&&listener){try{refR.off('value',listener);}catch(e){}}
   listener=null;roomRef=null;roomCode=null;isHost=false;state=null;
@@ -814,7 +846,24 @@ function leaveToLobby(){
   if(code&&db){
     if(host&&refR){ if(state && state.status==='playing' && !state.gameOver){ refR.update({gameOver:true,hostLeft:true,lastEvent:{id:Date.now(),text:'👑 Chủ phòng đã thoát — Ván đấu kết thúc!'}}).catch(()=>{}); } else { refR.remove().catch(()=>{}); } }
     else if(u){
-      db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
+      if(wasPlaying){
+        const quotes = [
+          `🏳️ ${myName} thấy mùi phá sản nên đã sủi kèo bỏ cuộc!`,
+          `🐔 ${myName} đã bấm nút 'Biến Hình' chạy trốn khỏi bàn cờ!`,
+          `🏃💨 ${myName} vừa bắt GrabBike tẩu thoát vì sợ trả tiền thuê đất!`,
+          `😭 ${myName} khóc thét: 'Game khó quá, em xin phép rút lui trước!'`,
+          `🛸 Người ngoài hành tinh vừa bắt cóc ${myName} (Tính là BỎ CUỘC)!`
+        ];
+        const funnyMsg = quotes[Math.floor(Math.random() * quotes.length)];
+        db.ref('rooms/'+code).update({
+          [`players/${u}/bankrupt`]: true,
+          [`players/${u}/forfeit`]: true,
+          forfeitAlert: { id: Date.now(), name: myName, text: funnyMsg },
+          lastEvent: { id: Date.now(), text: funnyMsg }
+        }).catch(()=>{});
+      } else {
+        db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
+      }
       if(wasMyTurn){
         db.ref('rooms/'+code).once('value').then(snap=>{
           if(snap.exists()&&snap.val().status==='playing'){
@@ -931,6 +980,12 @@ function schedule(){
             sfxRoll();
             Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, DICE_MS).catch(()=>{});
           }
+        }
+        if(state.forfeitAlert && state.forfeitAlert.id && state.forfeitAlert.id !== lastForfeitId){
+          lastForfeitId = state.forfeitAlert.id;
+          sfxBad();
+          floatText(state.forfeitAlert.text, '#f59e0b');
+          if(isHost && typeof endTurn === 'function') setTimeout(()=> endTurn().catch(()=>{}), 800);
         }
         if(state.emote && state.emote.id && state.emote.id !== lastEmoteId){
           lastEmoteId = state.emote.id;
