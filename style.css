@@ -387,3 +387,9 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .pi-badges{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:36px;padding:6px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;}
 .pi-badge{background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;}
 .pcard{cursor:pointer;}
+
+.ach-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 6px;flex-wrap:wrap;}
+.ach-head .ach-title{margin:0;}
+.ach-filters{display:flex;gap:4px;}
+.af-btn{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;cursor:pointer;}
+.af-btn.active{background:#2563eb;color:#fff;border-color:#2563eb;}

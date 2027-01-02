@@ -1,12 +1,64 @@
 
-const ACHIEVEMENTS = [
-  { id:'w1', icon:'🌱', name:'Khởi Nghiệp Thành Công', desc:'Thắng 1 trận đầu tiên', cur:a=>(a.wins||0), max:1 },
-  { id:'w5', icon:'🏆', name:'Chiến Thần Bất Bại', desc:'Đạt mốc 5 trận thắng', cur:a=>(a.wins||0), max:5 },
-  { id:'w15', icon:'👑', name:'Huyền Thoại Tỷ Phú', desc:'Đạt mốc 15 trận thắng', cur:a=>(a.wins||0), max:15 },
-  { id:'m3k', icon:'💰', name:'Triệu Phú Đô La', desc:'Tổng tài sản đạt $3,000', cur:a=>(a.maxWealth||0), max:3000 },
-  { id:'m6k', icon:'💎', name:'Đại Gia Khét Tiếng', desc:'Tổng tài sản đạt $6,000', cur:a=>(a.maxWealth||0), max:6000 },
-  { id:'g10', icon:'🔥', name:'Bất Khuất Kiên Cường', desc:'Hoàn thành 10 ván đấu', cur:a=>((a.wins||0)+(a.losses||0)), max:10 }
-];
+const ACHIEVEMENTS = (() => {
+  const list = [];
+  const winM = [
+    [1,'🌱','Khởi Nghiệp Thành Công'],[2,'✌️','Cú Đúp Đầu Tay'],[3,'🔥','Hat-trick Sân Cỏ'],
+    [5,'🏆','Chiến Thần Tập Sự'],[7,'⭐','Ngôi Sao Đang Lên'],[10,'🥇','Thập Toàn Đại Thắng'],
+    [12,'⚡','Tia Chớp Bàn Cờ'],[15,'👑','Vua Trò Chơi'],[20,'💎','Bậc Thầy Chiến Thuật'],
+    [25,'🦁','Chúa Sơn Lâm'],[30,'🚀','Phi Thuyền Tỷ Phú'],[35,'🎯','Bách Phát Bách Trúng'],
+    [40,'🛡️','Pháo Đài Bất Khả Xâm Phạm'],[45,'🌟','Siêu Sao Vùng Miền'],[50,'🏅','Nửa Thế Kỷ Vinh Quang'],
+    [60,'🐉','Rồng Vàng Xuất Thế'],[70,'⚔️','Chiến Tướng Bất Bại'],[80,'🔱','Hải Vương Đại Dương'],
+    [90,'🌋','Núi Lửa Phun Trào'],[100,'💯','Bách Chiến Bách Thắng'],[115,'🦅','Đại Bàng Tung Cánh'],
+    [130,'👑','Hoàng Đế Bất Động Sản'],[150,'🌌','Bá Chủ Ngân Hà'],[175,'💠','Kim Cương Vĩnh Cửu'],
+    [200,'🔱','Thần Thoại Sống'],[230,'🔥','Ngọn Lửa Bất Diệt'],[260,'⚡','Lôi Thần Giáng Thế'],
+    [300,'🏛️','Tượng Đài Lịch Sử'],[400,'🌠','Chí Tôn Vô Địch'],[500,'👑','Độc Cô Cầu Bại']
+  ];
+  winM.forEach(([m, ic, nm], i) => list.push({ id:'w_'+i, icon:ic, name:nm, desc:`Giành chiến thắng ${m} trận đấu`, cur:a=>(a.wins||0), max:m }));
+
+  const wealthM = [
+    [1600,'💵','Khởi Đầu Thuận Lợi'],[1800,'🪙','Tích Tiểu Thành Đại'],[2000,'💰','Hai Ngàn Đô La'],
+    [2300,'💳','Ví Tiền Rủng Rỉnh'],[2600,'📈','Nhà Đầu Tư Thông Minh'],[3000,'🏦','Triệu Phú Đô La'],
+    [3400,'💼','Giám Đốc Điều Hành'],[3800,'🚘','Xe Sang Biệt Phủ'],[4200,'🏙️','Ông Chủ Khu Phố'],
+    [4600,'💎','Đại Gia Khét Tiếng'],[5000,'🤑','Ngũ Thiên Tỷ Phú'],[5500,'🛥️','Du Thuyền Hạng Sang'],
+    [6000,'🏰','Lâu Đài Nguy Nga'],[6600,'👑','Vua Tiền Tệ'],[7200,'🚁','Chuyên Cơ Riêng'],
+    [7800,'🌍','Tập Đoàn Đa Quốc Gia'],[8500,'💹','Cá Mập Tài Chính'],[9200,'🏆','Đỉnh Cao Phú Quý'],
+    [10000,'🌟','Vạn Đô Huyền Thoại'],[11000,'💰','Kho Báu Quốc Gia'],[12000,'🏦','Chủ Ngân Hàng Trung Ương'],
+    [13500,'💍','Vương Miện Kim Cương'],[15000,'🚀','Tỷ Phú Công Nghệ'],[17000,'🏝️','Chủ Nhân Đảo Tư Nhân'],
+    [20000,'👑','Hai Vạn Đô Độc Tôn'],[24000,'🌌','Đế Chế Kinh Tế'],[28000,'🔱','Thần Tài Gõ Cửa'],
+    [33000,'💠','Tài Sản Vô Song'],[40000,'🌠','Huyền Thoại Phố Wall'],[50000,'👑','Chúa Tể Tiền Bạc']
+  ];
+  wealthM.forEach(([m, ic, nm], i) => list.push({ id:'m_'+i, icon:ic, name:nm, desc:`Đạt kỷ lục tổng tài sản $${m}`, cur:a=>(a.maxWealth||0), max:m }));
+
+  const playM = [
+    [1,'🎲','Ván Cờ Đầu Tiên'],[3,'🎮','Người Chơi Hệ Giải Trí'],[5,'🕹️','Bắt Nhịp Cuộc Chơi'],
+    [10,'🔥','Bất Khuất Kiên Cường'],[15,'🎯','Đam Mê Bất Tận'],[20,'⚡','Chiến Binh Chăm Chỉ'],
+    [30,'🛡️','Lão Làng Bàn Cờ'],[40,'🎪','Nghệ Sĩ Tung Xúc Xắc'],[50,'🏅','Chiến Hữu Thân Thiết'],
+    [65,'🌟','Kỳ Cựu Làng Cờ'],[80,'🧭','Nhà Thám Hiểm Bản Đồ'],[100,'💯','Trăm Trận Sa Trường'],
+    [120,'🚀','Không Ngừng Tiến Bước'],[140,'🦁','Bản Lĩnh Thép'],[160,'💎','Tâm Huyết Trọn Đời'],
+    [180,'🏛️','Cây Đa Cây Đề'],[200,'👑','Bậc Tiền Bối'],[230,'🌌','Xuyên Không Thời Gian'],
+    [260,'🌠','Huyền Thoại Bền Bỉ'],[300,'🏆','Đại Cao Thủ Cờ Tỷ Phú']
+  ];
+  playM.forEach(([m, ic, nm], i) => list.push({ id:'g_'+i, icon:ic, name:nm, desc:`Hoàn thành ${m} ván đấu`, cur:a=>((a.wins||0)+(a.losses||0)), max:m }));
+
+  const landM = [
+    [5,'🗺️','Mảnh Đất Cắm Dùi'],[15,'🏡','Địa Chủ Mới Nổi'],[30,'🏘️','Thu Gom Bất Động Sản'],
+    [50,'🌆','Ông Trùm Đất Đai'],[75,'🏗️','Nhà Quy Hoạch Đô Thị'],[100,'🏙️','Sở Hữu Cả Thành Phố'],
+    [130,'🗾','Chinh Phục Bản Đồ'],[160,'🌐','Mạng Lưới Toàn Quốc'],[200,'👑','Vua Địa Ốc'],
+    [250,'💎','Kho Đất Khổng Lồ'],[300,'🏛️','Đế Chế Bất Động Sản'],[350,'🚀','Thâu Tóm Thị Trường'],
+    [400,'🌟','Huyền Thoại Nhà Đất'],[450,'🔱','Chúa Tể Lãnh Thổ'],[500,'👑','Độc Quyền Toàn Bộ']
+  ];
+  landM.forEach(([m, ic, nm], i) => list.push({ id:'l_'+i, icon:ic, name:nm, desc:`Tích lũy mua ${m} ô đất qua các trận`, cur:a=>(a.totalLands||0), max:m }));
+
+  const houseM = [
+    [5,'🏠','Thợ Xây Chăm Chỉ'],[15,'🏘️','Khu Dân Cư Sầm Uất'],[30,'🏢','Kiến Trúc Sư Tài Ba'],
+    [50,'🏨','Chuỗi Khách Sạn 5 Sao'],[80,'🏙️','Tập Đoàn Xây Dựng'],[110,'🏰','Thành Phố Không Ngủ'],
+    [150,'💎','Kỳ Quan Kiến Trúc'],[200,'👑','Vua Khách Sạn'],[250,'🌟','Biểu Tượng Phồn Vinh'],
+    [300,'🏛️','Kỳ Tích Đô Thị']
+  ];
+  houseM.forEach(([m, ic, nm], i) => list.push({ id:'h_'+i, icon:ic, name:nm, desc:`Tích lũy xây ${m} căn nhà/khách sạn`, cur:a=>(a.totalHouses||0), max:m }));
+
+  return list;
+})();
 
 function getRankTitle(a){
   const w = a?.wins || 0, maxW = a?.maxWealth || 0;
@@ -449,7 +501,7 @@ function makePlayer(id,name,idx,isBot){
   return{
     id,name,emoji:EMOJIS[idx%4],color:COLORS[idx%4],
     money:1500,pos:0,bankrupt:false,ghost:false,
-    inJail:false,jailTurns:0,doublesCount:0,wins:acc.wins||0,losses:acc.losses||0,maxWealth:acc.maxWealth||0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
+    inJail:false,jailTurns:0,doublesCount:0,wins:acc.wins||0,losses:acc.losses||0,maxWealth:acc.maxWealth||0,totalLands:acc.totalLands||0,totalHouses:acc.totalHouses||0,shieldActive:false,skills:{shield:true,dice:true,cash:true},isBot,joinedAt:Date.now()+idx
   };
 }
 function showErr(t){const b=$('errorBox');if(!b)return;b.textContent=t?'⚠️ '+t:'';b.style.display=t?'block':'none';}
@@ -2119,7 +2171,7 @@ window.inspectPlayer = function(uid){
   TILES.forEach((t, i) => {
     if(state.owners?.[i] === uid) curW += (t.p || 0) + (state.houses?.[i] || 0) * (t.h || 0);
   });
-  const statsObj = { wins: p.wins || 0, losses: p.losses || 0, maxWealth: Math.max(p.maxWealth || 0, curW) };
+  const statsObj = { wins: p.wins || 0, losses: p.losses || 0, maxWealth: Math.max(p.maxWealth || 0, curW), totalLands: p.totalLands || 0, totalHouses: p.totalHouses || 0 };
   if($('piName')) $('piName').textContent = `${p.emoji} ${p.name}`;
   if($('piRank')) $('piRank').textContent = getRankTitle(statsObj);
   if($('piWins')) $('piWins').textContent = statsObj.wins;
@@ -2137,3 +2189,5 @@ window.inspectPlayer = function(uid){
   tone(740, 0.06, 'sine', 0.1);
 };
 if($('closePiBtn')) $('closePiBtn').onclick = () => $('playerInspectModal')?.classList.remove('show');
+
+document.querySelectorAll('.af-btn').forEach(btn=>{btn.onclick=()=>{document.querySelectorAll('.af-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');window._achFilter=btn.dataset.af||'all';refreshProfileUI();};});
