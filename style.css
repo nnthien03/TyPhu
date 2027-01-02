@@ -408,3 +408,10 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .r-sec h4{margin:0 0 5px;font-size:13.5px;font-weight:900;color:#1e3a8a;}
 .r-sec ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#334155;line-height:1.4;}
 .r-sec b{color:#0f172a;}
+
+/* COMPACT HUD SETTINGS DROPDOWN */
+.hud-menu{position:absolute;top:44px;right:10px;width:175px;background:rgba(15,23,42,.95);border:2px solid #38bdf8;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;z-index:35;pointer-events:auto;box-shadow:0 10px 25px rgba(0,0,0,.6);backdrop-filter:blur(6px);}
+.hmenu-item{width:100%;text-align:left;background:rgba(255,255,255,.08);color:#f8fafc;border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.hmenu-item:active{background:#38bdf8;color:#0f172a;}
+.hmenu-item.danger{background:rgba(239,68,68,.22);border-color:rgba(239,68,68,.5);color:#fca5a5;}
+.hmenu-item.mic-on{background:#ef4444!important;color:#fff!important;}

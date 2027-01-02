@@ -1969,7 +1969,7 @@ document.addEventListener("pointerdown", () => {
 function updateMicUI(){
   const b1 = $("micLobbyBtn"), b2 = $("micHudBtn");
   if(b1){ b1.textContent = micOn ? "🔴 Đang bật Mic (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện"; b1.classList.toggle("mic-on", micOn); }
-  if(b2){ b2.textContent = micOn ? "🎙️ ON" : "🎙️"; b2.classList.toggle("mic-on", micOn); }
+  if(b2){ b2.textContent = micOn ? "🔴 Đang bật Mic" : "🎙️ Mic thoại"; b2.classList.toggle("mic-on", micOn); }
 }
 
 async function toggleMic(){
@@ -2296,4 +2296,27 @@ if($('inGameRulesBtn')){
 }
 if($('closeRulesBtn')){
   $('closeRulesBtn').onclick = () => $('rulesModal')?.classList.remove('show');
+}
+
+/* ===== MENU CÀI ĐẶT THU GỌN TRONG TRẬN ===== */
+if($('hudGearBtn')){
+  $('hudGearBtn').onclick = (e) => {
+    e.stopPropagation();
+    $('hudSettingsMenu')?.classList.toggle('hide');
+    tone(660, 0.05, 'sine', 0.08);
+  };
+}
+document.addEventListener('pointerdown', (e) => {
+  const menu = $('hudSettingsMenu');
+  if(menu && !menu.classList.contains('hide')){
+    if(!menu.contains(e.target) && e.target !== $('hudGearBtn')){
+      menu.classList.add('hide');
+    }
+  }
+});
+if($('inGameRulesBtn')){
+  $('inGameRulesBtn').onclick = () => {
+    $('hudSettingsMenu')?.classList.add('hide');
+    $('rulesModal')?.classList.add('show');
+  };
 }

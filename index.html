@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <meta name="theme-color" content="#0b2a4a">
 <title>🎲 Cờ Tỷ Phú Việt Nam 3D</title>
-<link rel="manifest" href="manifest.json?v=109">
-<link rel="stylesheet" href="style.css?v=109?v=109">
+<link rel="manifest" href="manifest.json?v=110">
+<link rel="stylesheet" href="style.css?v=110?v=110">
 </head>
 <body>
 <div id="rotateOverlay">
@@ -183,22 +183,22 @@
     <canvas id="scene3d"></canvas>
     <div id="hud">
       <div id="topHud">
-        <span id="roomBadge">Phòng: ----</span>
-        <span id="eventBadge"></span>
+        <span id="roomBadge"></span>
         <span id="timerBadge">⏱ --</span>
-        <span class="spacer"></span>
-        <button id="camBtn" class="mini" title="Đặt lại & Đổi góc nhìn Camera">🎥 Bám theo</button>
-        <button id="autoBtn" class="mini" title="Tự động chơi">🤖 Tự chơi</button>
-        <button id="speedBtn" class="mini" title="Tốc độ x2">⏩ x2</button>
-        <button id="micHudBtn" class="mini" title="Bật/Tắt Mic">🎙️</button>
-        <button id="inGameChatBtn" class="mini" title="Chat">💬</button>
-        <button id="inGameRulesBtn" class="mini" title="Luật chơi">📖</button>
-        <button id="inGameRulesBtn" class="mini" title="Luật chơi">📖</button>
-        <button id="bgmBtn" class="mini" title="Nhạc nền">🎵</button>
-        <button id="soundBtn" class="mini" title="Hiệu ứng âm thanh">🔊</button>
-        <button id="exitBtn" class="mini exit">🚪 Thoát</button>
+        <div class="spacer"></div>
+        <button id="inGameChatBtn" class="mini" title="Chat nhanh">💬</button>
+        <button id="hudGearBtn" class="mini" title="Cài đặt">⚙️</button>
       </div>
-
+      <div id="hudSettingsMenu" class="hud-menu hide">
+        <button id="camBtn" class="hmenu-item">🎥 Bám theo</button>
+        <button id="autoBtn" class="hmenu-item">🤖 Tự chơi</button>
+        <button id="speedBtn" class="hmenu-item">⏩ x2</button>
+        <button id="micHudBtn" class="hmenu-item">🎙️ Mic thoại</button>
+        <button id="bgmBtn" class="hmenu-item">🎵 Nhạc nền</button>
+        <button id="soundBtn" class="hmenu-item">🔊 Hiệu ứng</button>
+        <button id="inGameRulesBtn" class="hmenu-item">📖 Luật chơi</button>
+        <button id="exitGameBtn" class="hmenu-item danger">🚪 Thoát trận</button>
+      </div>
       <div id="turnBanner"><span id="turnInfo"></span></div>
 
       <div id="skillBar">
@@ -274,7 +274,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="board3d.js?v=109"></script>
-<script src="game.js?v=109"></script>
+<script src="board3d.js?v=110"></script>
+<script src="game.js?v=110"></script>
 </body>
 </html>
