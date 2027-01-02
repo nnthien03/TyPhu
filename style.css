@@ -353,3 +353,18 @@ input:focus,select:focus{outline:none;border-color:#1e90ff}
 .ig-chat-row{display:flex;gap:4px;}
 .ig-chat-row input{flex:1;margin:0;padding:5px 8px;font-size:12.5px;border-radius:7px;border:none;background:#1e293b;color:#fff;}
 .ig-chat-row button{background:#38bdf8;color:#0f172a;font-weight:900;border:none;border-radius:7px;padding:0 10px;cursor:pointer;}
+
+/* PROFILE & ACHIEVEMENTS CARD */
+.profile-card{background:linear-gradient(135deg,#f8fafc,#eff6ff);border:2px solid #93c5fd;border-radius:14px;padding:10px;margin:8px 0 12px;text-align:left;box-shadow:0 4px 12px rgba(37,99,235,.08);}
+.pf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.pf-name-wrap{display:flex;flex-direction:column;gap:2px;}
+.pf-name{font-size:15px;font-weight:900;color:#1e3a8a;}
+.pf-rank{display:inline-block;width:fit-content;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:800;}
+.pf-edit-btn{background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.pf-edit-btn:active{transform:scale(.96);}
+.pf-edit-box{display:flex;gap:5px;margin-bottom:8px;align-items:center;}
+.pf-edit-box input{margin:0;padding:7px 9px;font-size:13.5px;flex:1;}
+.pf-edit-box .btn{margin:0;width:auto;padding:7px 11px;font-size:12.5px;}
+.pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:#fff;border-radius:10px;padding:7px 4px;border:1px solid #dbeafe;text-align:center;}
+.pf-stat b{display:block;font-size:14px;font-weight:900;color:#0f172a;}
+.pf-stat span{display:block;font-size:11px;font-weight:700;color:#64748b;margin-top:1px;}

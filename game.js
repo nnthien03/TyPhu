@@ -2043,3 +2043,36 @@ async function sendInGameChat(){
 }
 if($('igChatSend')) $('igChatSend').onclick = sendInGameChat;
 if($('igChatInput')) $('igChatInput').onkeydown = e => { if(e.key === 'Enter') sendInGameChat(); };
+
+/* ===== CHỈNH SỬA TÊN HIỂN THỊ ===== */
+if($('editNameBtn')){
+  $('editNameBtn').onclick = () => {
+    if(!acc) return;
+    $('editNameBox')?.classList.remove('hide');
+    if($('newDisplayNameInput')){
+      $('newDisplayNameInput').value = acc.displayName || '';
+      $('newDisplayNameInput').focus();
+    }
+  };
+}
+if($('cancelNameBtn')){
+  $('cancelNameBtn').onclick = () => $('editNameBox')?.classList.add('hide');
+}
+if($('saveNameBtn')){
+  $('saveNameBtn').onclick = async () => {
+    if(!acc || !db) return;
+    const raw = ($('newDisplayNameInput')?.value || '').trim();
+    if(raw.length < 2) return alert('Tên hiển thị phải có ít nhất 2 ký tự!');
+    const cleanName = raw.slice(0, 18);
+    try{
+      await db.ref('accounts/' + acc.username + '/displayName').set(cleanName);
+      acc.displayName = cleanName;
+      localStorage.setItem('ctp_acc', JSON.stringify(acc));
+      refreshProfileUI();
+      $('editNameBox')?.classList.add('hide');
+      tone(880, 0.08, 'sine', 0.12);
+    }catch(e){
+      alert('Lỗi cập nhật tên: ' + (e.message || 'Thử lại sau!'));
+    }
+  };
+}
