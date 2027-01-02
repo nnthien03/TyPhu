@@ -496,6 +496,7 @@ function attach(){
       return;
     }
     state=snap.val();
+    if(typeof syncVoiceMesh==="function") syncVoiceMesh();
     if(state.status==='playing'){
       if(!$('gameScreen').classList.contains('active')) goGame();
       else schedule();
@@ -663,6 +664,7 @@ function leaveToLobby(){
   document.body.classList.remove('in-game');
   $('gameScreen').classList.remove('active');
   if(window.Board3D) Board3D.clearPlayers();
+  if(typeof cleanupVoice==="function") cleanupVoice();
   if(acc){
     $('lobby').classList.add('active');
     $('setupBox').classList.remove('hide');
@@ -1743,3 +1745,174 @@ async function sendLobbyChat(){
 }
 if($('lobbyChatSend')) $('lobbyChatSend').onclick = sendLobbyChat;
 if($('lobbyChatInput')) $('lobbyChatInput').onkeydown = e => { if(e.key === 'Enter') sendLobbyChat(); };
+
+/* ===== CHIA SẺ PHÒNG & VOICE CHAT WEBRTC ===== */
+if($("shareRoomBtn")){
+  $("shareRoomBtn").onclick = async()=>{
+    if(!roomCode) return;
+    const shareUrl = location.href.split("?")[0] + "?room=" + roomCode;
+    const shareData = {
+      title: "🎲 Cờ Tỷ Phú Việt Nam 3D",
+      text: "Vào phòng " + roomCode + " chơi Cờ Tỷ Phú 3D với mình nào!",
+      url: shareUrl
+    };
+    try{
+      if(navigator.share){
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard?.writeText(shareUrl);
+        alert("Đã copy link mời bạn bè:\n" + shareUrl);
+      }
+    }catch(e){}
+  };
+}
+
+let micOn = false, localStream = null, rtcPeers = {}, rtcRef = null, rtcListener = null;
+const RTC_CFG = { iceServers: [{ urls: "stun:https://google.com" }, { urls: "stun:https://google.com" }] };
+
+function updateMicUI(){
+  const b1 = $("micLobbyBtn"), b2 = $("micHudBtn");
+  if(b1){
+    b1.textContent = micOn ? "🔴 Đang bật Mic (Bấm để tắt)" : "🎙️ Bật Mic nói chuyện";
+    b1.classList.toggle("mic-on", micOn);
+  }
+  if(b2){
+    b2.textContent = micOn ? "🎙️ ON" : "🎙️";
+    b2.classList.toggle("mic-on", micOn);
+  }
+}
+
+async function toggleMic(){
+  if(!roomCode || !acc || !db) return;
+  if(!micOn){
+    try{
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      micOn = true;
+      const track = localStream.getAudioTracks()[0];
+      Object.values(rtcPeers).forEach(p=>{
+        if(p.transceiver && p.transceiver.sender) p.transceiver.sender.replaceTrack(track).catch(()=>{});
+      });
+      if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(true).catch(()=>{});
+      updateMicUI();
+      syncVoiceMesh();
+    }catch(e){
+      alert("Không bật được Mic: Hãy cấp quyền Micro cho trình duyệt!");
+    }
+  } else {
+    micOn = false;
+    if(localStream){
+      localStream.getTracks().forEach(t=>t.stop());
+      localStream = null;
+    }
+    Object.values(rtcPeers).forEach(p=>{
+      if(p.transceiver && p.transceiver.sender) p.transceiver.sender.replaceTrack(null).catch(()=>{});
+    });
+    if(roomRef) roomRef.child("players/" + acc.username + "/mic").set(false).catch(()=>{});
+    updateMicUI();
+  }
+}
+if($("micLobbyBtn")) $("micLobbyBtn").onclick = toggleMic;
+if($("micHudBtn")) $("micHudBtn").onclick = toggleMic;
+
+function cleanupVoice(){
+  micOn = false;
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+  if(rtcRef && rtcListener){ try{ rtcRef.off("value", rtcListener); }catch(e){} }
+  rtcRef = null; rtcListener = null;
+  Object.values(rtcPeers).forEach(p=>{
+    try{ p.pc.close(); }catch(e){}
+    if(p.audio) p.audio.remove();
+  });
+  rtcPeers = {};
+  updateMicUI();
+}
+
+function getOrCreatePeer(peerId){
+  if(rtcPeers[peerId]) return rtcPeers[peerId];
+  const myId = acc.username;
+  const pc = new RTCPeerConnection(RTC_CFG);
+  const transceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
+  if(localStream && localStream.getAudioTracks()[0]){
+    transceiver.sender.replaceTrack(localStream.getAudioTracks()[0]).catch(()=>{});
+  }
+  const audio = document.createElement("audio");
+  audio.autoplay = true;
+  audio.playsInline = true;
+  document.body.appendChild(audio);
+
+  pc.ontrack = e => {
+    if(e.streams && e.streams[0]) audio.srcObject = e.streams[0];
+    else { const ms = new MediaStream([e.track]); audio.srcObject = ms; }
+    audio.play().catch(()=>{});
+  };
+
+  const pairKey = myId < peerId ? (myId + "_" + peerId) : (peerId + "_" + myId);
+  const iceSide = myId < peerId ? "iceA" : "iceB";
+  pc.onicecandidate = e => {
+    if(e.candidate && rtcRef){
+      rtcRef.child(pairKey + "/" + iceSide).push(e.candidate.toJSON()).catch(()=>{});
+    }
+  };
+
+  const entry = { pc, transceiver, audio, madeOffer: false, setRemote: false, addedIce: {} };
+  rtcPeers[peerId] = entry;
+  return entry;
+}
+
+async function syncVoiceMesh(){
+  if(!db || !roomCode || !acc || !state || state.solo) return;
+  const myId = acc.username;
+  const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== myId);
+  if(!humans.length) return;
+
+  if(!rtcRef){
+    rtcRef = db.ref("rooms/" + roomCode + "/rtc");
+    rtcListener = rtcRef.on("value", async snap => {
+      const all = snap.val() || {};
+      for(const peer of humans){
+        const peerId = peer.id;
+        const entry = getOrCreatePeer(peerId);
+        const iAmA = myId < peerId;
+        const pairKey = iAmA ? (myId + "_" + peerId) : (peerId + "_" + myId);
+        const data = all[pairKey];
+        if(!data) continue;
+
+        try{
+          if(!iAmA && data.offer && !entry.setRemote){
+            entry.setRemote = true;
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+            const ans = await entry.pc.createAnswer();
+            await entry.pc.setLocalDescription(ans);
+            await rtcRef.child(pairKey + "/answer").set({ type: ans.type, sdp: ans.sdp });
+          } else if(iAmA && data.answer && !entry.setRemote){
+            entry.setRemote = true;
+            await entry.pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          }
+          const remoteIce = iAmA ? data.iceB : data.iceA;
+          if(remoteIce && entry.setRemote){
+            for(const [k, cand] of Object.entries(remoteIce)){
+              if(!entry.addedIce[k]){
+                entry.addedIce[k] = true;
+                await entry.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
+              }
+            }
+          }
+        }catch(e){ console.error("WebRTC sync:", e); }
+      }
+    });
+  }
+
+  for(const peer of humans){
+    const peerId = peer.id;
+    const entry = getOrCreatePeer(peerId);
+    if(myId < peerId && !entry.madeOffer){
+      entry.madeOffer = true;
+      const pairKey = myId + "_" + peerId;
+      try{
+        const offer = await entry.pc.createOffer();
+        await entry.pc.setLocalDescription(offer);
+        await rtcRef.child(pairKey + "/offer").set({ type: offer.type, sdp: offer.sdp });
+      }catch(e){ console.error("Offer err:", e); }
+    }
+  }
+}
