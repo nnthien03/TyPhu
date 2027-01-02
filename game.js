@@ -831,11 +831,11 @@ function schedule(){
       try{
         Board3D.updatePlayers(state.players||{}, state.current, acc?.username);
         Board3D.setActiveTile(state.players?.[state.current]?.pos);
-        if(state.rollAnim && state.rollAnim.id && state.rollAnim.id !== lastDiceRollId){
-          lastDiceRollId = state.rollAnim.id;
-          if(state.rollAnim.roller !== acc?.username && !(isHost && state.players?.[state.rollAnim.roller]?.isBot)){
+        if(state.diceRoll && state.diceRoll.id && state.diceRoll.id !== lastDiceRollId){
+          lastDiceRollId = state.diceRoll.id;
+          if(state.diceRoll.roller !== acc?.username && !(isHost && state.players?.[state.diceRoll.roller]?.isBot)){
             sfxRoll();
-            Board3D.rollDice(state.rollAnim.d1, state.rollAnim.d2, DICE_MS).catch(()=>{});
+            Board3D.rollDice(state.diceRoll.d1, state.diceRoll.d2, DICE_MS).catch(()=>{});
           }
         }
         if(state.emote && state.emote.id && state.emote.id !== lastEmoteId){
@@ -854,7 +854,8 @@ function schedule(){
         }
       }catch(e){console.error(e);}
     }
-    renderPlayers();renderInfo();renderModal();renderLog();
+    renderPlayers();renderInfo();
+  if(typeof renderInGameChat==="function") renderInGameChat();renderModal();renderLog();
     if(autoPlay) setTimeout(checkAutoTurn, 300);
   });
 }
@@ -1140,7 +1141,7 @@ async function botTurn(){
     const faces=['⚀','⚁','⚂','⚃','⚄','⚅'];
 
     if(roomRef){
-      roomRef.update({ rollAnim: { id: Date.now(), d1, d2, roller: bot.id } }).catch(()=>{});
+      roomRef.child("diceRoll").set({ id: Date.now() + "_" + Math.random(), d1, d2, roller: bot.id }).catch(()=>{});
     }
     if(window.Board3D){
       try{ await Board3D.rollDice(d1,d2,DICE_MS); }catch(e){}
@@ -1958,6 +1959,7 @@ function syncVoiceMesh(){
   const myId = acc.username;
   const humans = Object.values(state.players || {}).filter(p => !p.isBot && p.id !== myId);
   if(!humans.length) return;
+
   if(!rtcRef){
     rtcRef = db.ref("rooms/" + roomCode + "/rtc2");
     rtcListener = rtcRef.on("value", async snap => {
@@ -1991,8 +1993,47 @@ function syncVoiceMesh(){
       }
     });
   }
+
   for(const p of humans){
     const entry = getUnifiedPeer(p.id);
-    if(!entry.isPolite && !entry.initSent){ entry.initSent = true; renegotiateAllPeers(); }
+    if(micOn && localStream && entry.pc.connectionState !== "connected" && (!entry.lastRetry || Date.now() - entry.lastRetry > 3500)){
+      entry.lastRetry = Date.now();
+      renegotiateAllPeers();
+    }
   }
 }
+
+/* ===== CHAT TRONG TRẬN ===== */
+let lastIgChatCount = 0;
+function renderInGameChat(){
+  if(!state || !$('igChatList')) return;
+  const msgs = Object.values(state.chat || {}).sort((a,b) => a.t - b.t).slice(-25);
+  $('igChatList').innerHTML = msgs.length
+    ? msgs.map(m => `<div class="ig-chat-item"><b>${m.name}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('')
+    : `<div style="color:#94a3b8;text-align:center;margin:auto;">Chưa có tin nhắn...</div>`;
+  $('igChatList').scrollTop = $('igChatList').scrollHeight;
+  if(msgs.length > lastIgChatCount && lastIgChatCount > 0){
+    const newest = msgs[msgs.length - 1];
+    if(newest && newest.uid !== acc?.username){
+      addLog(`💬 ${newest.name}: ${newest.text}`);
+      if($('inGameChatPop')?.classList.contains('hide')) floatText(`💬 ${newest.name}: ${newest.text}`, '#38bdf8');
+    }
+  }
+  lastIgChatCount = msgs.length;
+}
+if($('inGameChatBtn')){
+  $('inGameChatBtn').onclick = () => {
+    $('inGameChatPop')?.classList.toggle('hide');
+    if(!$('inGameChatPop')?.classList.contains('hide')) $('igChatInput')?.focus();
+  };
+}
+async function sendInGameChat(){
+  if(!roomRef || !acc || !state) return;
+  const inp = $('igChatInput');
+  const txt = inp?.value.trim();
+  if(!txt) return;
+  inp.value = '';
+  await roomRef.child('chat').push({ uid: acc.username, name: acc.displayName || acc.username, text: txt, t: Date.now() }).catch(()=>{});
+}
+if($('igChatSend')) $('igChatSend').onclick = sendInGameChat;
+if($('igChatInput')) $('igChatInput').onkeydown = e => { if(e.key === 'Enter') sendInGameChat(); };

@@ -739,12 +739,12 @@ window.Board3D = (function(){
       initialized=true;
       canvas=cv;
       renderer=new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.25));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
       scene.background=new THREE.Color(0x0b192c);
-      if(THREE.Fog) scene.fog=new THREE.FogExp2(0x0f2942, 0.014);
+      // fog disabled for crisp colors
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
       camera.position.set(0,18,12);
@@ -917,7 +917,7 @@ window.Board3D = (function(){
 
     const floor=new THREE.Mesh(
       new THREE.PlaneGeometry(9.0,9.0),
-      new THREE.MeshBasicMaterial({map:makeFloorTexture()})
+      new THREE.MeshBasicMaterial({map:makeFloorTexture(), color:0xd1fae5})
     );
     floor.rotation.x=-Math.PI/2;
     floor.position.y=0.012;
