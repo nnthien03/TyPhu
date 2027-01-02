@@ -886,7 +886,7 @@ window.Board3D = (function(){
       new THREE.MeshStandardMaterial({color:0xf59e0b, roughness:0.25, metalness:0.6})
     );
     rimMesh.position.y=-0.20;
-    boardGroup.add(goldRim);
+    boardGroup.add(rimMesh);
     const base=new THREE.Mesh(
       new THREE.BoxGeometry(12.05,0.36,12.05),
       new THREE.MeshStandardMaterial({color:0x451a03, roughness:.65, metalness:0.1})
