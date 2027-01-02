@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <meta name="theme-color" content="#0b2a4a">
 <title>🎲 Cờ Tỷ Phú Việt Nam 3D</title>
-<link rel="manifest" href="manifest.json?v=113">
-<link rel="stylesheet" href="style.css?v=113?v=113">
+<link rel="manifest" href="manifest.json?v=120">
+<link rel="stylesheet" href="style.css?v=120">
 </head>
 <body>
 <div id="rotateOverlay">
@@ -27,40 +27,69 @@
   <section id="authScreen" class="screen active">
     <div class="card">
       <h1 class="title">🎲 CỜ TỶ PHÚ VIỆT NAM 3D</h1>
+      <div style="text-align:center"><span class="ver-badge">✨ Phiên bản v1.20</span></div>
+
+      <div id="authBox" class="hide">
+        <p class="sub">Đăng nhập hoặc tạo tài khoản để lưu thành tích</p>
+        <div class="tabs">
+          <div id="tabLogin" class="tab active">Đăng nhập</div>
+          <div id="tabRegister" class="tab">Đăng ký</div>
+        </div>
+        <div id="loginForm">
+          <label>Tên đăng nhập</label>
+          <input id="loginUser" placeholder="Nhập tên đăng nhập...">
+          <label>Mật khẩu</label>
+          <input id="loginPass" type="password" placeholder="Nhập mật khẩu...">
+          <button class="btn primary" id="loginBtn">🚀 ĐĂNG NHẬP</button>
+        </div>
+        <div id="registerForm" class="hide">
+          <label>Tên đăng nhập (viết liền không dấu)</label>
+          <input id="regUser" placeholder="VD: typhu99">
+          <label>Tên hiển thị trong game</label>
+          <input id="regName" maxlength="18" placeholder="VD: Đại Gia Sài Gòn">
+          <label>Mật khẩu</label>
+          <input id="regPass" type="password" placeholder="Tối thiểu 4 ký tự...">
+          <button class="btn green" id="registerBtn">✨ TẠO TÀI KHOẢN</button>
+        </div>
+        <div id="authError" class="error"></div>
+      </div>
+
+      <div id="lobbyMenu">
         <div class="lobby-nav">
           <button id="navPlayTab" class="lnav-btn active">🎮 Sảnh chơi</button>
           <button id="navProfileTab" class="lnav-btn">👤 Cá nhân</button>
           <button id="navRulesTab" class="lnav-btn">📖 Luật chơi</button>
         </div>
+
         <div id="lobbyPlayPage">
-        <div class="mode-box solo">
-          <h3>🤖 CHƠI VỚI MÁY</h3>
-          <p class="desc">Bàn cờ 3D, bot tự chơi!</p>
-          <label>Số Bot</label>
-          <select id="botCount">
-            <option value="1">1 Bot</option>
-            <option value="2" selected>2 Bot</option>
-            <option value="3">3 Bot</option>
-          </select>
-          <button class="btn green" id="soloBtn">⚔️ VÀO TRẬN VỚI MÁY</button>
-        </div>
-        <div class="mode-box online">
-          <h3>👥 ONLINE BẠN BÈ</h3>
-          <label>Số người tối đa</label>
-          <select id="playerCount">
-            <option value="2">2 người</option>
-            <option value="3">3 người</option>
-            <option value="4" selected>4 người</option>
-          </select>
-          <button class="btn primary" id="createBtn">🏠 TẠO PHÒNG</button>
-          <label>Mã phòng</label>
-          <input id="joinCode" maxlength="4" inputmode="numeric" placeholder="VD: 4821">
-          <div class="row">
-            <button class="btn blue" id="joinBtn">🚪 VÀO PHÒNG</button>
-            <button class="btn gold" id="scanQrBtn">📷 QUÉT QR</button>
+          <div class="mode-box solo">
+            <h3>🤖 CHƠI VỚI MÁY</h3>
+            <p class="desc">Bàn cờ 3D, bot tự chơi!</p>
+            <label>Số Bot</label>
+            <select id="botCount">
+              <option value="1">1 Bot</option>
+              <option value="2" selected>2 Bot</option>
+              <option value="3">3 Bot</option>
+            </select>
+            <button class="btn green" id="soloBtn">⚔️ VÀO TRẬN VỚI MÁY</button>
           </div>
-        </div>
-        <button class="btn gold" id="installBtn" style="display:none;margin-top:8px">📲 Cài ứng dụng</button>
+          <div class="mode-box online">
+            <h3>👥 ONLINE BẠN BÈ</h3>
+            <label>Số người tối đa</label>
+            <select id="playerCount">
+              <option value="2">2 người</option>
+              <option value="3">3 người</option>
+              <option value="4" selected>4 người</option>
+            </select>
+            <button class="btn primary" id="createBtn">🏠 TẠO PHÒNG</button>
+            <label>Mã phòng</label>
+            <input id="joinCode" maxlength="4" inputmode="numeric" placeholder="VD: 4821">
+            <div class="row">
+              <button class="btn blue" id="joinBtn">🚪 VÀO PHÒNG</button>
+              <button class="btn gold" id="scanQrBtn">📷 QUÉT QR</button>
+            </div>
+          </div>
+          <button class="btn gold" id="installBtn" style="display:none;margin-top:8px">📲 Cài ứng dụng</button>
         </div>
 
         <div id="lobbyProfilePage" class="hide">
@@ -96,55 +125,34 @@
           </div>
           <button class="btn red" id="logoutBtn">🚪 Đăng xuất tài khoản</button>
         </div>
-        
+
         <div id="lobbyRulesPage" class="hide">
           <div class="rules-box">
             <div class="r-sec">
               <h4>💰 1. Khởi đầu & Mục tiêu chiến thắng</h4>
               <ul>
-                <li>Mỗi người chơi bắt đầu với <b>$1,500</b> tiền mặt tại ô <b>Xuất Phát (GO)</b>.</li>
-                <li>Mỗi lần đi qua hoặc dừng tại ô Xuất Phát được thưởng <b>+$200</b>.</li>
-                <li><b>Điều kiện thắng:</b> Là người cuối cùng trụ lại khi tất cả đối thủ phá sản (tiền mặt về dưới <b>$0</b>), hoặc là người có <b>Tổng tài sản</b> (Tiền mặt + Giá đất + Giá nhà) cao nhất khi hết giới hạn <b>40 vòng</b> (hoặc khi chủ phòng kết thúc ván).</li>
+                <li>Mỗi người chơi bắt đầu với <b>$1,500</b> tiền mặt tại ô <b>Xuất Phát (GO)</b>, qua GO thưởng <b>+$200</b>.</li>
+                <li><b>Thắng cuộc:</b> Trụ lại cuối cùng khi đối thủ phá sản, hoặc cao <b>Tổng tài sản</b> nhất sau <b>40 vòng</b> (hoặc khi chủ phòng thoát kết thúc ván).</li>
               </ul>
             </div>
-
             <div class="r-sec">
-              <h4>🎲 2. Luật Xúc Xắc & Số Đôi (Double)</h4>
+              <h4>🎲 2. Luật Xúc Xắc & Số Đôi</h4>
               <ul>
-                <li>Mỗi lượt có <b>25 giây</b> suy nghĩ (hết giờ hệ thống tự đổ giúp).</li>
-                <li><b>Tung ra số đôi (2 mặt giống nhau):</b> Sau khi xử lý xong ô đất vừa đến, bạn được <b>thưởng thêm 1 lượt đổ tiếp</b>.</li>
-                <li><b>Tung đôi 3 lần liên tiếp:</b> Bị bắt thẳng vào <b>Nhà Tù (ô 10)</b> và mất lượt ngay lập tức.</li>
+                <li>Mỗi lượt có <b>35 giây</b>. Tung ra <b>số đôi</b> được thưởng thêm <b>1 lượt đi tiếp</b>.</li>
+                <li>Tung đôi <b>3 lần liên tiếp</b> sẽ bị bắt thẳng vào <b>Nhà Tù (ô 10)</b>.</li>
               </ul>
             </div>
-
             <div class="r-sec">
-              <h4>🏠 3. Mua Đất, Xây Nhà & Tiền Thuê</h4>
+              <h4>🏠 3. Mua Đất, Xây Nhà & Nhà Tù</h4>
               <ul>
-                <li><b>Đất chưa có chủ:</b> Đủ tiền có thể mua ngay. Khi dừng lại ở đất của mình, có thể nâng cấp tối đa <b>4 cấp</b> (Cấp 1–3 là Nhà, Cấp 4 là Khách sạn).</li>
-                <li><b>Tiền thuê đất:</b> Tăng mạnh theo cấp nhà (Cấp 0: 1x • Cấp 1: ~2.5x • Cấp 2: ~5x • Cấp 3: ~9x • Cấp 4 Khách sạn: <b>~14x</b> giá thuê gốc).</li>
-                <li><b>Sân bay / Bến xe (4 ô):</b> Sở hữu càng nhiều bến, tiền thuê càng cao (1 bến: <b>$25</b> • 2 bến: <b>$50</b> • 3 bến: <b>$100</b> • 4 bến: <b>$200</b>).</li>
-                <li><b>Công ty Điện / Nước (2 ô):</b> Tiền thuê = <b>Điểm xúc xắc × $4</b> (nếu có 1 công ty) hoặc <b>Điểm xúc xắc × $10</b> (nếu sở hữu cả 2).</li>
+                <li>Xây tối đa <b>4 cấp nhà</b>. Ga tàu: $25/$50/$100/$200. Điện/Nước: Xúc xắc × $4 (hoặc × $10 nếu đủ 2).</li>
+                <li><b>Ra tù:</b> Bấm <b>🔓 -$50</b> bảo lãnh, hoặc tung <b>số đôi</b> (tối đa 3 lượt).</li>
               </ul>
             </div>
-
             <div class="r-sec">
-              <h4>🚔 4. Luật Nhà Tù & Bảo Lãnh</h4>
+              <h4>⚡ 4. Thẻ Kỹ Năng (Dùng 1 lần/trận)</h4>
               <ul>
-                <li>Bạn vào tù khi: Dừng tại ô <b>Vào Tù (ô 30)</b>, bốc trúng thẻ phạt vào tù, hoặc tung số đôi 3 lần liên tiếp.</li>
-                <li><b>3 cách ra tù:</b>
-                  <br>1. Bấm nút <b>🔓 -$50</b> ngay trước khi đổ xúc xắc để nộp tiền bảo lãnh và đi tiếp bình thường.
-                  <br>2. Đổ được <b>số đôi</b> trong lượt (tối đa 3 lượt thử; ra đôi ở tù được thoát ra nhưng không thưởng thêm lượt).
-                  <br>3. Hết 3 lượt không ra đôi sẽ tự động nộp phạt <b>$50</b> để ra tù và đi theo điểm vừa đổ.
-                </li>
-              </ul>
-            </div>
-
-            <div class="r-sec">
-              <h4>⚡ 5. Bộ 3 Thẻ Kỹ Năng Đặc Biệt (Mỗi trận 1 lần)</h4>
-              <ul>
-                <li><b>🛡️ Khiên Bảo Vệ:</b> Chặn đứng <b>100% tiền thuê</b> trong 1 lần vô tình bước vào đất của đối thủ.</li>
-                <li><b>🎯 Chọn Bước (2–12):</b> Tự chọn chính xác tổng điểm xúc xắc (từ 2 đến 12) thay vì tung ngẫu nhiên để né ô đắt tiền hoặc vào đúng ô cần mua.</li>
-                <li><b>⚡ +$250 Cứu Trợ:</b> Nhận ngay <b>$250</b> tiền mặt tức thì để mua đất, nâng cấp nhà hoặc thoát nguy cơ phá sản.</li>
+                <li><b>🛡️ Khiên:</b> Miễn 100% tiền thuê/thuế 1 lần. <b>🎯 Chọn bước (2–12)</b>. <b>⚡ +$250</b> tiền mặt tức thì.</li>
               </ul>
             </div>
           </div>
@@ -345,7 +353,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-<script src="board3d.js?v=115"></script>
-<script src="game.js?v=115"></script>
+<script src="board3d.js?v=120"></script>
+<script src="game.js?v=120"></script>
 </body>
 </html>

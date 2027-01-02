@@ -585,25 +585,34 @@ $('logoutBtn').onclick=()=>{
 };
 
 function showAuth(){
-  $('lobby').classList.remove('active');
-  $('gameScreen').classList.remove('active');
-  $('authScreen').classList.add('active');
+  $('gameScreen')?.classList.remove('active');
+  $('authScreen')?.classList.add('active');
+  $('authBox')?.classList.remove('hide');
+  $('lobbyMenu')?.classList.add('hide');
+  $('roomInfo')?.classList.add('hide');
   document.body.classList.remove('in-game');
 }
 async function goLobby(){
-  $('authScreen').classList.remove('active');
-  $('gameScreen').classList.remove('active');
-  $('lobby').classList.add('active');
+  $('gameScreen')?.classList.remove('active');
+  $('authScreen')?.classList.add('active');
+  $('authBox')?.classList.add('hide');
+  $('lobbyMenu')?.classList.remove('hide');
+  $('roomInfo')?.classList.add('hide');
   document.body.classList.remove('in-game');
-  $('setupBox').classList.remove('hide');
-  $('roomInfo').classList.add('hide');
-  if(!acc)return showAuth();
-  $('userBadge').textContent=`👤 ${acc.displayName} (${acc.username})`;
+  if(!acc) return showAuth();
+  refreshProfileUI();
   try{
     if(db){
-      const s=await db.ref('users/'+acc.username).once('value');
-      const d=s.val()||{};
-      $('userStats').textContent=`🏆 ${d.wins||0} trận thắng`;
+      const s = await db.ref('users/' + acc.username).once('value');
+      const d = s.val() || {};
+      acc.displayName = d.displayName || acc.displayName || acc.username;
+      acc.wins = d.wins || acc.wins || 0;
+      acc.losses = d.losses || acc.losses || 0;
+      acc.maxWealth = d.maxWealth || acc.maxWealth || 0;
+      acc.totalLands = d.totalLands || acc.totalLands || 0;
+      acc.totalHouses = d.totalHouses || acc.totalHouses || 0;
+      localStorage.setItem('ctp_acc', JSON.stringify(acc));
+      refreshProfileUI();
     }
   }catch(e){}
 }
@@ -626,7 +635,7 @@ function attach(){
   });
 }
 function showRoomUI(){
-  $('setupBox').classList.add('hide');
+  $('lobbyMenu')?.classList.add('hide');
   $('roomInfo').classList.remove('hide');
   $('roomCode').textContent=roomCode;
   $('qrImg').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(location.href.split('?')[0]+'?room='+roomCode)}`;
@@ -797,12 +806,13 @@ function leaveToLobby(){
   if(window.Board3D) Board3D.clearPlayers();
   if(typeof cleanupVoice==="function") cleanupVoice();
   if(acc){
-    $('lobby').classList.add('active');
-    $('setupBox').classList.remove('hide');
+    $('authScreen')?.classList.add('active');
+    $('authBox')?.classList.add('hide');
+    $('lobbyMenu')?.classList.remove('hide');
     $('roomInfo').classList.add('hide');
   }else showAuth();
   if(code&&db){
-    if(host&&refR) refR.remove().catch(()=>{});
+    if(host&&refR){ if(state && state.status==='playing' && !state.gameOver){ refR.update({gameOver:true,hostLeft:true,lastEvent:{id:Date.now(),text:'👑 Chủ phòng đã thoát — Ván đấu kết thúc!'}}).catch(()=>{}); } else { refR.remove().catch(()=>{}); } }
     else if(u){
       db.ref('rooms/'+code+'/players/'+u).remove().catch(()=>{});
       if(wasMyTurn){
@@ -829,7 +839,7 @@ function leaveToLobby(){
   }
 }
 
-$('exitBtn').onclick=()=>{
+if($('exitGameBtn')) $('exitGameBtn').onclick=()=>{
   $('exitModalText').textContent=(isHost&&state&&!state.solo)
     ?'Bạn là chủ phòng. Thoát sẽ đóng phòng với tất cả người chơi.'
     :'Thoát sẽ hủy lượt chơi hiện tại và quay về sảnh.';
@@ -842,7 +852,7 @@ $('tileModalClose').onclick=()=>$('tileModal').classList.remove('show');
 
 function goGame(){
   $('authScreen').classList.remove('active');
-  $('lobby').classList.remove('active');
+  
   $('gameScreen').classList.add('active');
   document.body.classList.add('in-game');
   $('roomBadge').textContent=state?.solo?'Solo vs Máy':'Phòng: '+roomCode;
@@ -1126,7 +1136,7 @@ function renderInfo(){
     $('skCash').textContent = sk.cash ? '⚡ +$250' : '⚡ Đã dùng';
   }
   const evt=ev?(ev.type==='inflation'?'📈 Lạm phát x2':ev.type==='disaster'?'🌪️ Thiên tai!':'💰 Thuế nhà giàu'):'';
-  $('eventBadge').textContent=evt;
+  if($('eventBadge')) $('eventBadge').textContent=evt;
 }
 
 function renderLog(){
@@ -1176,11 +1186,44 @@ function renderModal(){
   md.classList.add('show');
 }
 
+async function recordMatchStats(){
+  if(!state || !state.gameOver || !acc || !db) return;
+  const gid = String(roomCode) + "_" + String(state.rounds || "end");
+  if(window._recordedGid === gid) return;
+  window._recordedGid = gid;
+  const me = state.players?.[acc.username];
+  if(!me) return;
+  let myWealth = me.money || 0, mLands = 0, mHouses = 0;
+  Object.entries(state.properties || {}).forEach(([i, pr]) => {
+    if(pr.owner === acc.username){
+      mLands++; const hc = pr.houses || 0; mHouses += hc;
+      myWealth += Math.floor((B[+i]?.p || 0) * (1 + hc * 0.5));
+    }
+  });
+  const alive = Object.values(state.players || {}).filter(p => !p.bankrupt);
+  const isWin = (!state.hostLeft && alive.length === 1 && alive[0].id === acc.username);
+  const isLoss = (!state.hostLeft && !isWin);
+  acc.wins = (acc.wins || 0) + (isWin ? 1 : 0);
+  acc.losses = (acc.losses || 0) + (isLoss ? 1 : 0);
+  acc.maxWealth = Math.max(acc.maxWealth || 0, myWealth);
+  acc.totalLands = (acc.totalLands || 0) + mLands;
+  acc.totalHouses = (acc.totalHouses || 0) + mHouses;
+  localStorage.setItem('ctp_acc', JSON.stringify(acc));
+  refreshProfileUI();
+  try{
+    await db.ref('users/' + acc.username).update({
+      wins: acc.wins, losses: acc.losses, maxWealth: acc.maxWealth,
+      totalLands: acc.totalLands, totalHouses: acc.totalHouses
+    });
+  }catch(e){}
+}
+
 function startTimer(){
   if(timer)clearInterval(timer);
   timer=setInterval(async()=>{
     if(!state||state.status!=='playing'||!$('gameScreen').classList.contains('active'))return;
     if(state.gameOver){
+    recordMatchStats();
     if(state.hostLeft){
       $('winTitle').textContent = '👑 VÁN ĐẤU KẾT THÚC';
       $('winDesc').textContent = 'Chủ phòng đã thoát khỏi ván đấu!';
@@ -2210,7 +2253,7 @@ if($('saveNameBtn')){
     if(raw.length < 2) return alert('Tên hiển thị phải có ít nhất 2 ký tự!');
     const cleanName = raw.slice(0, 18);
     try{
-      await db.ref('accounts/' + acc.username + '/displayName').set(cleanName);
+      await db.ref('users/' + acc.username + '/displayName').set(cleanName);
       acc.displayName = cleanName;
       localStorage.setItem('ctp_acc', JSON.stringify(acc));
       if(typeof refreshProfileUI === 'function') refreshProfileUI();
