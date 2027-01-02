@@ -359,18 +359,19 @@ window.Board3D = (function(){
   function makeTree(x,z,s){
     const g=new THREE.Group();
     const trunk=new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12*s,0.17*s,0.62*s,8),
-      new THREE.MeshStandardMaterial({color:0x5b3a1e, roughness:.9})
+      new THREE.CylinderGeometry(0.12*s,0.18*s,0.65*s,8),
+      new THREE.MeshStandardMaterial({color:0x451a03, roughness:.9})
     );
-    trunk.position.y=0.31*s; g.add(trunk);
+    trunk.position.y=0.32*s; g.add(trunk);
+    const leafCols=[0x14532d, 0x166534, 0x22c55e];
     for(let i=0;i<3;i++){
       const cone=new THREE.Mesh(
-        new THREE.ConeGeometry((0.82-i*0.18)*s,(1.12-i*0.14)*s,10),
-        new THREE.MeshStandardMaterial({color:0x1f7a4d, roughness:.85})
+        new THREE.ConeGeometry((0.85-i*0.18)*s,(1.15-i*0.14)*s,10),
+        new THREE.MeshStandardMaterial({color:leafCols[i], roughness:.75})
       );
-      cone.position.y=(0.86+i*0.56)*s; g.add(cone);
+      cone.position.y=(0.88+i*0.55)*s; g.add(cone);
     }
-    g.position.set(x,-0.4,z);
+    g.position.set(x,-0.32,z);
     return g;
   }
 
@@ -728,8 +729,8 @@ window.Board3D = (function(){
       if(THREE.sRGBEncoding) renderer.outputEncoding=THREE.sRGBEncoding;
 
       scene=new THREE.Scene();
-      scene.background=new THREE.Color(0x0a2740);
-      if(THREE.Fog) scene.fog=new THREE.Fog(0x123a5a, 34, 60);
+      scene.background=new THREE.Color(0x0b192c);
+      if(THREE.Fog) scene.fog=new THREE.FogExp2(0x0f2942, 0.014);
 
       camera=new THREE.PerspectiveCamera(42,1,0.1,180);
       camera.position.set(0,18,12);
@@ -741,12 +742,29 @@ window.Board3D = (function(){
       const fill=new THREE.DirectionalLight(0x9ecbff,0.45);
       fill.position.set(-12,12,-9); scene.add(fill);
 
-      const ground=new THREE.Mesh(
-        new THREE.CircleGeometry(38,48),
-        new THREE.MeshStandardMaterial({color:0x9ed8f0, roughness:.95})
+      // Mặt biển xanh thẳm rộng lớn
+      const ocean=new THREE.Mesh(
+        new THREE.CircleGeometry(95,64),
+        new THREE.MeshStandardMaterial({color:0x0c4a6e, roughness:0.25, metalness:0.35})
       );
-      ground.rotation.x=-Math.PI/2;
-      ground.position.y=-0.4;
+      ocean.rotation.x=-Math.PI/2;
+      ocean.position.y=-0.65;
+      scene.add(ocean);
+
+      // Bãi cát vàng viền quanh đảo
+      const sand=new THREE.Mesh(
+        new THREE.CylinderGeometry(23.5, 25.5, 0.25, 48),
+        new THREE.MeshStandardMaterial({color:0xfde68a, roughness:0.9})
+      );
+      sand.position.y=-0.52;
+      scene.add(sand);
+
+      // Thảm cỏ xanh ngọc lục bảo trên đảo
+      const ground=new THREE.Mesh(
+        new THREE.CylinderGeometry(21.5, 22.8, 0.28, 48),
+        new THREE.MeshStandardMaterial({color:0x15803d, roughness:0.85})
+      );
+      ground.position.y=-0.42;
       scene.add(ground);
 
       const treePos=[
@@ -837,9 +855,15 @@ window.Board3D = (function(){
     if(boardData) return;
     boardData=B;
 
+    const goldRim=new THREE.Mesh(
+      new THREE.BoxGeometry(12.35,0.28,12.35),
+      new THREE.MeshStandardMaterial({color:0xf59e0b, roughness:0.25, metalness:0.6})
+    );
+    goldRim.position.y=-0.20;
+    boardGroup.add(goldRim);
     const base=new THREE.Mesh(
-      new THREE.BoxGeometry(12.0,0.35,12.0),
-      new THREE.MeshStandardMaterial({color:0x7a3b1e, roughness:.85})
+      new THREE.BoxGeometry(12.05,0.36,12.05),
+      new THREE.MeshStandardMaterial({color:0x451a03, roughness:.65, metalness:0.1})
     );
     base.position.y=-0.175;
     boardGroup.add(base);
